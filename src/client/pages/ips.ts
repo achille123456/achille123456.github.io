@@ -7,13 +7,13 @@ import { meter } from '../lib/events';
 import { ago, defang, HUE, lang, num, place, t } from '../lib/fmt';
 import { addresses } from '../scenes';
 import { filters, fold, grow, hero, table } from '../lib/table';
-const BITS: [number, 'x_a' | 'x_s' | 'x_c' | 'x_p' | 'x_r' | 'x_o', string, string][] = [
-  [1, 'x_a', 'blocklist.de', 'attack'],
-  [2, 'x_s', 'SANS ISC / DShield', 'attack'],
-  [4, 'x_c', 'C2IntelFeeds', 'c2'],
-  [8, 'x_p', 'Phishing.Database', 'phish'],
-  [16, 'x_r', 'IPsum', 'kev'],
-  [32, 'x_o', 'TweetFeed', 'incident'],
+const BITS: [number, 'x_a' | 'x_s' | 'x_c' | 'x_p' | 'x_r' | 'x_o', string][] = [
+  [1, 'x_a', 'attack'],
+  [2, 'x_s', 'attack'],
+  [4, 'x_c', 'c2'],
+  [8, 'x_p', 'phish'],
+  [16, 'x_r', 'kev'],
+  [32, 'x_o', 'incident'],
 ];
 const many = (b: number) => (b & (b - 1)) !== 0;
 export default async function (app: HTMLElement) {
@@ -45,7 +45,7 @@ export default async function (app: HTMLElement) {
           h(
             'span',
             { class: 'tags' },
-            BITS.filter((b) => r[2] & b[0]).map((b) => h('span', { class: `dotted ${b[3]}`, title: b[2] }, t(b[1]))),
+            BITS.filter((b) => r[2] & b[0]).map((b) => h('span', { class: `dotted ${b[2]}` }, t(b[1]))),
           ),
           r[3] || r[4]
             ? h(

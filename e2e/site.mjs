@@ -17,6 +17,8 @@ const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.mi
 const under = (d) =>
   readdirSync(`dist${d}`, { withFileTypes: true })
     .filter((f) => f.isDirectory() && existsSync(`dist${d}${f.name}/index.html`))
+    // Old addresses only send elsewhere.
+    .filter((f) => !readFileSync(`dist${d}${f.name}/index.html`, 'utf8').includes('http-equiv="refresh"'))
     .map((f) => `${d}${f.name}/`);
 const PAGES = [
   '/',
@@ -25,7 +27,6 @@ const PAGES = [
   '/fr/',
   ...under('/fr/'),
   '/fr/pays/france/',
-  '/world/sources/',
   '/embed/fr/',
 ];
 const DESK = { width: 1440, height: 900 },
@@ -290,7 +291,6 @@ test('every download holds the data it announces, never the page', () =>
     [
       ['/incidents/', '#app .save'],
       ['/vulnerabilities/', '#app .save'],
-      ['/sources/', '#app .save'],
       ['/malicious-ips/', '#app .save'],
       ['/reports/?p=30&a=all', '.made .save'],
     ],
@@ -331,14 +331,9 @@ test('a report keeps facts, interpretation and limits apart', async () => {
   assert.deepEqual(log, []);
   await c.close();
 });
-test('when the collection stops, no source is shown as working', async () => {
-  const old = (h) => {
-    for (const s of h.sources) if (s.ok) s.ok = new Date(Date.now() - 90 * 864e5).toISOString();
-    return h;
-  };
-  const { p, c } = await open('/sources/', {
+test('when the collection stops, the header says so and nothing looks up to date', async () => {
+  const { p, c } = await open('/incidents/', {
     data: {
-      'health.json': old,
       'summary.json': (s) => ({
         ...s,
         at: new Date(Date.now() - 90 * 864e5).toISOString(),
@@ -346,9 +341,23 @@ test('when the collection stops, no source is shown as working', async () => {
       }),
     },
   });
-  assert.equal(await p.locator('.states .s-on b').textContent(), '0');
-  assert.equal(await p.locator('.state.s-on').count(), 0);
+  await p.locator('#health[data-s]').waitFor({ timeout: 10000 });
   assert.equal(await p.locator('#health').getAttribute('data-s'), 'stale');
+  assert.match(await p.locator('#health b').textContent(), /\b0\s?%/);
+  await c.close();
+});
+test('the pages say nothing of where the data is gathered, except in the legal notice and on each sheet', async () => {
+  const { p, c } = await open('/');
+  for (const path of ['/', '/fr/', '/dark-web-leaks/', '/ransomware/', '/analytics/', '/fr/reports/', '/world/']) {
+    await p.goto(new URL(path, p.url()).href);
+    await p.waitForTimeout(700);
+    const text = await p.locator('body').innerText();
+    assert.doesNotMatch(text, /ransomware\.live|RansomLook|DShield|blocklist\.de|C2IntelFeeds/i, path);
+    assert.equal(await p.locator('a[href$="/sources/"], a[href$="/method/"], a[href$="/methode/"]').count(), 0, path);
+  }
+  await p.goto(new URL('/sources/', p.url()).href);
+  await p.waitForURL('**/legal-notice/', { timeout: 10000 });
+  assert.match(await p.locator('main').innerText(), /CC BY-NC-SA/);
   await c.close();
 });
 test('the search of the header finds a flaw and a group, with the keyboard alone', async () => {

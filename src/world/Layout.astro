@@ -9,7 +9,7 @@ import { ld } from '../lib/site';
 import { D, LANGS, TOPICS, home, path, type Lang, type Topic } from './i18n';
 import { HUES, ICON } from './lib/icons';
 import { policy } from './policy';
-interface Props { lang: Lang; title: string; desc: string; at?: Topic | 'about'; bare?: boolean; data?: unknown[] }
+interface Props { lang: Lang; title: string; desc: string; at?: Topic; bare?: boolean; data?: unknown[] }
 const { lang, title, desc, at, bare, data = [] } = Astro.props;
 const d = D[lang], abs = (p: string) => new URL(p, Astro.site).href, url = abs(path(lang, at));
 const graph = [
@@ -47,13 +47,13 @@ const graph = [
         <script is:inline type="application/ld+json" set:html={ld({ '@context': 'https://schema.org', '@graph': graph })} />
       </Fragment>
     )}
-    <meta name="theme-color" content="#050b19" />
+    <meta name="theme-color" content="#030c07" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
-    {at !== 'about' && <link rel="preload" href="/data/earth-s.webp" as="fetch" crossorigin />}
+    <link rel="preload" href="/data/earth-s.webp" as="fetch" crossorigin />
   </head>
   <body class:list={['wd', lang, { bare }]}>
     {!bare && <Shell {lang} at="world" to={{ en: path('en', at), fr: path('fr', at) }} />}
@@ -62,12 +62,11 @@ const graph = [
         <nav class="subjects" aria-label={d.sec.topics}>
           <a href={home(lang)} aria-current={at ? undefined : 'page'}>{d.ui.all}</a>
           {TOPICS.map((t) => <a href={path(lang, t)} aria-current={at === t ? 'page' : undefined}><svg class={`ic ${HUES[t]}`} viewBox="0 0 16 16" aria-hidden="true"><path d={ICON[HUES[t]]} /></svg>{d.topics[t].name}</a>)}
-          <a href={path(lang, 'about')} aria-current={at === 'about' ? 'page' : undefined}>{d.about.name}</a>
         </nav>
         <slot />
       </main>
     )}
-    {!bare && <Foot {lang} fine="USGS, NASA EONET, NASA GIBS, NASA SDO, NOAA, CelesTrak, adsb.lol (ODbL), Transport for London, Caltrans, Fintraffic (CC BY 4.0), Singapore LTA, Open-Meteo, Natural Earth, GeoNames (CC BY 4.0)." />}
+    {!bare && <Foot {lang}  />}
     {!bare && <script>import '../client/shell';</script>}
   </body>
 </html>

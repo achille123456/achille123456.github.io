@@ -159,7 +159,7 @@ export default async function (app: HTMLElement) {
             ),
           )
         : null,
-      h('p', { class: 'note' }, 'ransomware.live, CISA KEV, FIRST EPSS, MITRE ATT&CK. ', t('g_claims_s')),
+      h('p', { class: 'note' }, t('g_claims_s')),
       saver(`period-${r.k}`, () => ({
         head: ['measure', 'name', 'value', 'previous'],
         rows: [

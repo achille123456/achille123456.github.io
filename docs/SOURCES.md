@@ -1,14 +1,15 @@
 # Sources et licences
 
-Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est public sur la page **Sources** du site et dans `v1/health.json`.
+Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est dans `v1/health.json`.
 
-## Connectées, sans clé (48)
+## Connectées, sans clé (49)
 
 | Source | Apporte | Licence ou conditions | Relevée toutes les | Hôtes autorisés |
 | --- | --- | --- | --- | --- |
 | [blocklist.de](https://www.blocklist.de/en/index.html) | attack | Free, attribution | 1 h | api.blocklist.de |
 | [SANS ISC / DShield](https://isc.sans.edu/) | attack | CC BY-NC-SA 4.0 | 3 h | isc.sans.edu |
 | [ransomware.live](https://www.ransomware.live/) | ransom | Free API, attribution | 10 min | api.ransomware.live |
+| [RansomLook](https://www.ransomlook.io/) | ransom | CC BY 4.0 | 30 min | www.ransomlook.io |
 | [ransomware.live (press)](https://www.ransomware.live/) | incident | Free API, attribution | 30 min | api.ransomware.live |
 | [ransomware.live (groups)](https://www.ransomware.live/) | actor | Free API, attribution | 24 h | api.ransomware.live |
 | [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | vuln | CC0 1.0 | 1 h | www.cisa.gov, raw.githubusercontent.com |
@@ -39,7 +40,7 @@ Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'éta
 | [MISP warning lists](https://github.com/MISP/misp-warninglists) | check | CC0 1.0 | 7 j | raw.githubusercontent.com |
 | [CERT-EU](https://cert.europa.eu/) | advisory | Title and link only | 2 h | cert.europa.eu |
 | [Google Threat Intelligence](https://cloud.google.com/blog/topics/threat-intelligence) | advisory | Title and link only | 2 h | cloudblog.withgoogle.com, cloud.google.com |
-| [FortiGuard Labs](https://www.fortiguard.com/) | advisory | Title and link only | 2 h | www.fortiguard.com, fortiguard.fortinet.com |
+| [FortiGuard Labs](https://www.fortiguard.com/) | advisory | Title and link only | 2 h | www.fortiguard.com, fortiguard.fortinet.com, filestore.fortinet.com |
 | [The Hacker News](https://thehackernews.com/) | news | Title and link only | 30 min | feeds.feedburner.com, thehackernews.com |
 | [BleepingComputer](https://www.bleepingcomputer.com/) | news | Title and link only | 30 min | www.bleepingcomputer.com, bleepingcomputer.com |
 | [Krebs on Security](https://krebsonsecurity.com/) | news | Title and link only | 30 min | krebsonsecurity.com |

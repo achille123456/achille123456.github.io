@@ -86,7 +86,7 @@ export default async function (app: HTMLElement) {
         h('td', null, c[6] ? place(c[6]) : '–'),
         h('td', null, c[7] ? sector(lang, c[7]) : '–'),
         h('td', null, h('a', { href: `${path(lang, 'ransomware')}#${encodeURIComponent(c[3])}` }, groupName(c[3]))),
-        h('td', { class: 'go' }, c[8] ? out(c[8], 'ransomware.live') : null, c[9] ? out(c[9], t('k_press')) : null),
+        h('td', { class: 'go' }, c[8] ? out(c[8], t('seen_ref')) : null, c[9] ? out(c[9], t('k_press')) : null),
       ),
     table([[t('r_date')], [t('k_who')], [t('f_country')], [t('k_sector')], [t('k_group')], [t('source')]]),
     20,

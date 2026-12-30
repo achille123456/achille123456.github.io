@@ -42,14 +42,13 @@ export function row(e: Ev, open: (e: Ev) => void) {
         e.cc || e.type === 'ransom' || e.type === 'incident'
           ? h('span', null, e.cc ? place(e.cc) : t('c_unknown'))
           : null,
-        h('span', null, SOURCE[e.src] ?? e.src),
         h('span', { class: `st ${e.status}` }, t(`ss_${e.status}`)),
         e.pri < 4 ? priTag(e.pri) : null,
       ),
     ),
   );
 }
-/** The same event in three columns: how serious, what, when and according to whom. */
+/** The same event in three columns: how serious, what and when. */
 export const alert = (e: Ev, open: (e: Ev) => void, i = 0) =>
   h(
     'li',
@@ -70,12 +69,7 @@ export const alert = (e: Ev, open: (e: Ev) => void, i = 0) =>
             .join(' · '),
         ),
       ),
-      h(
-        'span',
-        { class: 'when' },
-        h('time', { datetime: e.pub }, ago(e.pub)),
-        h('small', null, SOURCE[e.src] ?? e.src),
-      ),
+      h('span', { class: 'when' }, h('time', { datetime: e.pub }, ago(e.pub))),
     ),
   );
 type Cell = Node | string | number | null | undefined | false | Cell[];
@@ -112,7 +106,7 @@ export function detail(e: Ev) {
   const links = [
     out(e.url, t('k_original')),
     e.press ? out(e.press, t('k_press')) : null,
-    e.via ? out(e.via, 'ransomware.live') : null,
+    e.via ? out(e.via, t('seen_ref')) : null,
     ...(e.cve ?? []).slice(0, 4).map((c) => out(`https://nvd.nist.gov/vuln/detail/${c}`, `NVD ${c}`)),
   ];
   dialog(

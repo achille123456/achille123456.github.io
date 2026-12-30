@@ -79,10 +79,10 @@ Aucun test n'a visé un site tiers, ni l'infrastructure de GitHub.
 | Conception | Ce document ; confiance et provenance affichées partout |
 | Authentification | Sans objet dans l'application ; GitHub avec double authentification pour l'administration |
 | Intégrité | Schéma, liste d'hôtes, refus des chutes suspectes, sauvegarde |
-| Journalisation | Journal de chaque collecte, sans clé ni adresse ; page Sources publique |
+| Journalisation | Journal de chaque collecte, sans clé ni adresse ; état dans `v1/health.json` |
 | Conditions exceptionnelles | Panne, lenteur, réponse vide ou infinie testées |
 
-**OWASP API Top 10** : l'API est un ensemble de fichiers. Les risques d'autorisation, d'authentification et d'épuisement des ressources côté serveur sont sans objet. Restent la consommation d'API tierces (liste d'hôtes, limites, validation) et l'inventaire (page Méthode).
+**OWASP API Top 10** : l'API est un ensemble de fichiers. Les risques d'autorisation, d'authentification et d'épuisement des ressources côté serveur sont sans objet. Restent la consommation d'API tierces (liste d'hôtes, limites, validation) et l'inventaire (docs/SOURCES.md).
 
 **OWASP ASVS** : exigences de niveau 1 passées en revue pour l'encodage, la validation, les communications, la configuration et les dépendances. Les chapitres sur les sessions, les mots de passe et les fichiers envoyés sont sans objet. Écart connu : en-têtes HTTP. Il s'agit d'une auto-évaluation, pas d'un audit indépendant.
 

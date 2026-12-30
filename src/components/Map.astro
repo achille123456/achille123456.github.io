@@ -85,7 +85,6 @@ const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
       </div>
       <h2>{t('how')}</h2>
       <dl class="legend">{(['ransom', 'attack', 'c2', 'phish', 'apt', 'press', 'vuln', 'ot', 'scan'] as const).map((id) => <div class={id}><dt><i></i>{t(`l_${id}`)}</dt><dd>{t(`l_${id}_i`)}</dd></div>)}</dl>
-      <p class="more"><a class="btn" href={path(lang, 'method')}>{t('t_method')}</a><a class="btn" href={path(lang, 'sources')}>{t('t_sources')}</a></p>
     </section>
   </main>
   <script>import '../client/pages/map';</script>

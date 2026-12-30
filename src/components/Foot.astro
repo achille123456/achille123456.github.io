@@ -1,10 +1,10 @@
 ---
 import { MODULES, dict, nameKey, path, type Lang } from '../i18n';
-interface Props { lang: Lang; fine: string }
-const { lang, fine } = Astro.props, t = dict(lang);
+interface Props { lang: Lang }
+const { lang } = Astro.props, t = dict(lang);
 ---
 <footer class="foot">
   <div class="sign"><img src="/flag-dz.svg" width="54" height="36" alt="" /><p><b>Tellurion</b> {t('made')} <span lang="ar" dir="rtl">الجزائر</span><small>{t('indep')}</small></p></div>
-  <nav aria-label={t('menu2')}>{MODULES.map((m) => <a href={path(lang, m)}>{t(nameKey(m))}</a>)}<a href={lang === 'fr' ? '/fr/monde/' : '/world/'}>{t('world')}</a></nav>
-  <p class="fine">{fine}</p>
+  <nav aria-label={t('menu2')}>{MODULES.filter((m) => m !== 'legal').map((m) => <a href={path(lang, m)}>{t(nameKey(m))}</a>)}<a href={lang === 'fr' ? '/fr/monde/' : '/world/'}>{t('world')}</a></nav>
+  <p class="fine"><a href={path(lang, 'legal')}>{t('legal')}</a></p>
 </footer>

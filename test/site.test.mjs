@@ -73,6 +73,12 @@ it('titles, descriptions, canonical links and languages are in order', () => {
   const seen = new Set();
   for (const [f, s] of html) {
     if (f.endsWith('404.html') || f.startsWith('dist/embed/')) continue;
+    // An old address leads to a page that exists, and asks not to be indexed.
+    const to = s.match(/http-equiv="refresh" content="0;url=([^"]+)"/)?.[1];
+    if (to) {
+      assert.ok(existsSync(`dist${to}index.html`) && s.includes('noindex'), f);
+      continue;
+    }
     const t = s.match(/<title>([^<]+)/)[1],
       c = s.match(/rel="canonical" href="([^"]+)/)[1];
     assert.ok(!seen.has(t), `${f}: title used twice, ${t}`);

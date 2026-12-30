@@ -43,7 +43,6 @@ export default async function (app: HTMLElement) {
         [t('k_sector'), c[7] ? sector(lang, c[7]) : t('k_none')],
         [t('k_at'), when(c[2])],
         [t('k_pub'), when(c[1])],
-        [t('source'), 'ransomware.live'],
         [t('k_id'), h('code', null, c[0])],
       ]),
       h('p', { class: 'note' }, c[4] ? t('k_named') : t('k_nameless')),
@@ -204,7 +203,6 @@ export default async function (app: HTMLElement) {
               .map((x) => h('a', { href: `${path(lang, 'campaigns')}#${encodeURIComponent(x.id)}` }, x.title)),
           ),
         ],
-        [t('source'), ['ransomware.live', fam.length && 'MISP Galaxy', k && 'MITRE ATT&CK'].filter(Boolean).join(', ')],
       ]),
       columns({
         label: t('n_ransom'),
@@ -245,7 +243,7 @@ export default async function (app: HTMLElement) {
           },
           t('r_victims'),
         ),
-        g.url ? out(g.url, 'ransomware.live') : null,
+        g.url ? out(g.url, t('seen_ref')) : null,
         k ? out(k.url, t('r_known')) : null,
       ),
     );
@@ -383,7 +381,7 @@ export default async function (app: HTMLElement) {
         { class: 'full' },
         figure(
           t('r_daily'),
-          'ransomware.live',
+          t('unv'),
           columns({
             label: t('n_ransom'),
             color: HUE.ransom,

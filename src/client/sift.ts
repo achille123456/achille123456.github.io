@@ -1,8 +1,8 @@
-/** The filters of the live feed: severity, category, country, sector, source, confidence, priority. */
+/** The filters of the live feed: severity, category, country, sector, confidence, priority. */
 import { sector } from '../i18n';
 import type { Ev, EvType } from './lib/data';
 import { h } from './lib/dom';
-import { lang, place, SOURCE, t } from './lib/fmt';
+import { lang, place, t } from './lib/fmt';
 
 export const TYPES: EvType[] = [
   'incident',
@@ -46,7 +46,6 @@ export function sift(form: HTMLFormElement, button: HTMLElement, all: () => Ev[]
       ),
       field('cc', t('f_country'), abc(uniq(E.map((e) => e.cc)).map((c) => [c, place(c)]))),
       field('sector', t('k_sector'), abc(uniq(E.map((e) => e.sector)).map((x) => [x, sector(lang, x)]))),
-      field('src', t('f_source'), abc(uniq(E.map((e) => SOURCE[e.src] ?? e.src)).map((x) => [x, x]))),
       field(
         'conf',
         t('f_conf'),
@@ -82,7 +81,6 @@ export function sift(form: HTMLFormElement, button: HTMLElement, all: () => Ev[]
       (!v.sev || e.sev === v.sev) &&
       (!v.cc || e.cc === v.cc) &&
       (!v.sector || e.sector === v.sector) &&
-      (!v.src || (SOURCE[e.src] ?? e.src) === v.src) &&
       (!v.conf || e.conf >= Number(v.conf)) &&
       (!v.pri || e.pri === Number(v.pri)),
   };

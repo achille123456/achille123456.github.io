@@ -20,7 +20,7 @@ import { year } from '../scenes';
 import { hero } from '../lib/table';
 import { subject, subjects } from './news';
 import { path } from '../../i18n';
-import { ago, day, dayShort, HUE, lang, month, num, place, SOURCE, t } from '../lib/fmt';
+import { ago, day, dayShort, HUE, lang, month, num, place, t } from '../lib/fmt';
 export default async function (app: HTMLElement) {
   const [S, R, D, I, K, N, T, V] = await Promise.all([
     load<Summary>('summary.json'),
@@ -201,9 +201,9 @@ export default async function (app: HTMLElement) {
           rows: D.days.map((d, i) => [d, D.ransom[i], D.press[i], D.kev[i]]),
         })),
       ),
-      h('div', { class: 'full' }, figure(t('n_secm'), 'ransomware.live', matrix(sects, t('n_secm')), mt(sects))),
-      h('div', { class: 'full' }, figure(t('n_geo'), 'ransomware.live', matrix(geo, t('n_geo')), mt(geo))),
-      h('div', { class: 'full' }, figure(t('n_groups'), 'ransomware.live', matrix(g10, t('n_groups')), mt(g10))),
+      h('div', { class: 'full' }, figure(t('n_secm'), t('unv'), matrix(sects, t('n_secm')), mt(sects))),
+      h('div', { class: 'full' }, figure(t('n_geo'), t('unv'), matrix(geo, t('n_geo')), mt(geo))),
+      h('div', { class: 'full' }, figure(t('n_groups'), t('unv'), matrix(g10, t('n_groups')), mt(g10))),
       figure(
         t('n_rise'),
         t('n_rise_s'),
@@ -222,7 +222,7 @@ export default async function (app: HTMLElement) {
       ),
       figure(
         t('n_sector'),
-        'ransomware.live',
+        t('unv'),
         bars({
           rows: R.sec365.slice(0, 14).map(([x, v]) => ({ name: sector(lang, x), v })),
           color: HUE.ransom,
@@ -290,19 +290,6 @@ export default async function (app: HTMLElement) {
         t('n_nets_s'),
         bars({ rows: I.nets.slice(0, 12).map((x) => ({ name: x.name, v: x.n })), color: HUE.attack, val: num }),
         () => ({ head: [t('x_op'), 'AS', 'IP'], rows: I.nets.map((x) => [x.name, x.as, x.n]) }),
-      ),
-      figure(
-        t('n_overlap'),
-        t('n_overlap_s'),
-        bars({
-          rows: I.overlap.slice(0, 10).map(([a, b, v]) => ({ name: `${SOURCE[a]} + ${SOURCE[b]}`, v })),
-          color: HUE.c2,
-          val: num,
-        }),
-        () => ({
-          head: [t('sources'), t('kd_ioc')],
-          rows: I.overlap.map(([a, b, v]) => [`${SOURCE[a]} + ${SOURCE[b]}`, v]),
-        }),
       ),
     ),
   );

@@ -121,13 +121,13 @@ export const SOURCE: Record<string, string> = {
 };
 /** One colour per kind of thing, the same everywhere: globe, lists and charts. */
 export const HUE = {
-  attack: '#1f9fe0',
+  attack: '#2fbf7c',
   ransom: '#ff4f5a',
   c2: '#8b6cf0',
   phish: '#d6409f',
   kev: '#d9a520',
   incident: '#f0862a',
-  scan: '#7f9cc0',
-  ot: '#2ab5a8',
-  apt: '#c9dcf7',
+  scan: '#a0aca4',
+  ot: '#a9c832',
+  apt: '#d1ded5',
 } as const;

@@ -30,7 +30,7 @@ function health() {
   // The colour follows the age of the data first: a perfect score three hours ago says nothing about now.
   badge.dataset.s =
     age > 864e5 || good < l.length / 2 ? 'stale' : age > 75 * 6e4 || good < l.length * 0.8 ? 'late' : 'on';
-  $('[data-h="n"]', badge)!.textContent = `${t('sources')} : ${pct(good / (l.length || 1))}`;
+  $('[data-h="n"]', badge)!.textContent = `${t('h_coll')} : ${pct(good / (l.length || 1))}`;
   $('[data-h="t"]', badge)!.textContent = ago(last.at);
   const bar = $('#status')!,
     say = (k: string, v: string) => ($(`[data-f="${k}"]`, bar)!.textContent = v),

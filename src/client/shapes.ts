@@ -6,15 +6,15 @@ export const C = {
   white: [1, 0.93, 0.86],
   red: [1, 0.24, 0.26],
   deep: [0.78, 0.12, 0.42],
-  cyan: [0.17, 0.71, 0.95],
+  cyan: [0.2, 0.86, 0.55],
   violet: [0.6, 0.47, 1],
   orange: [1, 0.52, 0.13],
   green: [0.2, 0.85, 0.55],
   gold: [0.95, 0.74, 0.2],
-  teal: [0.18, 0.83, 0.77],
+  teal: [0.71, 0.86, 0.23],
   pink: [1, 0.36, 0.75],
-  ice: [0.8, 0.9, 1],
-  blue: [0.25, 0.5, 1],
+  ice: [0.88, 1, 0.93],
+  blue: [0.1, 0.64, 0.37],
 } satisfies Record<string, V3>;
 const gauss = (n: number) => (rnd(n) + rnd(n + 0.31) + rnd(n + 0.62) - 1.5) * 0.9;
 type Paint = (i: number) => [V3, size: number, glow: number];

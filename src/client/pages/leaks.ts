@@ -13,7 +13,7 @@ import { spot, Stage } from '../stage';
 const DAY = 864e5,
   RED = '#ff4f5a',
   /** Claims in red, what the press reports in orange, what the organisation acknowledges in green. */
-  TONE = ['#c9414b', '#d97a12', '#1fae6b', '#8b5cf6', '#4a5f86'],
+  TONE = ['#c9414b', '#bd8f17', '#1fae6b', '#8b5cf6', '#406a51'],
   FOLLOW = ['confirmed', 'maghreb', 'health', 'vital', 'surge', 'newgroup'] as const;
 /** Bytes in words. Announced by criminals: never more digits than they give. */
 export function size(b: number) {
@@ -81,7 +81,7 @@ export default async function (app: HTMLElement) {
     history.replaceState(null, '', `${location.pathname}${location.search}#${l[0]}`);
     const story: [string, string][] = [];
     if (l[7]) story.push([l[7], t('dk_h_at')]);
-    for (const [src, , at] of l[16]) story.push([at, t('dk_h_pub', { s: SOURCE[src], g: groupName(l[1]) })]);
+    for (const [, , at] of l[16]) story.push([at, t('dk_h_pub', { g: groupName(l[1]) })]);
     for (const at of l[20]) story.push([at, t('dk_h_again')]);
     if (l[8]) story.push([l[8], t('dk_h_seen')]);
     for (const [, title, at] of l[17]) if (at) story.push([at, `${t('dk_h_news')}${title ? `: ${title}` : ''}`]);
@@ -701,7 +701,7 @@ export default async function (app: HTMLElement) {
         'li',
         { class: `is-${on}` },
         h('i'),
-        h('b', null, id === 'rpress' ? t('dk_src_press') : SOURCE[id]),
+        h('b', null, t(id === 'rlive' ? 'dk_src_1' : id === 'rlook' ? 'dk_src_2' : 'dk_src_press')),
         h('span', null, t(`o_${on}` as Key)),
         h('small', null, D.read[id] ? t('dk_read', { t: ago(D.read[id]!), n: num(x?.every ?? 30) }) : t('dk_unread')),
       );

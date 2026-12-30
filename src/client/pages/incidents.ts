@@ -59,14 +59,6 @@ export default async function (app: HTMLElement) {
         options: [['', t('allf')], ...SEV.map((x) => [x, t(`s_${x}`)] as [string, string])],
       },
       {
-        id: 'src',
-        label: t('f_source'),
-        options: [
-          ['', t('allf')],
-          ...[...new Set(by((e) => SOURCE[e.src] ?? e.src))].sort().map((x) => [x, x] as [string, string]),
-        ],
-      },
-      {
         id: 'st',
         label: t('f_status'),
         options: [
@@ -112,7 +104,6 @@ export default async function (app: HTMLElement) {
         (!v.type || e.type === v.type) &&
         (!v.c || e.cc === v.c) &&
         (!v.sev || e.sev === v.sev) &&
-        (!v.src || (SOURCE[e.src] ?? e.src) === v.src) &&
         (!v.st || e.status === v.st) &&
         (!v.conf || e.conf >= Number(v.conf)) &&
         (!v.pri || e.pri === Number(v.pri)) &&

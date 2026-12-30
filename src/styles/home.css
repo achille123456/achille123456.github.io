@@ -12,8 +12,8 @@
   border: 1px solid var(--line);
   border-radius: var(--r);
   background:
-    radial-gradient(420px circle at var(--mx, -500px) var(--my, -500px), #2f7bff24, transparent 70%),
-    linear-gradient(180deg, #0a1c40e6, #061229e6);
+    radial-gradient(420px circle at var(--mx, -500px) var(--my, -500px), #009d5f24, transparent 70%),
+    linear-gradient(180deg, #022114e6, #03140ce6);
   box-shadow: var(--glow);
   animation: come 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
 }
@@ -61,11 +61,11 @@
   height: 23px;
   flex: none;
   fill: none;
-  stroke: #3ba0ff;
+  stroke: #28b874;
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 0 7px #2f8dffa6);
+  filter: drop-shadow(0 0 7px #12a968a6);
 }
 /* ── figures ── */
 .tiles {
@@ -74,10 +74,10 @@
   gap: 12px;
 }
 .tiles li {
-  --k: #2f8dff;
+  --k: #12a968;
   position: relative;
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--k) 34%, #14305e);
+  border: 1px solid color-mix(in srgb, var(--k) 34%, #023c22);
   border-radius: var(--r);
   background:
     radial-gradient(
@@ -86,7 +86,7 @@
       transparent 70%
     ),
     radial-gradient(120% 100% at 100% 100%, color-mix(in srgb, var(--k) 17%, transparent), transparent 62%),
-    linear-gradient(180deg, #0a1b3e, #05102a);
+    linear-gradient(180deg, #022013, #01140b);
   transition:
     border-color 0.25s,
     translate 0.25s,
@@ -184,8 +184,8 @@
   color: var(--soft);
   padding-top: 5px;
   text-shadow:
-    0 0 4px #05102a,
-    0 0 8px #05102a;
+    0 0 4px #01140b,
+    0 0 8px #01140b;
 }
 .tiles .line {
   position: absolute;
@@ -269,7 +269,7 @@
   z-index: 3;
   padding: 1.5px;
   border-radius: inherit;
-  background: conic-gradient(from var(--a), transparent 0 74%, #37c6f2 88%, #e4f7ff 91%, transparent 94%);
+  background: conic-gradient(from var(--a), transparent 0 74%, #6ccc95 88%, #eef5f0 91%, transparent 94%);
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
@@ -295,7 +295,7 @@
   gap: 8px;
   height: 34px;
   padding: 0 14px 0 6px;
-  background: linear-gradient(100deg, #1273d6, #2b56e0);
+  background: linear-gradient(100deg, #098a54, #027b4a);
   border-radius: 9px;
   font-size: 13px;
   font-weight: 620;
@@ -305,7 +305,7 @@
 }
 .cta:hover {
   filter: brightness(1.18);
-  box-shadow: 0 0 22px #2b7bff80;
+  box-shadow: 0 0 22px #0e9c5f80;
 }
 .cta svg {
   width: 22px;
@@ -313,7 +313,7 @@
   padding: 5px;
   border-radius: 50%;
   background: #fff;
-  fill: #1d58d8;
+  fill: #007948;
 }
 .theatre .seg button {
   padding: 5px 10px;
@@ -326,7 +326,7 @@
   overflow: hidden;
   isolation: isolate;
   border-block: 1px solid var(--line);
-  background: #030917;
+  background: #020a06;
 }
 .stage canvas#gl,
 #hit {
@@ -357,7 +357,7 @@
   padding: 7px 6px 7px 12px;
   border: 1px solid var(--edge);
   border-radius: 10px;
-  background: #06142fd9;
+  background: #02170ed9;
   backdrop-filter: blur(8px);
 }
 .layers li {
@@ -392,7 +392,7 @@
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  border: 1.5px solid color-mix(in srgb, var(--c) 65%, #41587f);
+  border: 1.5px solid color-mix(in srgb, var(--c) 65%, #376349);
   transition:
     background-color 0.2s,
     box-shadow 0.2s;
@@ -402,7 +402,7 @@
   width: 17px;
   height: 17px;
   fill: none;
-  stroke: #030917;
+  stroke: #020a06;
   stroke-width: 2.4;
   stroke-linecap: round;
   stroke-linejoin: round;
@@ -444,7 +444,7 @@
   place-items: center;
   font-size: 19px;
   color: var(--soft);
-  background: #06142fd9;
+  background: #02170ed9;
   border: 1px solid var(--edge);
   border-radius: 9px;
   transition:
@@ -453,7 +453,7 @@
 }
 .ctrl button:hover {
   color: #fff;
-  background: #1c55b8;
+  background: #086e42;
 }
 .ctrl [aria-pressed='true'] {
   color: var(--cyan);
@@ -503,7 +503,7 @@
   padding: 11px 16px 11px 14px;
   border: 1px solid color-mix(in srgb, var(--c) 45%, transparent);
   border-radius: 10px;
-  background: #05102aeb;
+  background: #01140beb;
   pointer-events: none;
   opacity: 0;
   translate: -18px 0;
@@ -641,14 +641,14 @@
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--edge) transparent;
-  background: radial-gradient(90% 34% at 0 0, #ff3b5226, transparent), linear-gradient(180deg, #0a1c40e6, #061229e6);
+  background: radial-gradient(90% 34% at 0 0, #ff3b5226, transparent), linear-gradient(180deg, #022114e6, #03140ce6);
   animation-delay: 0.1s;
 }
 .alerts > .head {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #0c1836f5;
+  background: #041c12f5;
   border-bottom: 1px solid var(--line);
 }
 .alerts > .head .hi {
@@ -689,7 +689,7 @@
   transition: background-color 0.2s;
 }
 .al:hover {
-  background: #4d97ff1a;
+  background: #16b46f1a;
 }
 .what b {
   font-size: 13.5px;
@@ -719,7 +719,7 @@
   text-overflow: ellipsis;
 }
 .pill {
-  --s: #5c79ad;
+  --s: #4e8866;
   justify-self: start;
   padding: 3px 0;
   width: 70px;
@@ -744,10 +744,10 @@
   --s: #b85206;
 }
 .pill.medium {
-  --s: #1c5fc4;
+  --s: #8a6a08;
 }
 .pill.low {
-  --s: #147a4d;
+  --s: #4b6156;
 }
 /* In a narrow column the text takes the whole width, under its level and its time. */
 .alerts {
@@ -847,7 +847,7 @@
   }
 }
 .lines .spot {
-  stroke: #061229;
+  stroke: #03140c;
   stroke-width: 2;
 }
 .ring {
@@ -922,7 +922,7 @@
   transition: background-color 0.2s;
 }
 .ring li.on {
-  background: #4d97ff1f;
+  background: #16b46f1f;
 }
 .ring li i {
   width: 10px;
@@ -944,7 +944,7 @@
 .decks .bars .tr {
   height: 11px;
   border-radius: 6px;
-  background: #4d97ff1a;
+  background: #16b46f1a;
   overflow: hidden;
 }
 .decks .bars .tr i {
@@ -990,7 +990,7 @@
 }
 .docs a:hover {
   text-decoration: none;
-  background: #4d97ff1f;
+  background: #16b46f1f;
 }
 .docs svg {
   flex: none;
@@ -1033,7 +1033,7 @@
   position: relative;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #081631b3;
+  background: #03190fb3;
 }
 .slim a {
   display: flex;
@@ -1078,7 +1078,7 @@
   width: min(600px, 100% - 28px);
   padding: 15px 18px;
   border-color: var(--edge);
-  background: #0a1838f7;
+  background: #021c11f7;
   animation: up 0.4s;
 }
 .talk .n {

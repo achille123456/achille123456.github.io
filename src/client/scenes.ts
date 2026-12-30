@@ -1,6 +1,6 @@
 /** The 3D scene of each page. */
 import { sector } from '../i18n';
-import type { Claim, Ev, Ip, Knowledge, News, Series, Source, Vuln } from './lib/data';
+import type { Claim, Ev, Ip, Knowledge, News, Series, Vuln } from './lib/data';
 import { groupName, headline } from './lib/events';
 
 import { ago, dayShort, defang, lang, num, pct, place, SOURCE, t } from './lib/fmt';
@@ -56,7 +56,7 @@ export async function victims(all: Claim[], open: (c: Claim) => void) {
 }
 export async function addresses(rows: Ip[], go: (r: Ip) => void) {
   if (!sky?.ok) return;
-  hue([0.1, 0.6, 0.95]);
+  hue([0.1, 0.72, 0.42]);
   const v = (s: string) => s.split('.').reduce((a, x) => a * 256 + Number(x), 0),
     l = rows
       .filter((r) => !r[0].includes(':')) // IPv6 does not fit on this grid
@@ -222,7 +222,7 @@ export function flaws(all: Vuln[], open: (v: Vuln) => void) {
 }
 export function web(K: Knowledge, open: (id: string) => void) {
   if (!sky?.ok) return;
-  hue([0.45, 0.35, 0.95]);
+  hue([0.12, 0.7, 0.42]);
   const act = K.actors.filter((a) => a.s.length),
     use = new Map<string, number>();
   for (const a of act) for (const s of a.s) use.set(s, (use.get(s) ?? 0) + 1);
@@ -272,7 +272,7 @@ export function web(K: Knowledge, open: (id: string) => void) {
 /** The index as it is: 256 columns. Returns what opens one of them. */
 export function vault(count: number[]) {
   if (!sky?.ok || !count.length) return () => {};
-  hue([0.1, 0.65, 0.85]);
+  hue([0.1, 0.74, 0.44]);
   const of: number[] = [],
     N = count.length,
     pos: number[] = [];
@@ -292,7 +292,7 @@ export function vault(count: number[]) {
           ? [...C.white, 1]
           : hit >= 0
             ? [0.05, 0.2, 0.32, 0]
-            : [0.12 + y * 0.3, 0.66 - y * 0.2, 0.95, 0.12];
+            : [0.12 + y * 0.5, 0.72 + y * 0.1, 0.44 + y * 0.3, 0.12];
       }),
     );
   sky.show({
@@ -367,7 +367,7 @@ const KIND: Record<Ev['type'], V3> = {
 };
 export async function timeline(all: Ev[], open: (e: Ev) => void, one = false) {
   if (!sky?.ok || !all.length) return;
-  hue(one ? [0.9, 0.2, 0.3] : [0.16, 0.5, 0.95]);
+  hue(one ? [0.9, 0.2, 0.3] : [0.12, 0.7, 0.42]);
   const n = all.length,
     paint = (i: number): [V3, number, number] => {
       const d = age(all[i].pub);
@@ -401,64 +401,9 @@ export async function timeline(all: Ev[], open: (e: Ev) => void, one = false) {
     pick: (i) => open(all[i]),
   });
 }
-export function streams(all: Source[]) {
-  if (!sky?.ok) return;
-  hue([0.12, 0.7, 0.75]);
-  const l = all.filter((s) => s.status !== 'refused' && s.status !== 'off'),
-    pos: number[] = [],
-    col: number[] = [],
-    of: number[] = [],
-    wires: Parameters<typeof lines>[0] = [],
-    tags: { p: V3; text: string; sub?: string }[] = [];
-  l.forEach((s, i) => {
-    const a = i * 2.39996,
-      u = 1 - (2 * (i + 0.5)) / l.length,
-      q = Math.sqrt(1 - u * u * 0.7),
-      c: V3 = [Math.cos(a) * q * 0.98, u * 0.72, Math.sin(a) * q * 0.98],
-      good = s.status === 'ok',
-      k = Math.round(14 + 26 * Math.log10(1 + (s.n ?? 0))),
-      r = 0.025 + k / 1500;
-    for (let j = 0; j < k; j++) {
-      const y = 1 - (2 * (j + 0.5)) / k,
-        w = Math.sqrt(1 - y * y),
-        b = j * 2.39996;
-      pos.push(c[0] + Math.cos(b) * w * r, c[1] + y * r, c[2] + Math.sin(b) * w * r, 2.6);
-      col.push(...(good ? C.cyan : C.red), 0.25);
-      of.push(i);
-    }
-    for (const p of [0, 0.33, 0.66]) wires.push([c, [0, 0, 0], good ? C.cyan : C.red, 0.2, p + ((i * 0.618) % 1)]);
-    tags.push({ p: [c[0], c[1] + r + 0.03, c[2]], text: s.name, sub: s.n ? num(s.n) : undefined });
-  });
-  for (let j = 0; j < 320; j++) {
-    const y = 1 - (2 * (j + 0.5)) / 320,
-      w = Math.sqrt(1 - y * y),
-      b = j * 2.39996;
-    pos.push(Math.cos(b) * w * 0.13, y * 0.13, Math.sin(b) * w * 0.13, 2.4);
-    col.push(...C.ice, 0.5);
-    of.push(-1);
-  }
-  sky.show({
-    note: t('z_sources'),
-    shapes: [
-      {
-        id: 's',
-        label: '',
-        pos: new Float32Array(pos),
-        col: new Float32Array(col),
-        wires: lines(wires),
-        tags,
-        pitch: 0.28,
-      },
-    ],
-    tip: (i) =>
-      of[i] < 0
-        ? ['Tellurion']
-        : [l[of[i]].name, [t('o_records'), num(l[of[i]].n ?? 0)], [t('o_last'), l[of[i]].ok ? ago(l[of[i]].ok!) : '–']],
-  });
-}
 export async function headlines(all: News[], name: (k: string) => string, open: (n: News) => void) {
   if (!sky?.ok || !all.length) return;
-  hue([0.12, 0.6, 0.95]);
+  hue([0.12, 0.72, 0.42]);
   const n = all.length,
     paint = (i: number): [V3, number, number] => {
       const d = age(all[i].at);

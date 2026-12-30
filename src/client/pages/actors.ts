@@ -65,7 +65,7 @@ export default async function (app: HTMLElement) {
       s('path', {
         d: `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`,
         fill: 'none',
-        stroke: '#b4c8e6',
+        stroke: '#bccbc1',
         'stroke-opacity': 0.32,
         class: c,
       });
@@ -91,7 +91,7 @@ export default async function (app: HTMLElement) {
               },
             }
           : {},
-        s('circle', { cx: x, cy: y, r, fill: fillc, stroke: '#0b172d', 'stroke-width': 2 }),
+        s('circle', { cx: x, cy: y, r, fill: fillc, stroke: '#071811', 'stroke-width': 2 }),
         s(
           'text',
           {
@@ -113,7 +113,7 @@ export default async function (app: HTMLElement) {
         kin.flatMap(([, l], i) => l.map((x) => line(...pt[tools.indexOf(x)], ...pk[i]))),
         left.map(([n, c, f], i) => node(...pc[i], 6, c, n, 'end', f)),
         tools.map((x, i) => node(...pt[i], 6, HUE.c2, soft.get(x)!, 'start', () => go('malware', soft.get(x)!))),
-        kin.map(([b], i) => node(...pk[i], 8, '#dcecff', b.name, 'start', () => show(b))),
+        kin.map(([b], i) => node(...pk[i], 8, '#e3ede6', b.name, 'start', () => show(b))),
         node(mid, cy, 15, '#e5484d', a.name, 'middle'),
       ),
     );
@@ -365,12 +365,7 @@ export default async function (app: HTMLElement) {
         a.url,
       ]),
     })),
-    h(
-      'p',
-      { class: 'more sec' },
-      h('a', { class: 'btn', href: path(lang, 'matrix') }, t('a_matrix')),
-      h('a', { class: 'btn', href: path(lang, 'method') }, t('t_method')),
-    ),
+    h('p', { class: 'more sec' }, h('a', { class: 'btn', href: path(lang, 'matrix') }, t('a_matrix'))),
   );
   draw();
   web(K, (id) => {

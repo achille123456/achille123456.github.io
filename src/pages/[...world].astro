@@ -7,28 +7,21 @@ import { D, LANGS, TOPICS, path, type Lang, type Topic } from '../world/i18n';
 import { HUES, ICON } from '../world/lib/icons';
 import { snap } from '../world/lib/server';
 
-export const getStaticPaths = () => LANGS.flatMap((lang) => ([undefined, ...TOPICS, 'about'] as const).map((at) => ({ params: { world: path(lang, at).replace(/^\/|\/$/g, '') }, props: { lang, at } })));
-const { lang, at } = Astro.props as { lang: Lang; at?: Topic | 'about' };
-const d = D[lang], topic = at === 'about' ? undefined : at, t = topic && d.topics[topic], page = at === 'about' ? d.about : t ?? d.home;
+export const getStaticPaths = () => LANGS.flatMap((lang) => ([undefined, ...TOPICS]).map((at) => ({ params: { world: path(lang, at).replace(/^\/|\/$/g, '') }, props: { lang, at } })));
+const { lang, at } = Astro.props as { lang: Lang; at?: Topic };
+const d = D[lang], topic = at, t = topic && d.topics[topic], page = t ?? d.home;
 const abs = (p: string) => new URL(p, Astro.site).href;
 const data = [
   { '@type': 'WebPage', '@id': abs(path(lang, at)), url: abs(path(lang, at)), name: page.title, description: page.desc, inLanguage: lang, isPartOf: { '@id': abs('/#site') }, ...(snap.at && { dateModified: new Date(snap.at).toISOString() }) },
-  ...(at ? [{ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: d.home.h1, item: abs(path(lang)) }, { '@type': 'ListItem', position: 2, name: at === 'about' ? d.about.name : t!.name, item: abs(path(lang, at)) }] }] : []),
+  ...(at ? [{ '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: d.home.h1, item: abs(path(lang)) }, { '@type': 'ListItem', position: 2, name: t!.name, item: abs(path(lang, at)) }] }] : []),
 ];
 const code = `<iframe src="${abs(`/embed/${lang}/`)}" title="Tellurion" width="100%" height="480" loading="lazy" allowfullscreen></iframe>`;
 ---
 <Layout {lang} title={page.title} desc={page.desc} {at} {data}>
-  {at !== 'about' && <Observatory {lang} {topic} />}
+  <Observatory {lang} {topic} />
   {(!at || at === 'cams') && <Wall {lang} full={at === 'cams'} />}
   <div class="paper" id="text" tabindex="-1">
-    {at === 'about' ? (
-      <article class="wrap about">
-        <h1>{d.about.h1}</h1>
-        <div class="prose">{d.about.p.map((p) => <p>{p}</p>)}</div>
-        <div class="scroll" tabindex="0" role="region" aria-label={d.about.name}><table><thead><tr>{d.about.cols.map((c) => <th scope="col">{c}</th>)}</tr></thead><tbody>{d.about.rows.map((r) => <tr>{r.map((c) => <td>{c}</td>)}</tr>)}</tbody></table></div>
-        <h2>{d.about.privacy}</h2><p class="prose">{d.about.priv}</p>
-      </article>
-    ) : t ? (
+    {t ? (
       <article class="wrap duo">
         <div class="prose">{t.p.map((p, i) => <p class={i ? '' : 'lede'}>{p}</p>)}
           <h2>{d.sec.faq}</h2>{t.faq.map(([q, a]) => <Fragment><h3>{q}</h3><p>{a}</p></Fragment>)}

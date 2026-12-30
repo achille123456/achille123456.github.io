@@ -23,7 +23,7 @@
 
 /* ── kinds of things ── */
 .k-a {
-  --k: #dcecff;
+  --k: #e3ede6;
 }
 .k-g,
 .k-o {
@@ -49,7 +49,7 @@
 }
 .k-c,
 .k-s {
-  --k: #9fb2d1;
+  --k: #a6b5ab;
 }
 .mk {
   width: 16px;
@@ -159,8 +159,8 @@
   position: relative;
   min-height: 520px;
   background:
-    radial-gradient(circle at 50% 46%, #12305e66, transparent 62%),
-    radial-gradient(#4d97ff24 1px, transparent 1.4px) 0 0 / 26px 26px;
+    radial-gradient(circle at 50% 46%, #013c2266, transparent 62%),
+    radial-gradient(#16b46f24 1px, transparent 1.4px) 0 0 / 26px 26px;
 }
 .web svg {
   display: block;
@@ -194,7 +194,7 @@
   background: var(--deep);
 }
 .web line {
-  stroke: #8fb4ec;
+  stroke: #85c39d;
   stroke-width: 1.2;
 }
 .web line.match {
@@ -215,7 +215,7 @@
   outline: none;
 }
 .dot circle {
-  fill: #0a1c3c;
+  fill: #041f14;
   stroke: var(--k);
   stroke-width: 1.6;
 }
@@ -225,7 +225,7 @@
 .dot text {
   fill: var(--ink);
   paint-order: stroke;
-  stroke: #071531;
+  stroke: #02180f;
   stroke-width: 4px;
   stroke-linejoin: round;
 }
@@ -234,7 +234,7 @@
   stroke: #fff;
 }
 .dot.main path {
-  fill: #071531;
+  fill: #02180f;
 }
 .dot.main text {
   font-weight: 650;
@@ -456,7 +456,7 @@ h2.sec[id] {
   position: relative;
   min-height: 0;
   overflow: hidden;
-  background: #030917;
+  background: #020a06;
 }
 .leakmap canvas,
 .leakmap .hit {
@@ -487,7 +487,7 @@ h2.sec[id] {
   padding: 0;
   justify-content: center;
   font-size: 18px;
-  background: #06142fd9;
+  background: #02170ed9;
 }
 .leakmap .scale {
   position: absolute;
@@ -500,7 +500,7 @@ h2.sec[id] {
   border-radius: 7px;
   font-size: 12px;
   color: var(--soft);
-  background: #06142fd9;
+  background: #02170ed9;
   pointer-events: none;
 }
 .leakmap .scale i {
@@ -584,7 +584,7 @@ h2.sec[id] {
   text-align: start;
 }
 .leakfeed button:hover {
-  background: #4d97ff1a;
+  background: #16b46f1a;
 }
 .leakfeed b {
   font-size: 14px;
@@ -661,7 +661,7 @@ h2.sec[id] {
   border-radius: 6px;
   font-size: 11.5px;
   font-weight: 600;
-  color: #03122b;
+  color: #01150c;
   background: var(--cyan);
 }
 .mini-l {
@@ -690,7 +690,7 @@ h2.sec[id] {
 .follows button[aria-pressed='true'] {
   color: #fff;
   border-color: var(--blue);
-  background: #2b7bff33;
+  background: #0e9c5f33;
 }
 .bells {
   max-height: 520px;
@@ -715,7 +715,7 @@ h2.sec[id] {
   text-align: start;
 }
 .bells button:hover {
-  background: #4d97ff1a;
+  background: #16b46f1a;
 }
 .bells b {
   font-size: 14px;

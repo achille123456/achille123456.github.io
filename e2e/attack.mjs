@@ -18,7 +18,7 @@ const PAGES = [
   '/threat-actors/',
   '/ioc-search/',
   '/analytics/',
-  '/sources/',
+  '/legal-notice/',
   '/news/',
   '/reports/',
   '/algeria/',
@@ -29,6 +29,8 @@ const PAGES = [
   '/mitre-attack/',
   '/industrial-ot-ics/',
   '/supply-chain/',
+  '/dark-web-leaks/',
+  '/correlation/',
   '/reports/?p=7&a=all',
   '/ransomware/#lockbit',
 ];

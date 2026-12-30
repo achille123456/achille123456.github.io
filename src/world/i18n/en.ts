@@ -1,4 +1,3 @@
-import { COUNTER_URL } from '../../lib/visits';
 export default {
   home: {
     title: 'World observatory: live cameras, flights, quakes and storms',
@@ -170,38 +169,6 @@ export default {
       'A tellurion is a brass instrument that shows how the turning Earth makes day and night. The hour ring around the globe comes from it.',
     ],
   ],
-  about: {
-    slug: 'sources',
-    name: 'Sources',
-    title: 'World observatory sources | Tellurion',
-    desc: 'Where Tellurion’s data comes from, how often it refreshes, what it cannot tell you, and how your privacy is protected.',
-    h1: 'Where every number comes from',
-    p: [
-      'Tellurion gathers public feeds and draws them on one globe. It does not correct, rank or predict anything.',
-      'Coverage is uneven. Small earthquakes are detected better where instruments are dense, and NASA’s event list follows North American wildfires more closely than others. An empty area does not mean nothing is happening there.',
-    ],
-    cols: ['Data', 'Producer', 'Refresh'],
-    rows: [
-      ['Live cameras and TV', 'Owners’ YouTube channels', 'Continuous'],
-      ['Road cameras', 'Transport for London, Caltrans, Fintraffic, Singapore LTA', 'Live to 10 min'],
-      ['Aircraft', 'adsb.lol (ODbL)', 'About 10 min'],
-      ['Satellite image of Earth', 'NASA GIBS, VIIRS NOAA-20', 'Daily'],
-      ['Earth and Sun loops', 'NOAA GOES, NASA SDO', '10 to 15 min'],
-      ['Headlines', 'International newsrooms, UN News', 'About 10 min'],
-      ['Earthquakes, M2.5+', 'USGS', '1 min'],
-      ['Wildfires, storms, volcanoes', 'NASA EONET', '15 min'],
-      ['Kp index and aurora', 'NOAA SWPC', '5 min'],
-      ['Satellite orbits', 'CelesTrak', '3 h'],
-      ['Weather', 'Open-Meteo', 'On demand'],
-      ['Coastlines and cities', 'Natural Earth, GeoNames', 'Static'],
-    ],
-    privacy: 'Privacy',
-    priv:
-      (COUNTER_URL
-        ? 'No cookies, no account. Visits are counted with GoatCounter, without cookies or profiles: page viewed, country, browser and the site you came from. '
-        : 'No cookies, no analytics, no account. ') +
-      'Your settings stay in your browser. The agencies above receive an ordinary web request when your browser reads their data. Videos load from YouTube (no-cookie mode) and from the road authorities listed above, which then see your IP address like any site you visit. This site and the data it collects are served by its host, GitHub.',
-  },
   topics: {
     news: {
       slug: 'world-news-map',

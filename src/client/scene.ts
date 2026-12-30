@@ -74,7 +74,7 @@ in vec2 v; uniform vec3 uHue; out vec4 o;
 void main(){
   vec3 ro = transpose(uR)*vec3(0., 0., ${D.toFixed(1)}), rd = transpose(uR)*normalize(vec3((v-uC)/uF, -1.));
   vec2 g = (v-uC)/uF;
-  vec3 c = vec3(.0137, .0196, .043)+uHue*.12*exp(-dot(g, g)*2.6)+vec3(.02, .05, .12)*exp(-length(g-vec2(-.5, .55))*2.6);
+  vec3 c = vec3(.0085, .026, .017)+uHue*.12*exp(-dot(g, g)*2.6)+vec3(.015, .085, .050)*exp(-length(g-vec2(-.5, .55))*2.6);
   float t = (-1.02-ro.y)/rd.y;
   if (t > 0.) {
     vec2 p = (ro+rd*t).xz*3.2, w = fwidth(p), q = abs(fract(p-.5)-.5)/max(w, vec2(1e-4));
@@ -83,7 +83,7 @@ void main(){
     float a = smoothstep(.93, 1., fract(p.y*.05-uT*(.05+.05*h(sx))+h(sx+9.)))*step(.62, h(sx+3.));
     float b = smoothstep(.93, 1., fract(p.x*.05+uT*(.05+.05*h(sy))+h(sy+5.)))*step(.62, h(sy+7.));
     float fine = 1.-smoothstep(.25, .7, max(w.x, w.y));
-    c += far*fine*(max(lx, ly)*.11*mix(vec3(.3, .55, 1.), uHue, .35)*1.5+(lx*a+ly*b)*.75*uHue);
+    c += far*fine*(max(lx, ly)*.11*mix(vec3(.35, .95, .62), uHue, .35)*1.5+(lx*a+ly*b)*.75*uHue);
     c += uHue*.05*exp(-length(p)*.55);
   }
   c *= mix(.72, 1., uDim);
@@ -95,7 +95,7 @@ type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 const still = calm;
 class Sky {
   ok = false;
-  hue: V3 = [0.12, 0.62, 0.84];
+  hue: V3 = [0.12, 0.72, 0.44];
   private gl!: WebGL2RenderingContext;
   private P!: Prog;
   private W!: Prog;

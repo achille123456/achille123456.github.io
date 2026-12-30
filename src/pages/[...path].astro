@@ -1,9 +1,9 @@
 ---
 import Map from '../components/Map.astro';
 import Page from '../components/Page.astro';
-import Method from '../components/Method.astro';
+import Legal from '../components/Legal.astro';
 import { LANGS, MODULES, path, type Lang, type Module } from '../i18n';
 export const getStaticPaths = () => LANGS.flatMap((lang) => MODULES.map((m) => ({ params: { path: path(lang, m).replace(/^\/|\/$/g, '') || undefined }, props: { lang, m } })));
 const { lang, m } = Astro.props as { lang: Lang; m: Module };
 ---
-{m === 'map' ? <Map lang={lang} /> : m === 'method' ? <Method lang={lang} /> : <Page lang={lang} m={m} />}
+{m === 'map' ? <Map lang={lang} /> : m === 'legal' ? <Legal lang={lang} /> : <Page lang={lang} m={m} />}

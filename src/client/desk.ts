@@ -1,11 +1,10 @@
-/** The panels under the globe: what to patch, what is confirmed, how the year goes, the region, the state of the sources. */
-import { stateOf, STATES, type State } from '../../pipeline/state.mjs';
+/** The panels under the globe: what to patch, what is confirmed, how the year goes and the region. */
 import { path, type Key } from '../i18n';
 import { columns } from './lib/charts';
 import { load, type Ev, type Summary, type Trends, type Vuln } from './lib/data';
 import { h } from './lib/dom';
 import { row } from './lib/events';
-import { ago, HUE, lang, month, num, place, placeUrl, SOURCE, t } from './lib/fmt';
+import { ago, HUE, lang, month, num, place, placeUrl, t } from './lib/fmt';
 
 export const box = (title: string, sub: string, cls = '', ...kids: (Node | null)[]) =>
   h('section', { class: `box ${cls}` }, h('header', null, h('h2', null, title), sub ? h('p', null, sub) : null), kids);
@@ -14,24 +13,6 @@ export const product = (v: Pick<Vuln, 've' | 'p'>) =>
   v.p.toLowerCase().startsWith(v.ve.toLowerCase()) ? v.p : `${v.ve} ${v.p}`;
 export const why = (v: Pick<Vuln, 'wy'>) => v.wy.map((k) => t(`y_${k}` as Key)).join(', ');
 
-export function lights(S: Summary) {
-  const l = (S.srcs ?? []).map(
-      ([id, every, ok, err, runs]) => [id, stateOf({ every, ok, err: err ? 'x' : '', runs })] as const,
-    ),
-    n = (s: State) => l.filter((x) => x[1] === s).length;
-  return [
-    h(
-      'div',
-      { class: 'lights', role: 'img', 'aria-label': t('h_srcs', { n: n('on') + n('link'), m: l.length }) },
-      l.map(([id, s]) => h('i', { class: `s-${s}`, title: `${SOURCE[id] ?? id}: ${t(`o_${s}`)}` })),
-    ),
-    h(
-      'ul',
-      { class: 'tally' },
-      STATES.filter(n).map((s) => h('li', { class: `s-${s}` }, t(`o_${s}`), h('b', null, String(n(s))))),
-    ),
-  ];
-}
 const small = (label: string, color: string, x: string[], y: number[]) =>
   h(
     'div',
@@ -86,7 +67,7 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], open: (e: Ev) =
         { class: 'trio' },
         small(t('n_ransom'), HUE.ransom, T.months, T.claims),
         small(t('n_press'), HUE.incident, T.months, T.press),
-        small(t('n_kev'), '#2f8dff', T.months, T.kev),
+        small(t('n_kev'), '#12a968', T.months, T.kev),
       ),
       h(
         'p',
@@ -154,13 +135,6 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], open: (e: Ev) =
           )
         : h('p', { class: 'note' }, t('none')),
       h('p', { class: 'go' }, h('a', { href: `${path(lang, 'incidents')}?p=45&st=confirmed` }, t('stream_all'))),
-    ),
-    box(
-      t('dk_srcs'),
-      t('dk_srcs_s'),
-      'w12',
-      ...lights(S),
-      h('p', { class: 'go' }, h('a', { href: path(lang, 'sources') }, t('t_sources'))),
     ),
   );
 }

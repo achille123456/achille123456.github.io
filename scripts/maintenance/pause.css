@@ -7,8 +7,8 @@ body {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: #070b14;
-  color: #e8eef8;
+  background: #050b08;
+  color: #eaefec;
   font:
     17px/1.6 system-ui,
     -apple-system,
@@ -20,8 +20,8 @@ main {
   display: grid;
   gap: 20px;
   padding: 36px;
-  background: #0e1524;
-  border: 1px solid #22304a;
+  background: #0a1510;
+  border: 1px solid #1a3727;
   border-radius: 14px;
 }
 .name,
@@ -44,14 +44,14 @@ h2 {
   margin-bottom: 8px;
 }
 p {
-  color: #b3c0d4;
+  color: #b8c2bb;
 }
 .name,
 .dz {
-  color: #e8eef8;
+  color: #eaefec;
 }
 [lang='en'] {
-  border-top: 1px solid #22304a;
+  border-top: 1px solid #1a3727;
   padding-top: 20px;
 }
 .dz {

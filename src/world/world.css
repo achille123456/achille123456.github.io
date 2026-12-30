@@ -36,7 +36,7 @@
   scrollbar-width: none;
   padding-inline: var(--gut);
   border-bottom: 1px solid var(--line);
-  background: #071022;
+  background: #04110b;
 }
 .subjects a {
   flex: none;
@@ -52,18 +52,18 @@
 }
 .subjects a:hover {
   color: var(--ink);
-  background: #b4c8e60f;
+  background: #bccbc10f;
   text-decoration: none;
 }
 .subjects [aria-current] {
   color: var(--ink);
-  background: #3cc8f41f;
+  background: #6fce981f;
 }
 .news {
   --h: #fff;
 }
 .sats {
-  --h: #dbe6ff;
+  --h: #dee9e2;
 }
 .ic {
   inline-size: 16px;
@@ -82,7 +82,7 @@
   --h: #ff6f4a;
 }
 .storm {
-  --h: #7fe6ff;
+  --h: #a0e8bc;
 }
 .volcano {
   --h: #ff8fc4;
@@ -94,7 +94,7 @@
   --h: #c8ff6b;
 }
 .flights {
-  --h: #8fc2ff;
+  --h: #8ad1a6;
 }
 .mil .ic.flights {
   --h: #ff5a3c;
@@ -207,7 +207,7 @@
 .acts .tour {
   flex: 0 0 100%;
   text-decoration: none;
-  color: #04141b;
+  color: #08110d;
   background: var(--cyan);
   border-radius: var(--r2);
   padding: 12px 16px;
@@ -219,8 +219,8 @@
   transition: background 0.2s;
 }
 .acts .tour:hover {
-  background: #74dafa;
-  color: #04141b;
+  background: #94ddb1;
+  color: #08110d;
 }
 .tour::before {
   content: '';
@@ -272,7 +272,7 @@
   position: absolute;
   inset: 100% 0 auto;
   z-index: 5;
-  background: #121821;
+  background: #0f1613;
   box-shadow: 0 16px 40px #000c;
 }
 .opt {
@@ -337,14 +337,14 @@
   position: relative;
   aspect-ratio: 16/9;
   overflow: hidden;
-  background: #0a0e14;
+  background: #080d0a;
   direction: ltr;
 }
 .screen::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: linear-gradient(100deg, transparent 30%, #7fd0f71c 48%, transparent 66%);
+  background: linear-gradient(100deg, transparent 30%, #93d6ad1c 48%, transparent 66%);
   animation: scan 1.8s linear infinite;
 }
 .screen.on::before,
@@ -405,7 +405,7 @@
   inline-size: 60px;
   block-size: 60px;
   border-radius: 50%;
-  background: #050b19cc;
+  background: #030c07cc;
   border: 1px solid var(--edge);
   display: grid;
   place-items: center;
@@ -493,7 +493,7 @@
   gap: 3px;
   padding: 7px 18px;
   max-inline-size: 100%;
-  background: radial-gradient(closest-side, #050609e0 40%, transparent);
+  background: radial-gradient(closest-side, #040504e0 40%, transparent);
 }
 .lock b {
   font-size: clamp(22px, 2.1vw, 32px);
@@ -530,7 +530,7 @@
   gap: 0;
   align-content: start;
   padding: 5px 7px 6px;
-  background: #070a0fe6;
+  background: #060907e6;
   min-block-size: 40px;
 }
 .slot .screen {
@@ -767,7 +767,7 @@
   font-size: 21px;
   line-height: 1;
   text-align: center;
-  background: #0b0f15d9;
+  background: #090d0bd9;
   color: var(--ink);
 }
 .tools .vw {
@@ -912,7 +912,7 @@
   overflow: hidden;
 }
 .big::backdrop {
-  background: #020305e6;
+  background: #020302e6;
 }
 .big[open] {
   animation: rise 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -1067,7 +1067,7 @@
   padding: 34px 12px 10px;
   display: grid;
   gap: 0;
-  background: linear-gradient(transparent, #03050add);
+  background: linear-gradient(transparent, #020503dd);
   font-size: 15px;
 }
 .wall li:nth-child(9n + 1) .cap {
@@ -1098,7 +1098,7 @@
   line-height: 1.1;
   text-align: center;
   letter-spacing: -0.02em;
-  background: radial-gradient(120% 90% at 50% 40%, #16283a, #060e1f 75%);
+  background: radial-gradient(120% 90% at 50% 40%, #16261e, #030f09 75%);
 }
 
 /* ── text below ── */
@@ -1127,7 +1127,7 @@
   max-inline-size: 64ch;
   font-size: 17px;
   line-height: 1.62;
-  color: #c9d5df;
+  color: #cfd5d1;
 }
 .prose :is(h2, h3) {
   color: var(--ink);
@@ -1280,7 +1280,7 @@ td time {
   font-size: 17px;
   line-height: 1.58;
   max-inline-size: 58ch;
-  color: #c9d5df;
+  color: #cfd5d1;
 }
 .embed-code pre {
   margin: 0;
@@ -1322,14 +1322,7 @@ td time {
   padding-inline-start: 20px;
   font-size: 17px;
   max-inline-size: 62ch;
-  color: #c9d5df;
-}
-.about h1 {
-  font-size: clamp(36px, 5vw, 64px);
-  margin-block-end: 28px;
-}
-.about table {
-  margin-block: 40px 56px;
+  color: #cfd5d1;
 }
 @media (max-width: 1320px) {
   .strip {

@@ -6,7 +6,7 @@ export function GET({ site }: APIContext) {
   const abs = (p: string) => new URL(p, site).href,
     pages: Record<Lang, string>[] = [
       ...MODULES.map((m) => ({ en: path('en', m), fr: path('fr', m) })),
-      ...([undefined, ...TOPICS, 'about'] as const).map((t) => ({ en: world('en', t), fr: world('fr', t) })),
+      ...[undefined, ...TOPICS].map((t) => ({ en: world('en', t), fr: world('fr', t) })),
       ...known.map((cc) => ({ en: urlOf('en', cc), fr: urlOf('fr', cc) })),
     ],
     at = summary?.at.slice(0, 10);

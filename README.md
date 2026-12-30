@@ -14,7 +14,7 @@ Projet algérien 🇩🇿. Plateforme publique de renseignement sur les menaces 
 | Acteurs et campagnes | Groupes, graphe des relations, campagnes, matrice MITRE ATT&CK entreprise et ICS |
 | Malware | Familles, alias, groupes et outils liés |
 | Analyses et rapports | Tendances, rapports sur mesure, semaine et mois, actualités cyber |
-| Sources et méthodologie | État réel de chaque source, règles, limites, API ouverte |
+| Mentions légales | Corrections, vie privée, règles de lecture, crédits exigés par les licences |
 
 Tout se télécharge en CSV et en JSON, et en STIX 2.1 quand cela a un sens.
 

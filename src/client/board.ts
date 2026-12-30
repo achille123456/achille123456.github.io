@@ -7,10 +7,10 @@ import { groupName } from './lib/events';
 import { day, dayShort, lang, month, num, pct, t } from './lib/fmt';
 
 const RED = '#ff4f5a',
-  BLUE = '#2f8dff',
+  BLUE = '#12a968',
   ORANGE = '#f0862a',
-  SHARE = ['#2f8dff', '#1fae6b', '#8b5cf6', '#d97a12'],
-  REST = '#4a5f86';
+  SHARE = ['#1fae6b', '#8b5cf6', '#bd8f17', '#e5484d'],
+  REST = '#406a51';
 
 export function board(S: Summary, R: Ransom, reports: Period[]) {
   const P = S.pulse;

@@ -1,4 +1,3 @@
-import { COUNTER_URL } from '../../lib/visits';
 import type { Dict } from './index';
 export default {
   home: {
@@ -171,38 +170,6 @@ export default {
       'Un tellurion est un instrument en laiton qui montre comment la rotation de la Terre fait le jour et la nuit. L’anneau des heures autour du globe vient de là.',
     ],
   ],
-  about: {
-    slug: 'sources',
-    name: 'Sources',
-    title: 'Sources de l’observatoire mondial | Tellurion',
-    desc: 'D’où viennent les données de Tellurion, à quel rythme elles sont actualisées, leurs limites et le respect de votre vie privée.',
-    h1: 'D’où vient chaque chiffre',
-    p: [
-      'Tellurion rassemble des flux publics et les dessine sur un même globe. Il ne corrige, ne classe et ne prédit rien.',
-      'La couverture est inégale. Les petits séismes sont mieux détectés là où les capteurs sont nombreux, et la liste de la NASA suit surtout les incendies d’Amérique du Nord. Une zone vide ne veut pas dire qu’il ne s’y passe rien.',
-    ],
-    cols: ['Donnée', 'Producteur', 'Fréquence'],
-    rows: [
-      ['Caméras et télés en direct', 'Chaînes YouTube de leurs propriétaires', 'Continu'],
-      ['Caméras routières', 'Transport for London, Caltrans, Fintraffic, Singapore LTA', 'Direct à 10 min'],
-      ['Avions', 'adsb.lol (ODbL)', '10 min environ'],
-      ['Image satellite de la Terre', 'NASA GIBS, VIIRS NOAA-20', 'Chaque jour'],
-      ['Boucles de la Terre et du Soleil', 'NOAA GOES, NASA SDO', '10 à 15 min'],
-      ['Titres d’actualité', 'Rédactions internationales, ONU Info', '10 min environ'],
-      ['Séismes, M2,5+', 'USGS', '1 min'],
-      ['Incendies, tempêtes, volcans', 'NASA EONET', '15 min'],
-      ['Indice Kp et aurores', 'NOAA SWPC', '5 min'],
-      ['Orbites des satellites', 'CelesTrak', '3 h'],
-      ['Météo', 'Open-Meteo', 'À la demande'],
-      ['Côtes et villes', 'Natural Earth, GeoNames', 'Fixe'],
-    ],
-    privacy: 'Vie privée',
-    priv:
-      (COUNTER_URL
-        ? 'Ni cookies, ni compte. Les visites sont comptées avec GoatCounter, sans cookie ni profil : page vue, pays, navigateur et site d’où vous venez. '
-        : 'Ni cookies, ni mesure d’audience, ni compte. ') +
-      'Vos réglages restent dans votre navigateur. Les organismes ci-dessus reçoivent une requête web ordinaire quand votre navigateur lit leurs données. Les vidéos viennent de YouTube (mode sans cookies) et des services routiers cités ci-dessus, qui voient alors votre adresse IP comme tout site que vous visitez. Le site et les données qu’il rassemble sont servis par son hébergeur, GitHub.',
-  },
   topics: {
     news: {
       slug: 'carte-actualites-monde',

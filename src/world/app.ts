@@ -51,7 +51,7 @@ const LIVE = import.meta.env.PUBLIC_LIVE as string | undefined,
   OLD = 2 * 36e5,
   HERE = '/data/world',
   live = (file: string) => `${LIVE ? `${LIVE}/world` : HERE}/${file}.json`;
-const ACCENT = '#3cc8f4';
+const ACCENT = '#3ddc8f';
 const root = document.querySelector<HTMLElement>('.obs');
 if (root) boot(root);
 

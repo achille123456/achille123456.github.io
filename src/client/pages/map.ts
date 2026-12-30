@@ -4,7 +4,6 @@ import {
   watch,
   type Ev,
   type Group,
-  type Health,
   type Period,
   type Ransom,
   type Series,
@@ -14,7 +13,7 @@ import {
 } from '../lib/data';
 import { $, calm, fill, h, resized } from '../lib/dom';
 import { alert, detail, dialog, groupName, typeTag } from '../lib/events';
-import { ago, dayShort, HUE, lang, num, roll, place, SOURCE, t } from '../lib/fmt';
+import { ago, dayShort, HUE, lang, num, roll, place, t } from '../lib/fmt';
 import { likes, prefer } from '../lib/prefs';
 import { change, spark } from '../../lib/spark';
 import { board } from '../board';
@@ -61,7 +60,7 @@ const IPS = [
   'urlhaus',
   'abuseipdb',
 ];
-/** Where each figure comes from: the reader gets its definition, its sources and when they were last read. */
+/** What each figure is made of: the reader gets its definition and when it was last read. */
 const FROM: Record<string, string[]> = {
   inc7: ['rpress'],
   claims1: ['rlive'],
@@ -79,24 +78,17 @@ document.querySelectorAll<HTMLElement>('[data-kpi]').forEach((b) =>
       t(`q_${id}` as Key),
       h('p', null, t(`q_${id}_i` as Key)),
       h(
-        'ul',
-        null,
-        (S?.srcs ?? [])
-          .filter(([x]) => FROM[id].includes(x))
-          .map(([x, , ok]) =>
-            h(
-              'li',
-              { class: 'pair' },
-              h('b', null, SOURCE[x] ?? x),
-              h('span', null, ok ? t('q_read', { t: ago(ok) }) : t('o_down')),
-            ),
-          ),
-      ),
-      h(
         'p',
-        { class: 'go' },
-        h('a', { href: path(lang, 'method') }, t('t_method')),
-        h('a', { href: path(lang, 'sources') }, t('t_sources')),
+        { class: 'note' },
+        t('q_read', {
+          t: ago(
+            (S?.srcs ?? [])
+              .filter(([x]) => FROM[id].includes(x))
+              .map((x) => x[2] ?? '')
+              .sort()
+              .at(-1) || S!.at,
+          ),
+        }),
       ),
     );
   }),
@@ -308,11 +300,7 @@ document.querySelectorAll<HTMLElement>('[data-info]').forEach((b) =>
   b.addEventListener('click', () => {
     const id = b.dataset.info as LayerId,
       live = id === 'flow' && !$<HTMLInputElement>('[value="flow"]')!.disabled;
-    dialog(
-      t(`l_${id}`),
-      h('p', null, live ? t('l_flow_on') : t(`l_${id}_i`)),
-      h('p', { class: 'go' }, h('a', { href: path(lang, 'method') }, t('t_method'))),
-    );
+    dialog(t(`l_${id}`), h('p', null, live ? t('l_flow_on') : t(`l_${id}_i`)));
   }),
 );
 document
@@ -369,7 +357,7 @@ function drawBars() {
     const b = (v / m) * (H - 3);
     x.fillRect(i * step, H - b, Math.max(0.8, step - 0.7), b);
   });
-  x.fillStyle = '#edf2f8';
+  x.fillStyle = '#eff2f0';
   x.fillRect(Math.min(w - 2, at * step), 0, 2, H);
 }
 /** One soft note per day: the busier the day, the higher the note. Nothing plays unless asked. */
@@ -446,7 +434,7 @@ let steps: Step[] = [],
   at = 0,
   timer = 0,
   voice = false;
-function script(groups: Group[], hl: Health): Step[] {
+function script(groups: Group[]): Step[] {
   const k = S.kpi,
     l: Step[] = [],
     fly =
@@ -512,11 +500,6 @@ function script(groups: Group[], hl: Health): Step[] {
       },
       href: path(lang, 'actors'),
     });
-  l.push({
-    text: t('b_8', { n: hl.sources.filter((x) => x.status === 'ok').length }),
-    go: () => st.world(),
-    href: path(lang, 'sources'),
-  });
   return l;
 }
 const hush = () => {
@@ -575,7 +558,7 @@ $('#brief')!.addEventListener('click', async () => {
     seek(SE.days.length - 1, true);
   }
   pick(null);
-  steps = script(R.groups, await load<Health>('health.json'));
+  steps = script(R.groups);
   talk.hidden = false;
   document.body.classList.add('talking');
   tell(0);

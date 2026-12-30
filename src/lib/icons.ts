@@ -1,6 +1,6 @@
 import type { GROUPS } from '../i18n';
 /** Menu icons, drawn on a 24 × 24 grid. */
-export const ICONS: Record<(typeof GROUPS)[number][0] | 'menu' | 'search' | 'gear', string> = {
+export const ICONS: Record<(typeof GROUPS)[number][0] | 'collect' | 'menu' | 'search' | 'gear', string> = {
   home: 'M3.5 11.5 12 4l8.5 7.5M6 9.500V20h4.500v-5.500h3V20H18V9.500',
   world:
     'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c2.6 2.7 3.8 5.7 3.8 9s-1.2 6.3-3.8 9c-2.6-2.7-3.8-5.7-3.8-9S9.4 5.7 12 3z',
@@ -25,7 +25,7 @@ export const ICONS: Record<(typeof GROUPS)[number][0] | 'menu' | 'search' | 'gea
   malware:
     'M8.500 9a3.500 3.500 0 0 1 7 0M7 9h10v5a5 5 0 0 1-10 0zM12 9v10M7 12H3.500M7 15.500 4 18M17 12h3.500M17 15.500l3 2.500M7.500 9 5 6.500M16.500 9 19 6.500',
   studies: 'M4 4v16h16M8.5 16v-4M12.5 16V7M16.5 16v-6',
-  trust:
+  collect:
     'M5 6c0-1.5 3.1-2.8 7-2.8S19 4.5 19 6s-3.1 2.8-7 2.8S5 7.5 5 6zM5 6v12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8V6M5 12c0 1.5 3.1 2.8 7 2.8s7-1.3 7-2.8',
   menu: 'M4 7h16M4 12h16M4 17h16',
 };

@@ -9,7 +9,6 @@ const pages = {
   actors: () => import('./actors'),
   ioc: () => import('./ioc'),
   analytics: () => import('./analytics'),
-  sources: () => import('./sources'),
   ips: () => import('./ips'),
   news: () => import('./news'),
   reports: () => import('./reports'),

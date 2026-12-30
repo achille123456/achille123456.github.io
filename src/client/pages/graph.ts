@@ -2,10 +2,10 @@
  * The graph of correlations. One thing in the middle, what it is tied to around it, and the full list below with the
  * source, the date and the confidence of every link. The drawing never says more than the list.
  */
-import { path, type Key } from '../../i18n';
+import type { Key } from '../../i18n';
 import { $, calm, fill, h, onWidth, out, s } from '../lib/dom';
 import { meter } from '../lib/events';
-import { ago, lang, num, t } from '../lib/fmt';
+import { ago, num, t } from '../lib/fmt';
 import {
   chain,
   dated,
@@ -36,6 +36,18 @@ interface Dot {
   item: Item;
   w: number;
   fixed?: boolean;
+}
+/** A long name on two lines, cut between words. The full one is in the side panel and in the list. */
+function fold2(text: string, cut: number) {
+  if (text.length <= cut) return [text];
+  // Cut between words only: what is drawn must be part of the full name that is read aloud.
+  const w = text.split(' '),
+    line = (l: string) => {
+      while (w.length && (!l || `${l} ${w[0]}`.length <= cut)) l = l ? `${l} ${w.shift()}` : w.shift()!;
+      return l;
+    },
+    a = line('');
+  return w.length ? [`${a} `, line('')] : [a];
 }
 export default async function (app: HTMLElement) {
   const W = await links();
@@ -369,7 +381,7 @@ export default async function (app: HTMLElement) {
         s(
           'text',
           { y: r + 14, 'text-anchor': 'middle', 'font-size': main ? font + 2 : font },
-          text.length > cut ? `${text.slice(0, cut - 2).trimEnd()}...` : text,
+          fold2(text, cut).map((l, j) => s('tspan', { x: 0, dy: j ? '1.15em' : 0 }, l)),
         ),
       );
     });
@@ -682,7 +694,6 @@ export default async function (app: HTMLElement) {
       ),
       h('p', null, t('lk_r_conf')),
       h('p', null, t('lk_r_server')),
-      h('p', { class: 'more' }, h('a', { class: 'btn', href: path(lang, 'method') }, t('t_method'))),
     ),
   );
   onWidth(stage, (w) => {

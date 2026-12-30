@@ -49,12 +49,12 @@ const [fx, fy, fw] = FLAG,
   orbit = (inside) => `<g class="moon"><g class="up">${inside}</g></g>`,
   box = (g, fill) =>
     `<rect x="${fx - g}" y="${fy - g}" width="${fw + 2 * g}" height="${fh + 2 * g}" rx="${12 + g}"${fill}/>`;
-const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="lg" x1=".1" y1=".05" x2=".85" y2=".95"><stop offset="0" stop-color="#7df3ff"/><stop offset=".4" stop-color="#1fa2ff"/><stop offset="1" stop-color="#4b2bff"/></linearGradient><radialGradient id="lv" cx=".32" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#02040f" stop-opacity="0"/><stop offset="1" stop-color="#02040f" stop-opacity=".42"/></radialGradient><mask id="lm"><path fill="#fff" d="M0 0h512v512H0z"/><path fill="#000" d="${across}"/><path fill="#000" d="${down}"/>${orbit(box(GAP, ' fill="#000"'))}</mask><clipPath id="lf">${box(0, '')}</clipPath></defs><g mask="url(#lm)"><circle cx="${CX}" cy="${CY}" r="${R}" fill="url(#lg)"/><circle cx="${CX}" cy="${CY}" r="${R}" fill="url(#lv)"/></g>${orbit(`<g clip-path="url(#lf)"><g transform="translate(${fx} ${fy}) scale(${k.toFixed(5)})">${flag}</g></g>`)}</svg>`;
+const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="lg" x1=".1" y1=".05" x2=".85" y2=".95"><stop offset="0" stop-color="#c4ffdf"/><stop offset=".4" stop-color="#14b56c"/><stop offset="1" stop-color="#006233"/></linearGradient><radialGradient id="lv" cx=".32" cy=".2" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".62" stop-color="#010503" stop-opacity="0"/><stop offset="1" stop-color="#010503" stop-opacity=".42"/></radialGradient><mask id="lm"><path fill="#fff" d="M0 0h512v512H0z"/><path fill="#000" d="${across}"/><path fill="#000" d="${down}"/>${orbit(box(GAP, ' fill="#000"'))}</mask><clipPath id="lf">${box(0, '')}</clipPath></defs><g mask="url(#lm)"><circle cx="${CX}" cy="${CY}" r="${R}" fill="url(#lg)"/><circle cx="${CX}" cy="${CY}" r="${R}" fill="url(#lv)"/></g>${orbit(`<g clip-path="url(#lf)"><g transform="translate(${fx} ${fy}) scale(${k.toFixed(5)})">${flag}</g></g>`)}</svg>`;
 await writeFile('public/icon.svg', svg);
 const png = async (size, share, file) => {
   const n = Math.round(size * share),
     d = Math.round((size - n) / 2);
-  await sharp({ create: { width: size, height: size, channels: 4, background: '#050b19' } })
+  await sharp({ create: { width: size, height: size, channels: 4, background: '#030c07' } })
     .composite([
       { input: await sharp(Buffer.from(svg), { density: 300 }).resize(n, n).png().toBuffer(), left: d, top: d },
     ])

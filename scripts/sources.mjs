@@ -18,7 +18,7 @@ await writeFile(
   new URL('../docs/SOURCES.md', import.meta.url),
   `# Sources et licences
 
-Fichier produit par \`node scripts/sources.mjs\` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est public sur la page **Sources** du site et dans \`v1/health.json\`.
+Fichier produit par \`node scripts/sources.mjs\` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est dans \`v1/health.json\`.
 
 ## Connectées, sans clé (${on.length})
 

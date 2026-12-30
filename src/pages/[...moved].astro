@@ -1,0 +1,28 @@
+---
+/** Old addresses that search engines and bookmarks still know: each one leads to the page that replaced it. */
+import { policy } from '../lib/policy';
+export const getStaticPaths = () => {
+  const MOVED: Record<string, string> = {
+    sources: '/legal-notice/',
+    method: '/legal-notice/',
+    'world/sources': '/world/',
+    'fr/sources': '/fr/mentions-legales/',
+    'fr/methode': '/fr/mentions-legales/',
+    'fr/monde/sources': '/fr/monde/',
+  };
+  return Object.entries(MOVED).map(([moved, to]) => ({ params: { moved }, props: { to } }));
+};
+const { to } = Astro.props as { to: string }, fr = to.startsWith('/fr/');
+---
+<!doctype html>
+<html lang={fr ? 'fr' : 'en'}>
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content={policy} />
+    <title>{fr ? 'Page déplacée | Tellurion' : 'Page moved | Tellurion'}</title>
+    <meta http-equiv="refresh" content={`0;url=${to}`} />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(to, Astro.site).href} />
+  </head>
+  <body><a href={to}>{fr ? 'Cette page a changé d’adresse.' : 'This page has moved.'}</a></body>
+</html>

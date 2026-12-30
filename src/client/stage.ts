@@ -8,16 +8,16 @@ import { COUNTRIES, spot } from './spots';
 export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'scan' | 'press' | 'apt' | 'flow' | 'vuln' | 'ot';
 export { COUNTRIES, spot };
 const rgb = (hex: string): V3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as V3;
-const CYAN = rgb('#2bb4ee'),
+const CYAN = rgb('#34d68a'),
   RED = rgb('#ff3b45'),
   VIOLET = rgb('#9b7dff'),
   PINK = rgb('#ff5cc0'),
   GOLD = rgb('#e9b935'),
-  TEAL = rgb('#2ed3c4'),
-  SLATE = rgb('#8fa9cc'),
+  TEAL = rgb('#b9dc3a'),
+  SLATE = rgb('#9aaca0'),
   ORANGE = rgb('#ff8a1f'),
-  ICE = rgb('#dcecff'),
-  BLUE = rgb('#3f8cff');
+  ICE = rgb('#e3ede6'),
+  BLUE = rgb('#1fc27a');
 /** Where the camera rests when nothing is chosen. */
 const REST = { flat: { lat: 24, lon: 12, zoom: 1 }, globe: { lat: 26, lon: 4, zoom: 1 } };
 const ease = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);

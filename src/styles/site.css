@@ -1,14 +1,14 @@
 :root {
-  --attack: #1f9fe0;
+  --attack: #2fbf7c;
   --ransom: #ff4f5a;
   --c2: #8b6cf0;
   --phish: #d6409f;
   --kev: #e3b341;
   --press: #f0862a;
-  --apt: #dcecff;
-  --flow: #3f8cff;
-  --scan: #7f9cc0;
-  --ot: #2ec4b6;
+  --apt: #e3ede6;
+  --flow: #12a866;
+  --scan: #a0aca4;
+  --ot: #b4d43c;
 }
 h1,
 h2:not(.h3),
@@ -116,7 +116,7 @@ svg {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 16px;
-  background: #0a152a;
+  background: #06160f;
   border-bottom: 1px solid var(--line);
 }
 .panel .head h2,
@@ -168,7 +168,7 @@ svg {
   opacity: 0.4;
 }
 .mini[aria-pressed='true'] {
-  background: #1e9fd640;
+  background: #49a97540;
   border-color: var(--cyan);
 }
 .nogl-t {
@@ -204,7 +204,7 @@ svg {
   border-inline-start: 2px solid transparent;
 }
 .ev button:hover {
-  background: #b4c8e60f;
+  background: #bccbc10f;
   border-color: var(--c);
 }
 .ev .l1,
@@ -306,7 +306,7 @@ svg {
   background-size: 5px;
 }
 .sev.low::before {
-  --s: #7f8dab;
+  --s: #779682;
   background-size: 2px;
 }
 .st.confirmed {
@@ -438,6 +438,16 @@ svg {
   color: var(--soft);
   font-size: 16px;
   text-wrap: pretty;
+}
+/* The three colours of the flag, under each title. */
+.intro h1::after {
+  content: '';
+  display: block;
+  width: 108px;
+  height: 4px;
+  margin-top: 14px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #0b8f4f 33.3%, #fff 33.3% 66.6%, var(--dz-red) 66.6%);
 }
 .intro .stamp {
   font-size: 13px;
@@ -608,7 +618,7 @@ svg {
   white-space: nowrap;
 }
 .tb tbody tr:hover {
-  background: #b4c8e60a;
+  background: #bccbc10a;
 }
 .tb .k {
   font-weight: 600;
@@ -635,7 +645,7 @@ svg {
   color: var(--cyan);
 }
 .moreb:hover {
-  background: #b4c8e60a;
+  background: #bccbc10a;
 }
 .grid2 {
   display: grid;
@@ -707,10 +717,10 @@ svg {
   font-variant-numeric: tabular-nums;
 }
 .grid {
-  stroke: #b4c8e61f;
+  stroke: #bccbc11f;
 }
 .cur {
-  fill: #b4c8e61a;
+  fill: #bccbc11a;
 }
 .dot {
   cursor: pointer;
@@ -802,8 +812,8 @@ svg {
   height: 28px;
   min-width: 30px;
   text-align: center;
-  background: color-mix(in srgb, rgb(var(--rgb)) calc(var(--a, 0) * 100%), #142645);
-  color: #e8eefc;
+  background: color-mix(in srgb, rgb(var(--rgb)) calc(var(--a, 0) * 100%), #0e281d);
+  color: #e9f0ec;
 }
 .heat thead td {
   background: none;
@@ -818,7 +828,7 @@ svg {
   inset: 0 auto auto 0;
   pointer-events: none;
   padding: 9px 12px;
-  background: #151d29fa;
+  background: #121b17fa;
   border: 1px solid var(--edge);
   font-size: 12.5px;
   max-width: 300px;
@@ -856,7 +866,7 @@ svg {
   overflow: auto;
 }
 .sheet::backdrop {
-  background: #02040acc;
+  background: #010403cc;
   backdrop-filter: blur(3px);
 }
 .sheet[open] {
@@ -877,7 +887,7 @@ svg {
   align-items: start;
   justify-content: space-between;
   padding: 18px 14px 14px 22px;
-  background: #10161f;
+  background: #0e1411;
   border-bottom: 1px solid var(--line);
 }
 .sheet h2 {
@@ -944,7 +954,7 @@ svg {
   width: 90px;
   height: 6px;
   border-radius: 3px;
-  background: linear-gradient(90deg, var(--cyan) var(--v), #1e9fd640 0);
+  background: linear-gradient(90deg, var(--cyan) var(--v), #49a97540 0);
 }
 .chips {
   display: flex;
@@ -959,7 +969,7 @@ svg {
 }
 .chips button:hover,
 .chips a:hover {
-  background: #1e9fd640;
+  background: #49a97540;
   text-decoration: none;
 }
 .spark {
@@ -979,7 +989,7 @@ svg {
 }
 .ask button {
   padding-inline: 26px;
-  background: linear-gradient(100deg, #1277b4, #0f4f9e);
+  background: linear-gradient(100deg, #228454, #03623a);
   font-weight: 640;
 }
 .ask button:hover {
@@ -1037,10 +1047,10 @@ svg {
   border-bottom: 1px solid var(--line);
 }
 .pick button:hover {
-  background: #b4c8e60f;
+  background: #bccbc10f;
 }
 .pick [aria-current] {
-  background: #1e9fd62e;
+  background: #49a9752e;
   box-shadow: inset 3px 0 var(--cyan);
 }
 .pick b {
@@ -1075,7 +1085,7 @@ svg {
 }
 .net {
   width: 100%;
-  background: radial-gradient(#121b28, transparent 70%);
+  background: radial-gradient(#101a15, transparent 70%);
 }
 .net svg {
   display: block;
@@ -1083,7 +1093,7 @@ svg {
   height: auto;
 }
 .net line {
-  stroke: #b4c8e63d;
+  stroke: #bccbc13d;
 }
 .net text {
   fill: var(--ink);
@@ -1127,35 +1137,6 @@ svg {
 .runs i.no {
   background: #ff6b6f;
   height: 7px;
-}
-.state {
-  display: inline-flex;
-  gap: 8px;
-  align-items: center;
-  white-space: nowrap;
-  font-weight: 600;
-}
-.state::before {
-  content: '';
-  flex: none;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--s, var(--dim));
-  align-self: center;
-}
-.state.s-late::before,
-.state.s-stale::before {
-  border-radius: 2px;
-}
-.state.s-down::before {
-  border-radius: 0;
-  rotate: 45deg;
-}
-.state.s-key::before,
-.state.s-out::before {
-  background: none;
-  border: 2px solid var(--s);
 }
 .prose {
   max-width: 78ch;
@@ -1334,7 +1315,7 @@ svg {
   line-height: 1.2;
   text-align: center;
   padding: 3px 8px;
-  background: #050b19c9;
+  background: #030c07c9;
   border-bottom: 1px solid var(--edge);
 }
 .tags3 .on {
@@ -1359,15 +1340,15 @@ svg {
   text-align: center;
   cursor: default;
   padding: 34px 30px 4px;
-  background: radial-gradient(closest-side, #050b19e0 35%, transparent);
+  background: radial-gradient(closest-side, #030c07e0 35%, transparent);
 }
 .live3 .under3 .note {
   max-width: 74ch;
   font-size: 13px;
-  color: #c3cee4;
+  color: #c6d1ca;
   padding: 6px 14px;
   border-radius: var(--r2);
-  background: #050b19b8;
+  background: #030c07b8;
 }
 .modes {
   display: flex;
@@ -1376,11 +1357,11 @@ svg {
   gap: 6px;
 }
 .modes .mini {
-  background: #0b172df0;
+  background: #071811f0;
   min-height: 32px;
 }
 .modes .mini[aria-pressed='true'] {
-  background: #0d3f5c;
+  background: #17452d;
 }
 .flat #sky,
 .flat .sc {
@@ -1450,7 +1431,7 @@ svg {
 .fig,
 .hero div,
 .card {
-  background-image: radial-gradient(420px circle at var(--mx, -500px) var(--my, -500px), #2a6db02e, transparent 70%);
+  background-image: radial-gradient(420px circle at var(--mx, -500px) var(--my, -500px), #1b7e4f2e, transparent 70%);
 }
 @media (max-width: 900px) {
   .live3 {
@@ -1555,7 +1536,7 @@ details summary {
   color: var(--ink);
 }
 .seg [aria-pressed='true'] {
-  background: #3cc8f42b;
+  background: #6fce982b;
   color: var(--ink);
 }
 .seg img {
@@ -1904,7 +1885,7 @@ details summary {
 }
 .todo a:hover {
   text-decoration: none;
-  background: #7fb2ff0d;
+  background: #6ec7930d;
 }
 .todo code {
   font-weight: 560;
@@ -1973,22 +1954,11 @@ details summary {
   margin-inline-end: 8px;
   vertical-align: -1px;
 }
-.lights {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.lights i {
-  width: 16px;
-  height: 16px;
-  border-radius: 4px;
-  background: var(--s, var(--dim));
-}
 .s-on {
   --s: var(--ok);
 }
 .s-link {
-  --s: #37b6d9;
+  --s: #67ba8a;
 }
 .s-late {
   --s: var(--warn);
@@ -1999,30 +1969,7 @@ details summary {
 }
 .s-key,
 .s-out {
-  --s: #5d7093;
-}
-.tally {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 6px 16px;
-  font-size: 13.5px;
-  color: var(--soft);
-}
-.tally li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-.tally li::before {
-  content: '';
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--s);
-}
-.tally b {
-  margin-inline-start: auto;
-  color: var(--ink);
+  --s: #557a63;
 }
 @media (max-width: 1280px) {
   .box,
@@ -2186,7 +2133,7 @@ details summary {
   border-radius: inherit;
 }
 .cards.small button:hover {
-  background: #7fb2ff14;
+  background: #6ec79314;
 }
 .cards.small i {
   font-style: normal;
@@ -2280,7 +2227,7 @@ details summary {
   border-radius: var(--r2);
   color: var(--ink);
   background: rgb(31 121 176 / var(--a));
-  border: 1px solid #7fb2ff1f;
+  border: 1px solid #6ec7931f;
 }
 .mx button:hover {
   border-color: var(--cyan);
@@ -2292,7 +2239,7 @@ details summary {
   display: flex;
   gap: 4px;
   font-size: 12px;
-  color: #c3d3e8;
+  color: #cad5cd;
 }
 .mx small b {
   margin-inline-start: auto;
@@ -2372,42 +2319,6 @@ details summary {
 .many .rows + .note,
 .res .note {
   margin-top: 10px;
-}
-/* ── states of the sources ── */
-.states {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
-  gap: 10px;
-  margin-block: 6px 22px;
-}
-.states button {
-  display: grid;
-  gap: 2px;
-  align-content: start;
-  width: 100%;
-  height: 100%;
-  padding: 13px 15px;
-  text-align: start;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-top: 3px solid var(--s);
-  border-radius: var(--r);
-}
-.states button:hover {
-  border-color: var(--s);
-}
-.states b {
-  font-size: 24px;
-  line-height: 1.2;
-}
-.states span {
-  font-weight: 560;
-  font-size: 14px;
-}
-.states small {
-  font-size: 12.5px;
-  color: var(--dim);
-  line-height: 1.4;
 }
 /* ── report made to measure ── */
 .compose .filters {

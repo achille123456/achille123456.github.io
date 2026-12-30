@@ -17,7 +17,7 @@ uniform vec3 uX, uY, uZ, uSun;
 uniform sampler2D uAtlas, uIds, uEarth, uNight, uPal;
 out vec4 o;
 const float PI = 3.14159265;
-const vec3 VOID = vec3(.012,.036,.095), NIGHT = vec3(.024,.080,.200), ICE = vec3(.42,.80,1.), LAMP = vec3(1.,.74,.42);
+const vec3 VOID = vec3(.008,.040,.024), NIGHT = vec3(.014,.084,.050), ICE = vec3(.46,1.,.72), LAMP = vec3(1.,.74,.42);
 float hash(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 // The colour of the country at one point of the map; blended over four points so that edges stay smooth close up.
 vec4 T(ivec2 i, int w, int h){ return texelFetch(uPal, ivec2(int(texelFetch(uIds, ivec2((i.x+w)%w, clamp(i.y,0,h-1)), 0).r*255.+.5), 0), 0); }
@@ -47,15 +47,15 @@ vec3 ground(float lat, float lon, vec3 P, float z, float size, float lodE){
   vec3 sun = g*(.16+.98*high);
   sun = mix(sun, sun*vec3(1.35,.86,.62), smoothstep(.22,.0,s)*day*.75);
   float raw = textureLod(uNight, uv, max(0., lodE-slant-.6)).r, lamp = smoothstep(.10,.95,raw);
-  vec3 dark = g*vec3(.085,.125,.200) + LAMP*(lamp*1.15+pow(lamp,3.)*1.6)*(1.-lum*.45);
+  vec3 dark = g*vec3(.090,.165,.125) + LAMP*(lamp*1.15+pow(lamp,3.)*1.6)*(1.-lum*.45);
   vec3 c = mix(dark, sun, day);
-  // Tactical view: blue ground, amber cities, and light along the coasts so that the data burns through.
+  // Tactical view: green ground, amber cities, and light along the coasts so that the data burns through.
   float shelf = exp(-abs(coast)/(90.+kmpx*5.))*(1.-land);
-  vec3 sea = vec3(.014,.045,.120) + vec3(.022,.150,.360)*shelf, soil = mix(vec3(.034,.140,.350), vec3(.130,.400,.780), clamp(lum*1.35,0.,1.));
+  vec3 sea = vec3(.008,.044,.027) + vec3(.012,.190,.110)*shelf, soil = mix(vec3(.022,.150,.092), vec3(.150,.460,.300), clamp(lum*1.35,0.,1.));
   vec3 tac = mix(sea, soil, land)*(.72+.42*day) + LAMP*(smoothstep(.06,.8,raw)*.95+pow(lamp,3.)*.9)*(1.-.62*day)*mix(1.,1.25,uFlat);
   // A fine mesh of dots over the land.
   vec2 dt = fract(vec2(lon,lat)/RADN/1.25)-.5; float mesh = smoothstep(.34,.12,length(dt))*land*smoothstep(55.,18.,kmpx);
-  tac += vec3(.10,.26,.44)*mesh*.30;
+  tac += vec3(.10,.36,.23)*mesh*.30;
   c = mix(c, tac, uMono);
   float cs = (1.-smoothstep(.45,1.5,abs(coast)/kmpx))*smoothstep(80.,45.,kmpx), bd = (1.-smoothstep(.4,1.4,border/kmpx))*land*smoothstep(mix(17.,42.,uMono),mix(8.,18.,uMono),kmpx);
   vec4 ht = heat(uv)*uHeat; float rimc = exp(-min(border,abs(coast))/(26.+kmpx*3.));
@@ -63,6 +63,7 @@ vec3 ground(float lat, float lon, vec3 P, float z, float size, float lodE){
   c = mix(c, ICE, cs*mix(mix(.40,.26,day),.62,uMono)); c = mix(c, ICE*.9+.1, bd*mix(mix(.28,.36,day),.36,uMono));
   float dm = dz(uv)*uHeat; if (dm > 0.){ vec2 g = vec2((lon/RADN-1.65)*.883, lat/RADN-28.)/4.7;
     vec3 F = flag(g, max(.02, kmpx/111.2/4.7)); F *= (.62+.30*day+.22*lum)*(1.+.035*sin(g.x*2.6-uT*1.5)); c = mix(c, F, dm*.94); }
+  float ed = dm*(1.-smoothstep(1.,2.6,min(border,abs(coast))/kmpx)); c = mix(c, vec3(1.), ed*.80);
   vec2 gr = abs(fract(vec2(lon,lat)/RADN/10.+.5)-.5)*10.*111.2*vec2(cos(lat),1.); float grid = 1.-smoothstep(.5,1.6,min(gr.x,gr.y)/kmpx);
   return c + ICE*grid*.055*uMono;
 }
@@ -76,15 +77,15 @@ vec3 globe(){
     float z = sqrt(1.-r*r); vec3 P = p.x*uX + p.y*uY + z*uZ;
     vec3 c = ground(asin(clamp(P.z,-1.,1.)), atan(P.y,P.x), P, z, uR, uLodE);
     float rim = pow(1.-z,2.6), day = smoothstep(-.12,.20,dot(P,uSun));
-    c = mix(c, ICE*vec3(.50,.72,1.), rim*(.10+.72*day)*(1.-uMono*.45)); c *= 1.-.55*pow(1.-z,7.);
-    col = mix(col, mix(vec3(.02,.03,.045), c, uFade), smoothstep(1.+px*.75, 1.-px*.75, r));
+    c = mix(c, ICE*vec3(.55,1.,.78), rim*(.10+.72*day)*(1.-uMono*.45)); c *= 1.-.55*pow(1.-z,7.);
+    col = mix(col, mix(vec3(.014,.034,.024), c, uFade), smoothstep(1.+px*.75, 1.-px*.75, r));
   }
   return col;
 }
 vec3 chart(){
   vec2 p = (gl_FragCoord.xy-uC)/uRf + uGeo; float lat = 1.25*atan(sinh(.8*p.y)), lon = p.x, cl = cos(lat);
   vec3 c = ground(lat, lon, vec3(cl*cos(lon), cl*sin(lon), sin(lat)), 1., uRf, uLodF);
-  c = mix(vec3(.012,.036,.095), c, uFade);
+  c = mix(vec3(.008,.040,.024), c, uFade);
   // A thin light crosses the map from west to east, then the edges fall into shadow.
   float x = gl_FragCoord.x/uV.x, w = fract(uT*.045)*1.5-.25, d = w-x; c += ICE*(d > 0. ? exp(-d*16.)*.085 : exp(d*400.)*.16)*uMono;
   vec2 q = gl_FragCoord.xy/uV-.5; return c*(1.-1.1*dot(q,q)*dot(q,q)*4.);

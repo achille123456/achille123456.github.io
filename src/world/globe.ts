@@ -14,7 +14,7 @@ uniform vec3 uX, uY, uZ, uSun; uniform vec4 uBox;
 uniform sampler2D uAtlas, uAurora, uEarth, uNight, uDet, uLive;
 out vec4 o;
 const float PI = 3.14159265;
-const vec3 VOID = vec3(.027,.035,.051), NIGHT = vec3(.035,.075,.145), ICE = vec3(.42,.80,1.), AUR = vec3(.30,1.,.66), LAMP = vec3(1.,.74,.42);
+const vec3 VOID = vec3(.012,.036,.024), NIGHT = vec3(.018,.084,.052), ICE = vec3(.50,1.,.76), AUR = vec3(.30,1.,.66), LAMP = vec3(1.,.74,.42);
 float hash(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float noise(vec2 p, float w){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a = mod(i.x,w), b = mod(i.x+1.,w);
   return mix(mix(hash(vec2(a,i.y)),hash(vec2(b,i.y)),f.x), mix(hash(vec2(a,i.y+1.)),hash(vec2(b,i.y+1.)),f.x), f.y); }
@@ -51,7 +51,7 @@ void main(){
     vec3 dark = g*vec3(.085,.125,.200)*(1.+det*3.) + LAMP*(lamp*1.15+pow(lamp,3.)*1.6)*(1.-lum*.45);
     vec3 c = mix(dark, sun, day);
     // tactical view: relief and cloud fade to graphite so the data burns through
-    vec3 tac = mix(vec3(.018,.030,.045), vec3(.055,.082,.110), land)*(.62+.55*day) + vec3(.10,.15,.20)*pow(lum,1.6)*.35 + LAMP*lamp*(1.-day)*.34;
+    vec3 tac = mix(vec3(.012,.036,.024), vec3(.045,.105,.075), land)*(.62+.55*day) + vec3(.10,.20,.15)*pow(lum,1.6)*.35 + LAMP*lamp*(1.-day)*.34;
     c = mix(c, tac, uMono);
     float cs = (1.-smoothstep(.45,1.5,abs(coast)/kmpx))*smoothstep(80.,45.,kmpx), bd = (1.-smoothstep(.4,1.4,border/kmpx))*land*smoothstep(17.,8.,kmpx);
     c = mix(c, ICE, cs*mix(mix(.40,.26,day),.62,uMono)); c = mix(c, ICE*.9+.1, bd*mix(mix(.28,.36,day),.36,uMono));
@@ -63,7 +63,7 @@ void main(){
     }
     float rim = pow(1.-z,2.6);
     c = mix(c, ICE*vec3(.50,.72,1.), rim*(.10+.72*day)*(1.-uMono*.45)); c *= 1.-.55*pow(1.-z,7.);
-    col = mix(col, mix(vec3(.02,.03,.045), c, uFade), edge);
+    col = mix(col, mix(vec3(.014,.034,.024), c, uFade), edge);
   }
   col += (hash(gl_FragCoord.xy+fract(uT)*61.)-.5)*.012;
   o = vec4(col,1.);

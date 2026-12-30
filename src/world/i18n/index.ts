@@ -10,5 +10,4 @@ export const TOPICS = Object.keys(en.topics) as Topic[];
 const HOME: Record<Lang, string> = { en: '/world/', fr: '/fr/monde/' };
 export const home = (l: Lang) => HOME[l];
 /** The addresses these pages have always had: links made before still work. */
-export const path = (l: Lang, t?: Topic | 'about') =>
-  !t ? HOME[l] : t === 'about' ? `${HOME[l]}sources/` : `${l === 'en' ? '/' : '/fr/'}${D[l].topics[t].slug}/`;
+export const path = (l: Lang, t?: Topic) => (!t ? HOME[l] : `${l === 'en' ? '/' : '/fr/'}${D[l].topics[t].slug}/`);
