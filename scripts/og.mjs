@@ -6,12 +6,12 @@ import { serve } from './serve.mjs';
 
 const TEXT = {
   en: [
-    'Global Cyber Intelligence Center',
+    'Global Cyber Threat Intelligence Center',
     'Ransomware, malicious IPs, exploited flaws, threat actors. Real data, every source named.',
     'Algerian project',
   ],
   fr: [
-    'Global Cyber Intelligence Center',
+    'Global Cyber Threat Intelligence Center',
     'Rançongiciels, IP malveillantes, failles exploitées, groupes de menace. Données réelles, sources citées.',
     'Projet algérien',
   ],
@@ -24,7 +24,7 @@ for (const [lang, [title, sub, from]] of Object.entries(TEXT)) {
     p = await c.newPage();
   await p.goto(`http://localhost:4399/${lang === 'fr' ? 'fr/' : ''}`);
   await p.addStyleTag({
-    content: `.top,.rail,.tabs,.skip,.where,.left,.right,.ctrl,.dock,.flash,.below,footer{display:none!important}body{display:block!important}.stage,#gl,#hit{position:fixed!important;inset:0!important;width:1200px!important;height:630px!important;max-width:none!important}#hit{--pad-l:560px!important;--pad-r:0px!important;--pad-t:20px!important;--pad-b:20px!important}
+    content: `.top,.rail,.tabs,.skip,.tiles,.alerts,.decks,.slim,#desk,.theatre>header,.theatre::after,.time,.layers,.status,.ctrl,.flash,.below,footer{display:none!important}body{display:block!important}.pane{animation:none!important;overflow:visible!important;container:none!important;position:static!important}.stage,#gl,#hit{position:fixed!important;inset:0!important;width:1200px!important;height:630px!important;max-width:none!important}#hit{--pad-l:560px!important;--pad-r:0px!important;--pad-t:20px!important;--pad-b:20px!important}
   .og{position:fixed;inset:0;z-index:99;padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between;color:#e8eefc;background:linear-gradient(90deg,#07090d 26%,#07090dcc 46%,#07090d00 66%)}
   .og b{display:flex;align-items:center;gap:18px;font-size:40px;font-weight:660}.og strong{font-size:62px;line-height:1.06;font-weight:660;letter-spacing:-.025em;max-width:660px;text-wrap:balance}.og em{display:flex;align-items:center;gap:18px;font-style:normal;font-size:24px;font-weight:600}.og em img{border-radius:5px}.og span{font-size:24px;line-height:1.35;color:#b7c4dd;max-width:560px}`,
   });

@@ -202,15 +202,37 @@ img {
 .logo svg {
   overflow: visible;
 }
-/* The crescent and star go once round the globe on arrival, and again when the logo is pointed at. */
+/* The flag goes once round the globe on arrival, and again when the logo is pointed at. */
 .logo .moon {
   transform-box: view-box;
   transform-origin: 236px 276px;
   animation: orbit 2.4s cubic-bezier(0.45, 0, 0.15, 1) 0.3s backwards;
 }
 .brand:hover .logo .moon,
-.brand:focus-visible .logo .moon {
+.brand:focus-visible .logo .moon,
+.crest:hover .logo .moon {
   animation: orbit-again 1.6s cubic-bezier(0.45, 0, 0.15, 1);
+}
+/* The same turn the other way, about its own centre: the flag never tilts. */
+.logo .up {
+  transform-box: view-box;
+  transform-origin: 394px 80px;
+  animation: upright 2.4s cubic-bezier(0.45, 0, 0.15, 1) 0.3s backwards;
+}
+.brand:hover .logo .up,
+.brand:focus-visible .logo .up,
+.crest:hover .logo .up {
+  animation: upright-again 1.6s cubic-bezier(0.45, 0, 0.15, 1);
+}
+@keyframes upright {
+  from {
+    rotate: 360deg;
+  }
+}
+@keyframes upright-again {
+  from {
+    rotate: 360deg;
+  }
 }
 @keyframes orbit {
   from {
