@@ -263,7 +263,53 @@ test('a search finds a known address, disarmed, and sends only two characters of
     await next.click();
     assert.ok((await p.locator('.pivs li').count()) > 0);
     await p.locator('.pivs button').first().click();
-    await p.locator('.filters .count', { hasText: /^1\s/ }).waitFor({ timeout: 5000 });
+    await p.waitForFunction((v) => !document.querySelector('.res .val')?.textContent.includes(v), ip.split('.').pop());
+  }
+  assert.ok(asked.length && asked.every((u) => !u.includes(ip)), asked.join(' '));
+  await c.close();
+});
+test('a group: activity in time, claims told as claims, servers never attributed, every link with its source', async () => {
+  const { p, c, log } = await open('/fr/acteurs-de-menace/#G1024'),
+    card = p.locator('.card');
+  await card.getByRole('heading', { name: 'Victimes revendiquées' }).waitFor({ timeout: 10000 });
+  assert.match(await card.innerText(), /Affirmé par les criminels, non vérifié/);
+  await card.getByRole('heading', { name: /Liens documentés/ }).waitFor({ timeout: 10000 });
+  for (const r of await card.locator('.late tbody tr').all()) {
+    const l = await r.locator('td').allInnerTexts();
+    assert.ok(
+      l.slice(2, 6).every((x) => x.trim()),
+      l.join(' | '),
+    );
+  }
+  // Another group replaces everything: nothing of the first one stays.
+  await p.locator('.pick button[data-id="G0034"]').click();
+  await card.getByRole('heading', { name: 'Sandworm Team' }).waitFor();
+  await p.waitForTimeout(900);
+  assert.equal(await card.getByRole('heading', { name: 'Victimes revendiquées' }).count(), 0);
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('a flaw: score explained, evidence with its source, answers kept in the browser and never sent', async () => {
+  const { p, c, log } = await open('/fr/vulnerabilites/#CVE-2025-29927'),
+    box = p.locator('dialog .scale'),
+    asked = [];
+  await box.waitFor();
+  const read = async () => Number(await box.locator('.total b').innerText()),
+    before = await read();
+  assert.match(await box.innerText(), /65\s% des critères/);
+  assert.match(await p.locator('dialog .proofs').innerText(), /CISA KEV/);
+  p.on('request', (r) => asked.push(r.url()));
+  await box.locator('select').nth(0).selectOption('apart');
+  await box.locator('select').nth(1).selectOption('minor');
+  assert.ok((await read()) < before);
+  assert.match(await box.innerText(), /tous les critères connus/);
+  assert.deepEqual(asked, []);
+  await p.reload();
+  await box.waitFor();
+  assert.ok((await read()) < before);
+  await p.locator('dialog .x').first().click();
+  await p.locator('.filters select[name="l"]').selectOption('mine');
+  await p.locator('.filters .count', { hasText: /^1\s/ }).waitFor({ timeout: 5000 });
   assert.match(await p.locator('#app .tb.stack tbody').innerText(), /CVE-2025-29927/);
   assert.deepEqual(log, []);
   await c.close();
