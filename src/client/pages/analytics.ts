@@ -22,12 +22,10 @@ export default async function (app: HTMLElement) {
         h('h3', null, h('i', { style: { '--c': color } }), label),
         columns({ label, color, x: D.days, y, height: 130, name: (i) => day(D.days[i]), tick, val: num }),
       );
-  const geo = R.cc365
-    .slice(0, 15)
-    .map(([c]) => ({
-      name: place(c),
-      v: R.months.map((m) => Object.entries(D.geo).reduce((a, [d, x]) => a + (d.startsWith(m) ? (x[c] ?? 0) : 0), 0)),
-    }));
+  const geo = R.cc365.slice(0, 15).map(([c]) => ({
+    name: place(c),
+    v: R.months.map((m) => Object.entries(D.geo).reduce((a, [d, x]) => a + (d.startsWith(m) ? (x[c] ?? 0) : 0), 0)),
+  }));
   const g10 = [...R.groups]
       .sort((a, b) => b.n - a.n)
       .slice(0, 10)
