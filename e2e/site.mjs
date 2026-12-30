@@ -63,7 +63,14 @@ async function open(path, { size = DESK, data = {}, down = false, wait = 1200, .
   // The world pages also read outside feeds and cameras. Here they must cope without them.
   await p.route(
     (u) => u.hostname !== 'localhost' && u.protocol.startsWith('http'),
-    (r) => (/\/v1\//.test(r.request().url()) ? r.fallback() : r.abort()),
+    (r) => {
+      const u = r.request().url();
+      if (/\/v1\//.test(u)) return r.fallback();
+      // A player that answers, but shows nothing.
+      if (u.startsWith('https://www.youtube-nocookie.com/'))
+        return r.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en"><title>Video</title>' });
+      return r.abort();
+    },
   );
   await p.goto(URL0 + path);
   await p.waitForTimeout(wait);

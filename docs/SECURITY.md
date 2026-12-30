@@ -23,7 +23,9 @@ Ce qui n'existe pas ne peut pas être attaqué : ni compte, ni mot de passe, ni 
 
 **Collecte** (`pipeline/net.mjs`, `clean.mjs`) : https seulement, liste d'hôtes par connecteur, redirections suivies une à une et refusées hors liste, clé jamais transmise à un autre hôte, délai et taille maximaux, archives lues en mémoire avec limites, entités XML ignorées, caractères de contrôle et de changement de sens retirés, adresses privées refusées, schéma vérifié avant écriture, écriture à côté puis échange.
 
-**Pages** : `default-src 'none'`, aucun script ni style en ligne, Trusted Types sans aucune politique autorisée, aucun fichier d'un autre site, polices et images locales, `rel="noopener noreferrer"`.
+**Pages sur les menaces** : `default-src 'none'`, aucun script ni style en ligne, Trusted Types sans aucune politique autorisée, aucun fichier d'un autre site, polices et images locales, `rel="noopener noreferrer"`.
+
+**Rubrique Monde** : elle a besoin de caméras et de flux publics lus par le navigateur. Sa politique est donc plus large, mais nommée hôte par hôte : aucun script extérieur, cadres limités à `youtube-nocookie.com`, Trusted Types interdits de la même façon. Les agences et YouTube voient l'adresse IP du visiteur sur ces pages, et seulement là.
 
 **Chaîne** : un job sans paquet externe pour les clés, un job sans droit de publier pour les paquets, un job sans paquet pour publier. Dépendances du site livré : aucune bibliothèque JavaScript, tout le code envoyé au navigateur est dans ce dépôt.
 
@@ -42,6 +44,8 @@ Ce qui n'existe pas ne peut pas être attaqué : ni compte, ni mot de passe, ni 
 | Faible | Une petite liste vidée d'un coup était crue | Refusée cinq fois, comme les grandes | « a list that suddenly shrinks… » |
 | Faible | Le jeton d'écriture restait sur le disque pendant l'étape qui lit les sources | Donné à la seule étape qui enregistre | zizmor |
 | Faible | Lien vers une page inexistante pour certains territoires | Page créée pour chaque territoire présent | « no broken internal link » |
+| Faible | Un pays saisi à tort dans la source restait dans les mois déjà archivés | Domaine national vérifié à chaque construction | « the national domain of a victim… » |
+| Faible | Rubrique Monde : la copie locale des événements était affichée sans vérifier sa forme | Forme, bornes et liens vérifiés | « world pages with poisoned feeds » |
 | Accessibilité | Contrastes, ordre des titres, cibles trop petites, liens reconnaissables à la seule couleur | Corrigés | axe, sur chaque page, bureau et téléphone |
 
 ## 4. Tests

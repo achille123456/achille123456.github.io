@@ -47,3 +47,20 @@ agences (USGS, NASA, NOAA, adsb.lol) ─────────── lecture d
 - Une revendication reste « revendiquée » tant que rien ne la confirme.
 - Un instantané périodique n'est jamais appelé temps réel.
 - Drapeau algérien : proportions et couleurs officielles. Le site dit qu'il est indépendant de toute administration.
+
+## 5. Ce qui a été fait
+
+| Phase | Résultat |
+| --- | --- |
+| 2 | Nouvelle interface graphite et nuit, police Inter, menu latéral, barre du bas sur téléphone. Drapeau algérien sur l'Algérie du globe, dans l'en-tête et le pied de page, croissant dans le logo, page Algérie, heure d'Alger |
+| 3 | Périodes 1 h, 24 h, 7 j, 30 j. Fiches : IP, opérateur, pays d'enregistrement, confiance, références |
+| 3 | DDoS et malware géolocalisés : toujours non connectés, faute de clé. Le site le dit |
+| 4 | Fiches des groupes avec techniques et campagnes |
+| 5 | Correctif, date de modification, filtre par éditeur. Les correctifs viennent des liens du NVD : quand il n'en donne pas, la fiche le dit |
+| 6 | Motivation, CVE exploitées, niveau d'attribution. MISP ne donne une confiance que pour une partie des groupes |
+| 7 | IPv4 et IPv6, domaines, URL, empreintes. Une seule source : phrase de prudence |
+| 8 | Actualités cyber, 14 flux, doublons regroupés |
+| 9 | Comparaison avec la période précédente, rapports de la semaine et du mois |
+| 12 | Rubrique Monde rétablie, mêmes adresses qu'avant |
+
+Limites connues : les pays et sujets des articles sont déduits du titre. Très peu de revendications concernent l'Algérie, ce qui ne prouve pas qu'il y a peu d'attaques. Certaines caméras s'arrêtent sans prévenir : le lecteur passe à la suivante.

@@ -131,13 +131,16 @@ export function play(box: HTMLElement, cam: Cam, o: Opts): Player {
       box.append(t);
     }
     addEventListener('message', hear);
+    let ready = false;
     f.addEventListener('load', () => {
+      ready = true;
       f.contentWindow?.postMessage('{"event":"listening","id":1,"channel":"widget"}', YT);
       setTimeout(show, 7000);
     });
     off.push(() => removeEventListener('message', hear));
     box.append(f);
     hold = (p) =>
+      ready &&
       f.contentWindow?.postMessage(
         JSON.stringify({ event: 'command', func: p ? 'pauseVideo' : 'playVideo', args: [] }),
         YT,
