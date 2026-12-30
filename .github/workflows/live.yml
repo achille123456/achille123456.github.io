@@ -65,9 +65,11 @@ jobs:
           since=$(date -u -d '2 hours ago' +%FT%TZ)
           runs() { gh api "repos/$GH_REPO/actions/$1" --jq "$2"; }
           # Pages for search engines are rebuilt every three hours.
-          site=$(runs 'workflows/site.yml/runs?per_page=1' '.workflow_runs[0].created_at // "2000-01-01T00:00:00Z"')
-          if [ $(($(date +%s) - $(date -d "$site" +%s))) -gt 11400 ]; then gh workflow run site.yml --ref main; fi
-          n=$(runs "workflows/live.yml/runs?event=schedule&created=>$since&per_page=1" .total_count)
-          if [ "$n" -gt 2 ]; then echo "The schedule works: $n runs in two hours."; exit 0; fi
+          site=$(runs 'workflows/site.yml/runs?per_page=1' '.workflow_runs[0].created_at // "2000-01-01T00:00:00Z"' || true)
+          # A passing failure of GitHub's own service must never break the chain.
+          if [ $(($(date +%s) - $(date -d "${site:-now}" +%s))) -gt 11400 ]; then gh workflow run site.yml --ref main || true; fi
+          n=$(runs "workflows/live.yml/runs?event=schedule&created=>$since&per_page=1" .total_count || true)
+          if [ "${n:-0}" -gt 2 ]; then echo "The schedule works: $n runs in two hours."; exit 0; fi
           sleep 480
-          gh workflow run live.yml --ref main
+          for i in 1 2 3 4 5; do gh workflow run live.yml --ref main && exit 0; sleep 45; done
+          exit 1
