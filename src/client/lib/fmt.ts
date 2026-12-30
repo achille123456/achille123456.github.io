@@ -67,6 +67,7 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Names of sources, for people. */
 export const SOURCE: Record<string, string> = {
   rlive: 'ransomware.live',
+  rlook: 'RansomLook',
   rpress: 'ransomware.live',
   kev: 'CISA KEV',
   nvd: 'NIST NVD',

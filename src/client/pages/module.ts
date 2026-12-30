@@ -4,6 +4,7 @@ const app = $('#app')!;
 const pages = {
   incidents: () => import('./incidents'),
   ransomware: () => import('./ransomware'),
+  leaks: () => import('./leaks'),
   vulns: () => import('./vulns'),
   actors: () => import('./actors'),
   ioc: () => import('./ioc'),

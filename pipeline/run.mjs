@@ -170,16 +170,20 @@ async function main(dir) {
       net,
       days: state.days ?? {},
       counts: state.counts ?? {},
+      book: state.leaks ?? {},
+      site: env.GITHUB_REPOSITORY ? `https://${env.GITHUB_REPOSITORY.split('/')[1]}` : undefined,
     });
   state.days = out.days;
   state.counts = out.counts;
+  state.leaks = out.book;
   // Written aside, then swapped: a crash never leaves half a data set.
   await rm(`${dir}/v1.new`, { recursive: true, force: true });
   await mkdir(`${dir}/v1.new/ioc`, { recursive: true });
   await mkdir(`${dir}/v1.new/seen`, { recursive: true });
+  await mkdir(`${dir}/v1.new/leaks`, { recursive: true });
   await mkdir(`${dir}/v1.new/victims`, { recursive: true });
   await mkdir(`${dir}/v1.new/malware`, { recursive: true });
-  const put = (f, x) => writeFile(`${dir}/v1.new/${f}`, JSON.stringify(x));
+  const put = (f, x) => writeFile(`${dir}/v1.new/${f}`, typeof x === 'string' ? x : JSON.stringify(x));
   for (const [f, x] of Object.entries(out.files)) await put(f, x);
   await put('health.json', { ...report(state, now, env), stats: out.stats });
   for (const [k, l] of [

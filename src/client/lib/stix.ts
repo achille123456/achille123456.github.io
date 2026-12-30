@@ -256,3 +256,47 @@ export async function ties(l: Tie[], at: string) {
     out.push(...(await report({ name: x.name, at: e.date ?? at, src: origin(e), kind: 'threat-report' }, on)));
   return bundle([...got.values(), ...out]);
 }
+
+/** Claims of data theft: an incident object marked as claimed, the group and the organisation, with a low confidence. */
+export async function claims(
+  l: {
+    id: string;
+    g: string;
+    who: string;
+    cc: string | null;
+    sector: string | null;
+    pub: string;
+    status: string;
+    conf: number;
+    url: string;
+    src: string;
+  }[],
+) {
+  const out: Obj[] = [];
+  for (const c of l) {
+    const g = { ...(await base('intrusion-set', `ransomware ${c.g}`, '2026-01-01')), name: c.g } as Obj,
+      v = {
+        ...(await base('identity', `victim ${c.who}`, c.pub)),
+        name: c.who,
+        identity_class: 'organization',
+        ...(c.sector ? { description: `Sector: ${c.sector}` } : {}),
+      } as Obj,
+      i = {
+        ...(await base('incident', c.id, c.pub)),
+        name: `${c.g} claims to have stolen data from ${c.who}`,
+        description:
+          c.status === 'claimed' ? 'Claim by criminals, not verified.' : `Claim by criminals. Status: ${c.status}.`,
+        labels: [c.status],
+        confidence: c.conf,
+        external_references: [{ source_name: c.src, url: c.url }],
+      } as Obj;
+    out.push(g, v, i);
+    const at = { conf: c.conf, src: c.src, why: 'Claimed by the group itself' };
+    out.push(await relation(i, g, 'related-to', c.pub, at), await relation(i, v, 'related-to', c.pub, at));
+    if (c.cc) {
+      const p = await place(c.cc, '2026-01-01');
+      out.push(p, await relation(v, p, 'located-at', c.pub, at));
+    }
+  }
+  return bundle(out);
+}

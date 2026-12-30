@@ -1,13 +1,15 @@
 /** Turns what the connectors stored into the public files. Pure: same input, same output, no network. */
+import { readFileSync } from 'node:fs';
 import { id, ip4, ip6, sha } from './clean.mjs';
 import { ofDomain } from './countries.mjs';
 import { networks } from './networks.mjs';
 import { reports as periods } from './reports.mjs';
 import { graph, papers } from './graph.mjs';
+import { atom, leaks, nile, vital } from './leaks.mjs';
 import { problem } from './schema.mjs';
 import { BASE, confidence } from './score.mjs';
 import { SERVICES } from './connectors/network.mjs';
-import { spoken } from './connectors/crime.mjs';
+import { front, spoken } from './connectors/crime.mjs';
 import { CONNECTORS } from './connectors/index.mjs';
 import { ALWAYS, harmless } from './connectors/threat.mjs';
 import { PRESS, subjects } from './connectors/press.mjs';
@@ -15,6 +17,8 @@ import { africa, campaigns, finder, industrial, malware, matrix, places, PLAIN, 
 import { eventPriority, priority } from './priority.mjs';
 import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
 
+/** Mistakes found in a source and checked against the organisation's own website: each one is dated and explained. */
+const FIXED = JSON.parse(readFileSync(new URL('./corrections.json', import.meta.url), 'utf8'));
 const DAY = 864e5,
   dayOf = (t) => new Date(t).toISOString().slice(0, 10),
   iso = (h) => new Date(h * 36e5).toISOString(),
@@ -95,7 +99,7 @@ export function motive(type, what) {
   ].filter(([, re]) => re.test(what ?? ''));
   return found.length ? [found[0][0], 1] : undefined;
 }
-export function build(state, { now, bin, net, days = {}, counts = {} }) {
+export function build(state, { now, bin, net, days = {}, counts = {}, book = {}, site = 'http://localhost:4321' }) {
   const data = (k) => state[k]?.data ?? null,
     { where, who } = networks(bin, net),
     today = dayOf(now),
@@ -104,17 +108,20 @@ export function build(state, { now, bin, net, days = {}, counts = {} }) {
   const claims = Object.values(data('rlive')?.months ?? {})
       .flat()
       // Months read long ago get today's rule: the national domain wins over the country typed in the list.
-      .map((c) => ({ ...c, cc: ofDomain(c.d ?? '') ?? c.cc }))
+      .map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? ofDomain(c.d ?? '') ?? c.cc }))
       .sort((a, b) => (a.pub < b.pub ? 1 : -1)),
     // Some archived headlines are those of an error page, or only the address of the newspaper: the name of the victim says more.
-    press = (data('rpress')?.items ?? []).map((p) =>
-      p.victim &&
-      /^(page (non trouv|not found)|not found|40[34]\b|access denied|just a moment|attention required|untitled|[\w-]+(\.[a-z]{2,4}){1,3}$)/i.test(
-        p.title,
-      )
-        ? { ...p, title: p.victim }
-        : p,
-    ),
+    press = (data('rpress')?.items ?? [])
+      // Kept before the rule changed: the front page of a website is not a statement about an attack.
+      .map((p) => (p.ok && front(p.url) ? { ...p, ok: undefined } : p))
+      .map((p) =>
+        p.victim &&
+        /^(page (non trouv|not found)|not found|40[34]\b|access denied|just a moment|attention required|untitled|[\w-]+(\.[a-z]{2,4}){1,3}$)/i.test(
+          p.title,
+        )
+          ? { ...p, title: p.victim }
+          : p,
+      ),
     kev = data('kev') ?? [],
     crit = data('nvd')?.items ?? [],
     kevCvss = data('nvdkev') ?? {},
@@ -757,6 +764,26 @@ export function build(state, { now, bin, net, days = {}, counts = {} }) {
     ]),
   );
 
+  // ── leak monitor: both trackers together, with a memory of its own ───────
+  const readAt = (k) => (state.health?.[k]?.ok ? iso2(state.health[k].ok) : state[k] ? seenAt(k) : null),
+    L = leaks({
+      now,
+      rlive: claims,
+      gone: data('rlive')?.gone ?? [],
+      rlook: (data('rlook')?.items ?? []).map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? c.cc })),
+      press,
+      book,
+      spoken,
+      read: {
+        rlive: readAt('rlive'),
+        rlook: readAt('rlook'),
+        rpress: readAt('rpress'),
+        // Each month of the archive has its own date of last reading.
+        months: Object.fromEntries(Object.entries(data('rlive')?.read ?? {}).map(([m, t]) => [m, iso2(t)])),
+      },
+    }),
+    feed = (self, title, keep) => atom({ rows: L.rows, now, site, self, title, keep });
+
   // ── vulnerabilities ─────────────────────────────────────────────────────
   /** Exploits anyone can get, CISA's reading, and what Europe says: the same for every flaw. */
   const more = (c, poc) => {
@@ -1047,6 +1074,11 @@ export function build(state, { now, bin, net, days = {}, counts = {} }) {
         at: summary.at,
         list: periods({ now, claims, press, vulns, news, groups, attack: days }),
       },
+      'leaks.json': L.main,
+      ...L.months,
+      'leaks.atom': feed('leaks.atom', 'Tellurion: claimed data leaks', () => true),
+      'leaks-maghreb.atom': feed('leaks-maghreb.atom', 'Tellurion: claimed data leaks, Maghreb and Egypt', nile),
+      'leaks-vital.atom': feed('leaks-vital.atom', 'Tellurion: claimed data leaks, essential services', vital),
       'dz.json': { at: summary.at, ...national },
       'actors.json': knowledge,
       'malware.json': { at: summary.at, rows: M.rows },
@@ -1098,6 +1130,7 @@ export function build(state, { now, bin, net, days = {}, counts = {} }) {
     seen: quick,
     days,
     counts,
+    book: L.book,
     stats: { events: events.length, dropped, indicators: summary.kpi.indicators },
   };
 }

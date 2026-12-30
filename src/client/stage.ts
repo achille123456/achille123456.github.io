@@ -322,6 +322,12 @@ export class Stage {
     if (!was !== !this.past) this.build();
     else this.colour();
   }
+  /** Colours the countries from these figures and nothing else: no layer, no arc. */
+  only(m: Record<string, number>) {
+    this.past = m;
+    this.colour();
+    this.rings();
+  }
   select(cc: string | null, move = true) {
     this.picked = cc && spot.has(cc) ? cc : null;
     this.build();

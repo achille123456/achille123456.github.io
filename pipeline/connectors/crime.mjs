@@ -1,7 +1,9 @@
 /** ransomware.live: what criminal groups claim, and what the press reports. Two different things, never added together. */
 import { readFileSync } from 'node:fs';
 import { country, date, id, link, list, sha, text } from '../clean.mjs';
-import { ofDomain } from '../countries.mjs';
+import { named, ofDomain } from '../countries.mjs';
+import { nature, volume } from '../leaks.mjs';
+import { guess } from '../sectors.mjs';
 
 const API = 'https://api.ransomware.live/v2',
   base = { home: 'https://www.ransomware.live/', licence: 'Free API, attribution', hosts: ['api.ransomware.live'] };
@@ -33,7 +35,10 @@ export const host = (d) => {
  * private person (nothing else identifies an organisation), and names removed on request.
  */
 export function organisation(v) {
-  const n = text(v.victim, 110),
+  const n = text(v.victim, 160)
+      .replace(/\s*\(?https?:\/\/[^\s)]*\)?/g, '')
+      .trim()
+      .slice(0, 110),
     d = host(v.domain),
     low = n.toLowerCase();
   if (
@@ -68,8 +73,29 @@ export function claim(v, now) {
     v: who,
     d: who ? d : null,
     k: d ? sha(d).slice(0, 12) : null,
+    // The text of the claim stops here: only the volume and the kinds of data go further.
+    z: volume(v.data_size) ?? volume(v.description),
+    n: nature(v.description),
   };
 }
+/**
+ * Lines the list no longer has. Only their skeleton is kept, never the name: it may have been taken down on request.
+ * When many vanish at once, the list is more likely cut than corrected: nothing is concluded.
+ */
+export function withdrawn(before, after, now) {
+  const has = new Set(after.flatMap((x) => [x.id, x.v && `${x.g} ${x.v.toLowerCase()}`, x.k && `${x.g} ${x.k}`])),
+    l = before.filter(
+      (x) =>
+        !has.has(x.id) &&
+        !(x.v && has.has(`${x.g} ${x.v.toLowerCase()}`)) &&
+        !(x.k && has.has(`${x.g} ${x.k}`)) &&
+        now - Date.parse(x.pub) > 864e5,
+    );
+  if (l.length > Math.max(6, before.length * 0.04)) return [];
+  return l.map(({ id, g, pub, cc, sector }) => ({ id, g, pub, cc, sector, gone: now }));
+}
+/** Version of what is kept of a claim: when it changes, the closed months are read once more. */
+const FORM = 2;
 export const claims = {
   ...base,
   id: 'rlive',
@@ -78,18 +104,34 @@ export const claims = {
   every: 10,
   async run({ get, now, state, wait }) {
     // Closed months never change: they are read once. The current and previous month are read again.
-    const months = { ...(state.rlive?.data?.months ?? {}) },
+    const old = state.rlive?.data,
+      months = { ...(old?.months ?? {}) },
+      form = { ...(old?.form ?? {}) },
+      read = { ...(old?.read ?? {}) },
+      gone = (old?.gone ?? []).filter((x) => Date.parse(x.pub) > now - 366 * 864e5),
       d = new Date(now),
       want = [];
     for (let i = 0; i < 12; i++)
       want.push(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)).toISOString().slice(0, 7));
-    const full = now - (state.rlive?.data?.full ?? 0) > 6 * 36e5;
+    const full = now - (old?.full ?? 0) > 6 * 36e5;
     for (const [i, m] of want.entries())
-      if (!months[m] || (i < 2 && full)) {
-        const rows = list(await get(`${API}/victims/${m.slice(0, 4)}/${m.slice(5)}`, { max: 25e6, ms: 60e3 }), 9000)
-          .map((v) => claim(v, now))
-          .filter(Boolean);
-        if (rows.length || i < 1) months[m] = rows;
+      if (!months[m] || (i < 2 && full) || form[m] !== FORM) {
+        let rows;
+        try {
+          rows = list(await get(`${API}/victims/${m.slice(0, 4)}/${m.slice(5)}`, { max: 25e6, ms: 60e3 }), 9000)
+            .map((v) => claim(v, now))
+            .filter(Boolean);
+        } catch (e) {
+          // A closed month that is already here can wait for the next visit.
+          if (i < 2 || !months[m]) throw e;
+          continue;
+        }
+        if (rows.length || i < 1) {
+          gone.push(...withdrawn(months[m] ?? [], rows, now));
+          months[m] = rows;
+          form[m] = FORM;
+          read[m] = now;
+        }
         await wait(700);
       }
     for (const v of list(await get(`${API}/recentvictims`), 300)) {
@@ -98,9 +140,9 @@ export const claims = {
       const m = (months[c.pub.slice(0, 7)] ??= []);
       if (!m.some((x) => x.id === c.id)) m.push(c);
     }
-    for (const m of Object.keys(months)) if (!want.includes(m)) delete months[m];
+    for (const m of Object.keys(months)) if (!want.includes(m)) [months, form, read].forEach((x) => delete x[m]);
     return {
-      data: { full: full ? now : state.rlive.data.full, months },
+      data: { full: full ? now : old.full, months, form, read, gone },
       n: Object.values(months).reduce((a, m) => a + m.length, 0),
     };
   },
@@ -115,13 +157,18 @@ export function place(cc, domain) {
 /** Registers where organisations file their own breach notices, under legal duty. */
 const FILED =
   /(^|\.)(sec\.gov|maine\.gov|ago\.vermont\.gov|oag\.ca\.gov|mass\.gov|atg\.wa\.gov|doj\.nh\.gov|justice\.oregon\.gov|ocrportal\.hhs\.gov|twse\.com\.tw|asx\.com\.au|londonstockexchange\.com)$/;
+/** The front page of a website says nothing about an attack: only a page of its own does. */
+export const front = (url) => {
+  const u = new URL(url);
+  return u.pathname.length < 2 && !u.search;
+};
 /**
  * Did the organisation say it itself? 'site' when the page is on its own website, 'filed' when it is a notice
  * filed with an authority or a stock exchange. Otherwise the attack is reported by others, and stays so.
  */
 export function spoken(url, domain) {
   const h = url && new URL(url).hostname.replace(/^www\./, '');
-  if (!h) return undefined;
+  if (!h || front(url)) return undefined;
   if (domain && (h === domain || h.endsWith(`.${domain}`))) return 'site';
   return FILED.test(h) ? 'filed' : undefined;
 }
@@ -206,5 +253,75 @@ export const groups = {
       .filter((g) => g.g);
     if (!items.length) throw new Error('empty list');
     return { data: items, n: items.length };
+  },
+};
+
+/** The second tracker, under an open licence. It gives no country and no sector: they stay empty unless the name says them. */
+const TRADES = {
+  'business services': 'Professional Services',
+  manufacturing: 'Manufacturing',
+  healthcare: 'Healthcare',
+};
+const CLOCK = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Luxembourg', hour: '2-digit', hourCycle: 'h23' });
+/** This tracker writes the time of its own country without saying so: read as UTC, its last posts were in the future. */
+export function paris(s) {
+  const m = String(s ?? '').match(/^(\d{4}-\d\d-\d\d)[ T](\d\d:\d\d:\d\d)/);
+  if (!m) return null;
+  const t = Date.parse(`${m[1]}T${m[2]}Z`),
+    ahead = (Number(CLOCK.format(t)) - new Date(t).getUTCHours() + 24) % 24;
+  return new Date(t - ahead * 36e5).toISOString();
+}
+export function post(p, now) {
+  const raw = text(p.post_title, 140),
+    pub = date(paris(p.discovered), now),
+    g = group(p.group_name);
+  if (!raw || !pub || !g || p.private || /\.onion\b/i.test(raw)) return null;
+  // Some groups number their victims: "RJ-012 Sanofi".
+  const name = raw.replace(/^[A-Z]{2,4}-\d{1,4}\s+/, '').trim(),
+    d = host(name),
+    land = named(name.match(/\(([^()]{3,40})\)$/)?.[1] ?? ''),
+    said = TRADES[text(p.description, 60).toLowerCase()] ?? null,
+    who = organisation({ victim: name, domain: d ?? '', activity: said ?? guess(name) ?? '' });
+  return {
+    id: id('rk', `${g}@${raw}@${pub.slice(0, 10)}`),
+    g,
+    pub,
+    at: null,
+    cc: ofDomain(d) ?? land,
+    sector: said,
+    v: who,
+    d: who ? d : null,
+    k: d ? sha(d).slice(0, 12) : null,
+    z: volume(p.description),
+    n: nature(p.description),
+  };
+}
+export const look = {
+  id: 'rlook',
+  name: 'RansomLook',
+  home: 'https://www.ransomlook.io/',
+  licence: 'CC BY 4.0',
+  hosts: ['www.ransomlook.io'],
+  kind: 'ransom',
+  every: 30,
+  async run({ get, now, state }) {
+    const old = state.rlook?.data,
+      by = new Map((old?.items ?? []).map((x) => [x.id, x])),
+      // The last ten weeks on the first visit, a week once a day, the latest posts otherwise.
+      full = now - (old?.full ?? 0) > 864e5,
+      rows = list(
+        await get(`https://www.ransomlook.io/api/${full ? `last/${old ? 7 : 70}` : 'recent/100'}`, {
+          max: 25e6,
+          ms: 60e3,
+        }),
+        9000,
+      );
+    if (!rows.length) throw new Error('empty list');
+    for (const p of rows) {
+      const x = post(p, now);
+      if (x) by.set(x.id, x);
+    }
+    const items = [...by.values()].filter((x) => Date.parse(x.pub) > now - 366 * 864e5);
+    return { data: { full: full ? now : old.full, items }, n: items.length };
   },
 };

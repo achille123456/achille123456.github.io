@@ -547,3 +547,91 @@ export interface Trends {
   cc: Curve[];
   g: Curve[];
 }
+
+/** One claim of the leak monitor. See docs: the text of the claim is never part of it. */
+export type Leak = [
+  id: string,
+  group: string,
+  who: string | null,
+  site: string | null,
+  cc: CC | null,
+  sector: string | null,
+  /** First seen on the group's site by a tracker. */
+  pub: string,
+  /** Date of the attack, as estimated by the tracker. */
+  at: string | null,
+  /** First seen by Tellurion; null for what was there before the monitor opened. */
+  seen: string | null,
+  bytes: number | null,
+  nature: number[],
+  status: 0 | 1 | 2 | 3 | 4,
+  conf: number,
+  sev: 0 | 1 | 2 | 3,
+  why: string[],
+  on: string[],
+  srcs: [src: string, url: string, at: string][],
+  news: [url: string, title: string | null, at: string | null][],
+  ok: 'site' | 'filed' | null,
+  log: [at: string, from: number, to: number][],
+  again: string[],
+  same: [id: string, group: string, pub: string][],
+  byName: 0 | 1,
+];
+export interface Span {
+  n: number;
+  prev: number;
+  st: number[];
+  sev: number[];
+  z: number;
+  zn: number;
+  cc: [string, number][];
+  sec: [string, number][];
+  data: [string, number][];
+  noCc: number;
+  noSec: number;
+  only: [number, number];
+}
+export interface Crew {
+  g: string;
+  n: number;
+  n7: number;
+  p7: number;
+  n30: number;
+  p30: number;
+  first: string;
+  last: string;
+  m: number[];
+  cc: [string, number][];
+  sec: [string, number][];
+  z: number;
+  zn: number;
+  ok: number;
+  v: [string, string, string][];
+}
+export type LeakAlert = [
+  kinds: string[],
+  sev: 0 | 1 | 2 | 3,
+  at: string,
+  id: string | null,
+  group?: string,
+  n?: number,
+  usual?: number,
+];
+export interface Leaks {
+  at: string;
+  since: string;
+  read: { rlive: string | null; rlook: string | null; rpress: string | null; months: Record<string, string> };
+  months: string[];
+  zones: Record<string, string[]>;
+  total: number;
+  d1: Span;
+  d7: Span;
+  d30: Span;
+  d365: Span;
+  days: string[];
+  perDay: number[];
+  perMonth: number[];
+  groups: Crew[];
+  alerts: LeakAlert[];
+  rows: Leak[];
+}

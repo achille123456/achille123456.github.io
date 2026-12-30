@@ -12,6 +12,7 @@ export const BASE = {
   unit42: 88,
   misp: 60,
   attack: 90,
+  rlook: 40,
   rpress: 70,
   rlive: 40,
   c2intel: 65,
