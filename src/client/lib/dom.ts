@@ -38,16 +38,19 @@ export const fill = (el: Element, ...kids: Child[]) => {
   el.replaceChildren();
   put(el, null, kids);
 };
+/** Tells when an element changes size, one frame later: drawing during the measure itself would start it again. */
+export const resized = (el: Element, f: (e: ResizeObserverEntry) => void) =>
+  new ResizeObserver(([e]) => requestAnimationFrame(() => f(e))).observe(el);
 /** Runs again when the element changes width; draws nothing while it is hidden. */
 export function onWidth(el: Element, draw: (w: number) => void) {
   let last = 0;
-  new ResizeObserver(([e]) => {
+  resized(el, (e) => {
     const w = Math.round(e.contentRect.width);
     if (w > 0 && w !== last) {
       last = w;
       draw(w);
     }
-  }).observe(el);
+  });
 }
 /** Marks what comes into view, once: the style sheet plays its entrance then. */
 const eyes = new IntersectionObserver(

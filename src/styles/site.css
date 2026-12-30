@@ -191,10 +191,26 @@ svg {
 .brand:hover {
   text-decoration: none;
 }
-.brand svg {
-  width: 28px;
-  height: 28px;
+.logo,
+.logo svg,
+.brand img {
+  display: block;
+  width: 34px;
+  height: 34px;
   flex: none;
+}
+/* The spotted threat goes once round the globe on arrival, and again whenever the logo is pointed at. */
+.logo svg {
+  overflow: visible;
+}
+.logo .moon {
+  transform-box: view-box;
+  transform-origin: 246px 266px;
+  animation: orbit 2.4s cubic-bezier(0.45, 0, 0.15, 1) 0.3s backwards;
+}
+.brand:hover .logo .moon,
+.brand:focus-visible .logo .moon {
+  animation: orbit-again 1.6s cubic-bezier(0.45, 0, 0.15, 1);
 }
 .brand small {
   display: block;
@@ -2208,6 +2224,16 @@ body:not(.ops) {
 }
 ::view-transition-new(root) {
   animation: 0.42s cubic-bezier(0.2, 0.7, 0.2, 1) both arrive;
+}
+@keyframes orbit {
+  from {
+    rotate: -360deg;
+  }
+}
+@keyframes orbit-again {
+  from {
+    rotate: -360deg;
+  }
 }
 @keyframes leave {
   to {

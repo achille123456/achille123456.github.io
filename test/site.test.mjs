@@ -30,7 +30,7 @@ it('every page carries the strict policy, before anything else it loads', () => 
 });
 it('no inline script, no inline style, no event attribute, nothing from elsewhere', () => {
   for (const [f, s] of html) {
-    for (const m of s.matchAll(/<script\b([^>]*)>/g))
+    for (const m of s.matchAll(/<script\b([^>]*)>/gi))
       assert.ok(/src="\/a\//.test(m[1]) || /application\/ld\+json/.test(m[1]), `${f}: ${m[0]}`);
     assert.doesNotMatch(s, /<style\b|\sstyle="|\son[a-z]+="|<iframe|<object|<embed/i, f);
     assert.doesNotMatch(s, /<(?:script|img|link rel="(?:stylesheet|preload)")[^>]+(?:src|href)="(?:https?:)?\/\//, f);
@@ -38,7 +38,7 @@ it('no inline script, no inline style, no event attribute, nothing from elsewher
 });
 it('structured data is valid and cannot close its own tag', () => {
   for (const [f, s] of html)
-    for (const m of s.matchAll(/ld\+json">([\s\S]*?)<\/script>/g))
+    for (const m of s.matchAll(/ld\+json">([\s\S]*?)<\/script\b[^>]*>/gi))
       assert.ok(JSON.parse(m[1])['@graph'].length && !m[1].includes('<'), f);
 });
 it('the code never turns text into markup or into code', () => {

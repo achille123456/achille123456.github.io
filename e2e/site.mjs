@@ -125,6 +125,8 @@ test('without WebGL the figures, the alerts and the country lists remain', async
     };
   });
   await p.reload();
+  // Leaving a page cuts its downloads: what matters is the page that follows.
+  log.length = 0;
   await p.waitForTimeout(1500);
   assert.ok(await p.locator('#stream li button, #stream li a').first().isVisible());
   assert.match(await p.locator('[data-k=ips]').textContent(), /\d/);
@@ -146,6 +148,8 @@ test('the scene says what a point is, changes shape on demand, and its page work
     HTMLCanvasElement.prototype.getContext = () => null;
   });
   await p.reload();
+  // Leaving a page cuts its downloads: what matters is the page that follows.
+  log.length = 0;
   await p.waitForTimeout(1500);
   assert.ok(await p.evaluate(() => document.documentElement.classList.contains('flat')));
   assert.ok(await p.locator('.tb tbody tr').first().isVisible());

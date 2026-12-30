@@ -1,6 +1,6 @@
 import { path } from '../../i18n';
 import { load, watch, type Ev, type Group, type Health, type Ransom, type Series, type Summary } from '../lib/data';
-import { $, calm, fill, h } from '../lib/dom';
+import { $, calm, fill, h, resized } from '../lib/dom';
 import { detail, dialog, groupName, row } from '../lib/events';
 import { ago, dayShort, lang, num, roll, place, t, when } from '../lib/fmt';
 import { Stage, spot, type LayerId } from '../stage';
@@ -278,7 +278,7 @@ st.onframe = (now) => {
   top.forEach(([cc]) => st.ping(cc));
   note(SE.ransom[i] / Math.max(...SE.ransom));
 };
-new ResizeObserver(drawBars).observe(cv);
+resized(cv, drawBars);
 
 // ── the briefing: eight sentences, each one shown where it happens ──
 type Step = { text: string; go: () => void; href: string };

@@ -1,7 +1,7 @@
 /** The globe as an instrument: camera, gestures, layers, clock. It knows nothing of panels or lists. */
 import { RAD, subsolar, vec, wrap, type City, type V3 } from '../lib/geo';
 import type { Series, Summary } from './lib/data';
-import { calm } from './lib/dom';
+import { calm, resized } from './lib/dom';
 import { Globe, type Column } from './globe';
 import { COUNTRIES, spot } from './spots';
 
@@ -63,7 +63,7 @@ export class Stage {
     const g = this.globe;
     g.mono = 1;
     g.view = { lat: 24, lon: -18, zoom: 1 };
-    new ResizeObserver(() => this.size()).observe(hit);
+    resized(hit, () => this.size());
     this.size();
     new IntersectionObserver(([e]) => (this.shown = e.isIntersecting)).observe(hit);
     this.gestures();
