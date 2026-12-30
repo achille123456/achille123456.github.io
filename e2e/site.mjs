@@ -309,8 +309,8 @@ test('a flaw: score explained, evidence with its source, answers kept in the bro
   assert.ok((await read()) < before);
   await p.locator('dialog .x').first().click();
   await p.locator('.filters select[name="l"]').selectOption('mine');
-  await p.waitForFunction(() => document.querySelectorAll('tbody tr').length < 5);
-  assert.match(await p.locator('tbody').first().innerText(), /CVE-2025-29927/);
+  await p.waitForFunction(() => document.querySelectorAll('.tb.stack tbody tr').length < 5);
+  assert.match(await p.locator('.tb.stack tbody').innerText(), /CVE-2025-29927/);
   assert.deepEqual(log, []);
   await c.close();
 });
