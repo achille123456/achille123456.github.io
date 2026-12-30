@@ -4,24 +4,21 @@ Projet algérien 🇩🇿. Plateforme publique de renseignement sur les menaces 
 
 **https://achille123456.github.io**
 
-| Page | Contenu |
+| Rubrique | Contenu |
 | --- | --- |
-| Carte | Globe WebGL, neuf couches, périodes 1 h, 24 h, 7 j et 30 j, fiche par pays, relecture de l'année, briefing du jour |
-| Algérie | Ce que les sources publient sur le pays, voisins, numéros à appeler après une attaque |
-| Incidents | Tous les événements des 45 derniers jours, filtres, fiche avec IP, opérateur, pays, confiance et références |
-| Rançongiciels | Organisations citées par les groupes (revendications), profils des groupes |
-| Vulnérabilités | CISA KEV, NVD, EPSS, correctif, date de modification, filtre par éditeur, failles exploitées récentes |
-| IP malveillantes | IPv4 et IPv6, opérateur (ASN), pays, confiance, export |
-| Acteurs | Groupes MITRE ATT&CK et MISP : motivation, niveau d'attribution, techniques, outils, campagnes, CVE exploitées |
-| Recherche IOC | IP, domaine, URL, empreinte, CVE ; la requête ne quitte pas le navigateur |
-| Actualités cyber | 14 sources, doublons regroupés, lien vers l'article d'origine |
-| Analyses | Un an de tendances, comparaison avec la période précédente |
-| Rapports | Semaine et mois, à imprimer ou enregistrer en PDF |
-| Monde | Observatoire : caméras, avions, séismes, incendies, tempêtes, volcans, aurores, satellites, actualités |
-| Sources | État réel de chaque source à chaque collecte |
-| Méthode | Règles, limites, API ouverte |
+| Vue globale | Chiffres du jour avec leur définition, globe à dix couches, fil d'événements, briefing ; Afrique et Maghreb ; Algérie ; Monde |
+| Cyberattaques | Incidents des 45 derniers jours, systèmes industriels (OT/ICS), chaîne d'approvisionnement |
+| Ransomwares | Revendications, groupes, comparaison, tendances à 7, 30 et 90 jours |
+| Vulnérabilités | KEV, liste européenne, CVSS, EPSS, exploits publics, versions, correctifs, priorité P1 à P4 |
+| IP et IOC | Recherche d'un ou de 200 indicateurs dans le navigateur, adresses malveillantes, opérateurs |
+| Acteurs et campagnes | Groupes, graphe des relations, campagnes, matrice MITRE ATT&CK entreprise et ICS |
+| Malware | Familles, alias, groupes et outils liés |
+| Analyses et rapports | Tendances, rapports sur mesure, semaine et mois, actualités cyber |
+| Sources et méthodologie | État réel de chaque source, règles, limites, API ouverte |
 
-Chaque page a sa scène 3D : **un point = une donnée réelle** (une revendication, une adresse, une faille). Rien n'y est simulé.
+Tout se télécharge en CSV et en JSON, et en STIX 2.1 quand cela a un sens.
+
+Les pages principales ont leur scène 3D : **un point = une donnée réelle** (une revendication, une adresse, une faille). Rien n'y est simulé.
 
 ## Architecture
 
@@ -35,7 +32,9 @@ Navigateur  ←  CDN  ←  API en lecture seule (branche live, v1/*.json)  ←�
 | --- | --- |
 | `pipeline/connectors/` | Un connecteur par source : hôtes autorisés, fréquence, licence |
 | `pipeline/net.mjs`, `clean.mjs`, `indicator.mjs` | Porte réseau, nettoyage des textes, reconnaissance des IOC |
-| `pipeline/build.mjs`, `score.mjs` | Fusion, corrélation, confiance, fichiers publics |
+| `pipeline/build.mjs`, `modules.mjs` | Fusion, corrélation, fichiers publics |
+| `pipeline/score.mjs`, `priority.mjs`, `state.mjs` | Confiance, priorité, état des sources |
+| `src/client/lib/save.ts`, `stix.ts` | Exports CSV, JSON et STIX 2.1 |
 | `src/client/globe.ts`, `stage.ts` | Moteur du globe |
 | `src/client/scene.ts`, `shapes.ts`, `scenes.ts` | Moteur des scènes 3D et mise en espace des données |
 | `src/client/pages/` | Une page, un module |
@@ -89,6 +88,8 @@ Tout est gratuit et sans serveur. Le dépôt public `<pseudo>.github.io` contien
 
 Modifier le site : pousser `source`, puis **Actions → Site → Run workflow**. Si `.github/` change, le copier aussi dans `main`.
 
+**Page de maintenance** : copier `scripts/maintenance/` dans `main` sous le nom `maintenance/`. Tant que ce dossier existe, il est servi à la place du site. Le supprimer remet le site en ligne.
+
 Revenir aux données de la veille : **Actions → Live data → Disable**, puis remettre `live-backup` à la place de `live`, puis réactiver.
 
 ```bash
@@ -106,5 +107,6 @@ git fetch origin live-backup && git push --force origin FETCH_HEAD:refs/heads/li
 3. Un arc relie deux pays publiés par une source, sinon il n'existe pas.
 4. Une source non connectée est affichée comme telle.
 5. Un indicateur malveillant n'est jamais cliquable.
+6. Gravité, confiance et priorité sont trois mesures séparées.
 
 Retirer un nom : l'ajouter à `pipeline/withheld.json`.

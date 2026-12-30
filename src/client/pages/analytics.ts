@@ -47,7 +47,7 @@ export default async function (app: HTMLElement) {
       .sort((x, y) => y[1][0] - y[1][1] - (x[1][0] - x[1][1]))
       .slice(0, 10),
     cats = new Map<string, number>();
-  for (const n of N.items)
+  for (const n of N.items.filter((x) => !x.off))
     if (Date.now() - Date.parse(n.at) < 30 * 864e5) for (const k of subjects(n)) cats.set(k, (cats.get(k) ?? 0) + 1);
   const cat = [...cats].sort((a, b) => b[1] - a[1]),
     vs = (c: string, label: string, [n, p]: readonly [number, number]) =>

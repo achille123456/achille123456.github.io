@@ -1550,33 +1550,6 @@ svg {
     stroke-dashoffset: -20;
   }
 }
-.matrix {
-  display: grid;
-  gap: 6px;
-}
-.matrix div {
-  display: grid;
-  grid-template-columns: 170px 1fr;
-  gap: 12px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--soft);
-}
-.matrix span {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px;
-}
-.matrix button {
-  width: 22px;
-  height: 22px;
-  background: color-mix(in srgb, #8b6cf0 calc(var(--a) * 100%), #142645);
-}
-.matrix button:hover,
-.matrix button:focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 0;
-}
 /* ── sources ── */
 .runs {
   display: inline-flex;
@@ -1808,14 +1781,6 @@ svg {
   }
   .nogl-t {
     inset: 30% 20px auto;
-  }
-  .matrix div {
-    grid-template-columns: 1fr;
-    gap: 3px;
-  }
-  .matrix button {
-    width: 22px;
-    height: 22px;
   }
   .intro {
     padding-top: 28px;
@@ -3102,5 +3067,12 @@ details summary {
   .report svg {
     max-width: 100%;
     height: auto;
+  }
+}
+/* The room is kept while the data arrives, so that nothing jumps under the reader's eyes. */
+@media (scripting: enabled) {
+  #app:has(> .rank:only-child),
+  .made:has(> .wait) {
+    min-height: 100vh;
   }
 }

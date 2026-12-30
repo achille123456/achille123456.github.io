@@ -74,7 +74,7 @@ jobs:
       - run: |
           mkdir live
           if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar x -C live; fi
-          if [ ! -f live/v1/news.json ]; then node pipeline/run.mjs live; fi
+          if [ ! -f live/v1/first.json ]; then node pipeline/run.mjs live; fi
           if [ ! -f live/world/snapshot.json ]; then node pipeline/world.mjs live; fi
       - run: SITE_URL="https://${GITHUB_REPOSITORY#*/}" npm run build
       - run: npm test

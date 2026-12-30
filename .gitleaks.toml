@@ -6,4 +6,4 @@ useDefault = true
 [[allowlists]]
 description = "indicators quoted from public reports"
 targetRules = ["generic-api-key", "aws-access-token"]
-paths = ['''^state/(talos|unit42)\.json$''']
+paths = ['''^state/(talos|unit42)\.json$''', '''v1/campaigns\.json$''']

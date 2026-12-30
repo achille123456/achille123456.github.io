@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir live
           if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar x -C live; fi
-          if [ ! -f live/v1/news.json ]; then node pipeline/run.mjs live; fi
+          if [ ! -f live/v1/first.json ]; then node pipeline/run.mjs live; fi
           if [ ! -f live/world/snapshot.json ]; then node pipeline/world.mjs live; fi
       # Satellite image of the day and road cameras; yesterday's files are used when a source is down.
       - run: node scripts/planet.mjs

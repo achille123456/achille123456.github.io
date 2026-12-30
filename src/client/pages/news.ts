@@ -87,7 +87,7 @@ export default async function (app: HTMLElement) {
   const count = (f: (n: News) => string[]) => {
     const m = new Map<string, number>(),
       since = Date.now() - 30 * 864e5;
-    for (const n of items) if (Date.parse(n.at) >= since) for (const k of f(n)) m.set(k, (m.get(k) ?? 0) + 1);
+    for (const n of items) if (!n.off && Date.parse(n.at) >= since) for (const k of f(n)) m.set(k, (m.get(k) ?? 0) + 1);
     return [...m].sort((a, b) => b[1] - a[1]);
   };
   const srcs = [...new Set(items.map((n) => n.src))],
@@ -107,7 +107,7 @@ export default async function (app: HTMLElement) {
       {
         id: 'k',
         label: t('w_cat'),
-        options: [['', t('w_all')], ...SUBJECTS.map((k) => [k, subject(k)] as [string, string])],
+        options: [['', t('w_all')], ...SUBJECTS.map((k) => [k, subject(k)] as [string, string]), ['off', t('nc_off')]],
       },
       {
         id: 'p',
@@ -152,14 +152,15 @@ export default async function (app: HTMLElement) {
       since = v.p ? Date.now() - Number(v.p) * 864e5 : 0;
     const l = items.filter(
       (n) =>
-        (!v.k || subjects(n).includes(v.k)) &&
+        // What says nothing of a threat is put aside, and shown only when asked for.
+        (v.k === 'off' ? !!n.off : !n.off && (!v.k || subjects(n).includes(v.k))) &&
         Date.parse(n.at) >= since &&
         (!v.s || n.src === v.s || n.also.some((a) => a[0] === v.s)) &&
         (!v.c || n.cc === v.c) &&
         (!v.l || n.lang === v.l) &&
         (!q || fold(`${n.title} ${n.cves?.join(' ') ?? ''}`).includes(q)),
     );
-    f.count(l.length, items.length);
+    f.count(l.length, items.filter((n) => !n.off || v.k === 'off').length);
     list.show(l);
   }
   const cat = count(subjects),
@@ -205,7 +206,12 @@ export default async function (app: HTMLElement) {
   );
   stamp();
   draw();
-  const cloud = () => void headlines(items, (k) => subject(k), show);
+  const cloud = () =>
+    void headlines(
+      items.filter((n) => !n.off),
+      (k) => subject(k),
+      show,
+    );
   cloud();
   watch<{ at: string; items: News[] }>('news.json', (x) => {
     ({ at, items } = x);

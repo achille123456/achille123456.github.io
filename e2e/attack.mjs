@@ -125,7 +125,21 @@ const clicks = async (p) => {
       .first()
       .click({ timeout: 400, force: true })
       .catch(() => {});
-  await p.waitForTimeout(200);
+  // The panels and files that the visitor opens are fed by the same data.
+  await p.keyboard.press('Escape').catch(() => {});
+  for (const s of ['.save button:last-child', '[data-kpi]'])
+    await p
+      .locator(s)
+      .first()
+      .click({ timeout: 300, force: true })
+      .catch(() => {});
+  await p.keyboard.press('Escape').catch(() => {});
+  await p.keyboard.press('/').catch(() => {});
+  await p
+    .locator('dialog.seek input')
+    .fill('pwn', { timeout: 500 })
+    .catch(() => {});
+  await p.waitForTimeout(250);
 };
 for (const [name, change] of Object.entries(MODES))
   for (const bypassCSP of [false, true])

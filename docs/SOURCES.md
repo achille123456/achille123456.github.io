@@ -2,7 +2,7 @@
 
 Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est public sur la page **Sources** du site et dans `v1/health.json`.
 
-## Connectées, sans clé (47)
+## Connectées, sans clé (48)
 
 | Source | Apporte | Licence ou conditions | Relevée toutes les | Hôtes autorisés |
 | --- | --- | --- | --- | --- |
@@ -36,6 +36,7 @@ Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'éta
 | [CISA Vulnrichment (SSVC)](https://github.com/cisagov/vulnrichment) | vuln | CC0 1.0 | 2 h | raw.githubusercontent.com |
 | [ENISA EUVD](https://euvd.enisa.europa.eu/) | vuln | CC BY 4.0 (ENISA) | 4 h | euvdservices.enisa.europa.eu |
 | [OpenSSF malicious packages (OSV)](https://github.com/ossf/malicious-packages) | supply | Apache-2.0 | 1 h | osv-vulnerabilities.storage.googleapis.com, api.osv.dev |
+| [MISP warning lists](https://github.com/MISP/misp-warninglists) | check | CC0 1.0 | 7 j | raw.githubusercontent.com |
 | [CERT-EU](https://cert.europa.eu/) | advisory | Title and link only | 2 h | cert.europa.eu |
 | [Google Threat Intelligence](https://cloud.google.com/blog/topics/threat-intelligence) | advisory | Title and link only | 2 h | cloudblog.withgoogle.com, cloud.google.com |
 | [FortiGuard Labs](https://www.fortiguard.com/) | advisory | Title and link only | 2 h | www.fortiguard.com, fortiguard.fortinet.com |

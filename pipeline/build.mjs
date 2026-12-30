@@ -200,6 +200,8 @@ export function build(state, { now, bin, net, days = {} }) {
     if (!n.cat.length && !LABS.has(n.src)) n.off = 1;
   }
 
+  const threats = news.filter((n) => !n.off);
+
   // ── organisations hit: sector and proof ─────────────────────────────────
   const sectorBy = new Map(claims.filter((c) => c.k && c.sector).map((c) => [c.k, c.sector]));
   /** The sector given by the list of claims for the same website, else the one readable in the name. */
@@ -912,8 +914,8 @@ export function build(state, { now, bin, net, days = {} }) {
   for (const c of claims) if (INDUSTRY.has(c.sector) && c.pub > ago(30)) add(c.cc, 'ot30');
   const C = campaigns({ att, ics, reports: reports.map((r) => ({ ...r, act: mentioned(r.title) })), now }),
     O = industrial({ advAll, adv, claims, press, ics, vulns, now, sectorOf }),
-    S = supply({ packs, vulns, actors, att, news, now }),
-    P = places({ claims, actors, news, press, vulns, now });
+    S = supply({ packs, vulns, actors, att, news: threats, now }),
+    P = places({ claims, actors, news: threats, press, vulns, now });
   for (const [c, p] of Object.entries(P)) if (p.vx) add(c, 'vx', p.vx.length);
   const summary = {
     at: new Date(now).toISOString(),
@@ -960,8 +962,8 @@ export function build(state, { now, bin, net, days = {} }) {
       actors: att.groups.length,
       attributed: misp.filter((m) => m.from).length,
       reports: reports.length,
-      news24: news.filter((x) => x.at > ago(1)).length,
-      news7: news.filter((x) => x.at > ago(7)).length,
+      news24: threats.filter((x) => x.at > ago(1)).length,
+      news7: threats.filter((x) => x.at > ago(7)).length,
       indicators: slow.size + [...fast.keys()].filter((k) => !slow.has(k)).length,
       critEpss: vulns.filter((v) => v.k && v.e >= 0.5).length,
     },
@@ -1007,7 +1009,7 @@ export function build(state, { now, bin, net, days = {} }) {
       'ot.json': { at: summary.at, ...O },
       'supply.json': { at: summary.at, ...S },
       'places.json': { at: summary.at, places: P },
-      'africa.json': { at: summary.at, ...africa({ claims, press, news, months, countries: cc, windows }) },
+      'africa.json': { at: summary.at, ...africa({ claims, press, news: threats, months, countries: cc, windows }) },
       // The few flaws shown on the home page, so that it does not need the whole catalogue.
       'first.json': {
         at: summary.at,
