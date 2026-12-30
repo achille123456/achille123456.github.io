@@ -1,7 +1,8 @@
 import { load, type Actor, type Knowledge } from '../lib/data';
 import { $, fill, h, out, s } from '../lib/dom';
-import { dialog, facts } from '../lib/events';
-import { day, lang, num, place, SOURCE, t } from '../lib/fmt';
+import { facts } from '../lib/events';
+import { saver } from '../lib/save';
+import { day, HUE, lang, num, place, SOURCE, t } from '../lib/fmt';
 import { web } from '../scenes';
 import { filters, fold } from '../lib/table';
 import { path, type Key } from '../../i18n';
@@ -19,7 +20,9 @@ export default async function (app: HTMLElement) {
   for (const a of K.actors) for (const x of a.s) (users.get(x) ?? users.set(x, []).get(x)!).push(a);
   const card = h('article', { class: 'card', 'aria-live': 'polite' }),
     pick = h('div', { class: 'pick' });
-  /** Who is tied to whom: campaigns on the left, tools in the middle ring, groups that share the most tools on the right. */
+  const go = (m: 'campaigns' | 'vulns' | 'malware', k: string) =>
+    location.assign(`${path(lang, m)}#${encodeURIComponent(k)}`);
+  /** Who is tied to whom: campaigns, flaws and indicators on the left, tools in the middle ring, groups that share the most tools on the right. */
   function net(a: Actor) {
     const W = 720,
       H = 400,
@@ -32,9 +35,19 @@ export default async function (app: HTMLElement) {
       camps = a.c
         .map((c) => camp.get(c))
         .filter((x) => !!x)
-        .slice(0, 6);
-    const mid = camps.length ? W / 2 - 40 : 90,
-      side = camps.length ? W / 2 + 100 : 330;
+        .slice(0, 5),
+      // What the last investigations say: their indicators, and the flaws these groups are known to use.
+      reps = K.reports.filter((r) => r.act?.includes(a.id) && r.n).slice(0, 3),
+      left: [string, string, () => void][] = [
+        ...camps.map((c) => [c!.name, HUE.phish, () => go('campaigns', c!.id)] as [string, string, () => void]),
+        ...(a.v ?? []).slice(0, 4).map((x) => [x, HUE.kev, () => go('vulns', x)] as [string, string, () => void]),
+        ...reps.map(
+          (r) =>
+            [`${num(r.n)} IOC, ${SOURCE[r.src]}`, HUE.ot, () => go('campaigns', r.id)] as [string, string, () => void],
+        ),
+      ];
+    const mid = left.length ? W / 2 - 40 : 90,
+      side = left.length ? W / 2 + 100 : 330;
     const near = new Map<Actor, string[]>();
     // A tool that thirty groups use ties nobody together: rare ones weigh more.
     for (const x of tools) for (const b of users.get(x)!) if (b !== a) (near.get(b) ?? near.set(b, []).get(b)!).push(x);
@@ -42,10 +55,10 @@ export default async function (app: HTMLElement) {
       .map(([b, l]) => [b, l, l.reduce((n, x) => n + 1 / users.get(x)!.length, 0)] as const)
       .sort((x, y) => y[2] - x[2])
       .slice(0, 7);
-    if (!tools.length && !camps.length) return null;
+    if (!tools.length && !left.length) return null;
     const col = (l: unknown[], x: number) =>
         l.map((_, i) => [x, l.length === 1 ? cy : 34 + (i * (H - 68)) / (l.length - 1)] as const),
-      pc = col(camps, 150),
+      pc = col(left, 170),
       pt = col(tools, side),
       pk = col(kin, W - 130);
     const line = (x1: number, y1: number, x2: number, y2: number, c = '') =>
@@ -78,7 +91,7 @@ export default async function (app: HTMLElement) {
               },
             }
           : {},
-        s('circle', { cx: x, cy: y, r, fill: fillc, stroke: '#0e131b', 'stroke-width': 2 }),
+        s('circle', { cx: x, cy: y, r, fill: fillc, stroke: '#0b172d', 'stroke-width': 2 }),
         s(
           'text',
           {
@@ -95,13 +108,11 @@ export default async function (app: HTMLElement) {
       s(
         'svg',
         { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `${t('a_graph')}: ${a.name}` },
-        camps.map((_, i) => line(mid, cy, ...pc[i], 'flowing')),
+        left.map((_, i) => line(mid, cy, ...pc[i], 'flowing')),
         tools.map((_, i) => line(mid, cy, ...pt[i], 'flowing')),
         kin.flatMap(([, l], i) => l.map((x) => line(...pt[tools.indexOf(x)], ...pk[i]))),
-        camps.map((c, i) =>
-          node(...pc[i], 6, '#d9730d', c!.name, 'end', () => window.open(c!.url, '_blank', 'noopener,noreferrer')),
-        ),
-        tools.map((x, i) => node(...pt[i], 6, '#8b6cf0', soft.get(x)!, 'start')),
+        left.map(([n, c, f], i) => node(...pc[i], 6, c, n, 'end', f)),
+        tools.map((x, i) => node(...pt[i], 6, HUE.c2, soft.get(x)!, 'start', () => go('malware', soft.get(x)!))),
         kin.map(([b], i) => node(...pk[i], 8, '#dcecff', b.name, 'start', () => show(b))),
         node(mid, cy, 15, '#e5484d', a.name, 'middle'),
       ),
@@ -112,7 +123,7 @@ export default async function (app: HTMLElement) {
     pick.querySelectorAll('[aria-current]').forEach((x) => x.removeAttribute('aria-current'));
     pick.querySelector(`[data-id="${a.id}"]`)?.setAttribute('aria-current', 'true');
     const g = net(a),
-      rep = K.reports.filter((r) => r.act.includes(a.id)).slice(0, 8),
+      rep = K.reports.filter((r) => r.act?.includes(a.id)).slice(0, 8),
       chips = (l: Node[]) => h('div', { class: 'chips' }, l);
     fill(
       card,
@@ -154,11 +165,7 @@ export default async function (app: HTMLElement) {
               'details',
               null,
               h('summary', null, t('details')),
-              chips(
-                a.t.map((x) =>
-                  h('button', { type: 'button', on: { click: () => technique(x) } }, `${x} ${tech.get(x)?.[1] ?? ''}`),
-                ),
-              ),
+              chips(a.t.map((x) => h('a', { href: `${path(lang, 'matrix')}#${x}` }, `${x} ${tech.get(x)?.[1] ?? ''}`))),
             ),
           )
         : null,
@@ -167,7 +174,17 @@ export default async function (app: HTMLElement) {
             'section',
             null,
             h('h3', null, `${t('a_tools')} (${a.s.length})`),
-            chips(a.s.slice(0, 40).map((x) => h('span', null, soft.get(x) ?? x))),
+            chips(
+              a.s
+                .slice(0, 40)
+                .map((x) =>
+                  h(
+                    'a',
+                    { href: `${path(lang, 'malware')}#${encodeURIComponent(soft.get(x) ?? x)}` },
+                    soft.get(x) ?? x,
+                  ),
+                ),
+            ),
           )
         : null,
       a.v?.length
@@ -175,7 +192,7 @@ export default async function (app: HTMLElement) {
             'section',
             null,
             h('h3', null, `${t('a_cve')} (${a.v.length})`),
-            chips(a.v.slice(0, 40).map((x) => h('a', { href: `${path(lang, 'ioc')}#${x}` }, x))),
+            chips(a.v.slice(0, 40).map((x) => h('a', { class: 'mono', href: `${path(lang, 'vulns')}#${x}` }, x))),
           )
         : null,
       a.c.length
@@ -193,7 +210,7 @@ export default async function (app: HTMLElement) {
                   h(
                     'li',
                     null,
-                    out(c!.url, c!.name),
+                    h('a', { href: `${path(lang, 'campaigns')}#${c!.id}` }, c!.name),
                     h(
                       'span',
                       { class: 'note' },
@@ -219,7 +236,7 @@ export default async function (app: HTMLElement) {
                 h(
                   'li',
                   null,
-                  out(r.url, r.title),
+                  h('a', { href: `${path(lang, 'campaigns')}#${encodeURIComponent(r.id)}` }, r.title),
                   h('span', { class: 'note' }, ` ${SOURCE[r.src]}${r.at ? ` · ${day(r.at)}` : ''}`),
                 ),
               ),
@@ -234,35 +251,6 @@ export default async function (app: HTMLElement) {
       ),
     );
   }
-  const technique = (x: string) => {
-    const T = tech.get(x),
-      l = K.actors.filter((a) => a.t.includes(x));
-    dialog(
-      `${x} ${T?.[1] ?? ''}`,
-      h('p', null, t('a_users', { n: l.length })),
-      h(
-        'div',
-        { class: 'chips' },
-        l.map((a) =>
-          h(
-            'button',
-            {
-              type: 'button',
-              on: {
-                click: (e: Event) => {
-                  (e.currentTarget as Element).closest('dialog')!.close();
-                  show(a);
-                  card.scrollIntoView();
-                },
-              },
-            },
-            a.name,
-          ),
-        ),
-      ),
-      h('p', { class: 'go' }, out(`https://attack.mitre.org/techniques/${x.replace('.', '/')}/`, 'MITRE ATT&CK')),
-    );
-  };
   const from = [...new Set(K.actors.map((a) => a.from).filter((x) => !!x))] as string[],
     to = [...new Set(K.actors.flatMap((a) => a.to))],
     opt = (l: string[]) => l.map((c) => [c, place(c)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]));
@@ -311,6 +299,7 @@ export default async function (app: HTMLElement) {
       ),
     ]),
   );
+  let shown: Actor[] = [];
   function draw(v = f.read()) {
     const q = fold(v.q),
       l = K.actors
@@ -328,6 +317,7 @@ export default async function (app: HTMLElement) {
             Number(fold(`${b.name} ${b.alias.join(' ')}`).includes(q) && !!q) -
               Number(fold(`${a.name} ${a.alias.join(' ')}`).includes(q) && !!q) || b.t.length - a.t.length,
         );
+    shown = l;
     f.count(l.length, K.actors.length);
     pick.replaceChildren(
       ...l.slice(0, 250).map((a) =>
@@ -353,39 +343,34 @@ export default async function (app: HTMLElement) {
     const now = by.get(location.hash.slice(1)) ?? l[0];
     if (now) show(now, false);
   }
-  const top = Math.max(...K.tech.map((x) => x[3]), 1),
-    mx = h(
-      'div',
-      { class: 'matrix' },
-      K.tactics.map(([id, name]) =>
-        h(
-          'div',
-          null,
-          h('b', null, name),
-          h(
-            'span',
-            null,
-            K.tech
-              .filter((x) => x[2].includes(id) && !x[0].includes('.'))
-              .sort((a, b) => b[3] - a[3])
-              .map((x) =>
-                h('button', {
-                  type: 'button',
-                  style: { '--a': x[3] ? (0.15 + 0.85 * Math.sqrt(x[3] / top)).toFixed(2) : 0 },
-                  title: `${x[0]} ${x[1]} (${x[3]})`,
-                  'aria-label': `${x[0]} ${x[1]}, ${t('a_users', { n: x[3] })}`,
-                  on: { click: () => technique(x[0]) },
-                }),
-              ),
-          ),
-        ),
-      ),
-    );
   app.replaceChildren(
     f.el,
     h('div', { class: 'split' }, pick, card),
-    h('section', { class: 'fig' }, h('h2', null, t('a_matrix')), h('p', { class: 'note sec' }, t('a_matrix_s')), mx),
-    h('p', { class: 'more sec' }, h('a', { class: 'btn', href: path(lang, 'method') }, t('t_method'))),
+    saver('actors', () => ({
+      head: 'id,name,aliases,attributed_to,attribution_confidence,targets,sectors,motive,techniques,software,cve,url'.split(
+        ',',
+      ),
+      rows: shown.map((a) => [
+        a.id,
+        a.name,
+        a.alias.join(' | '),
+        a.from,
+        a.conf,
+        a.to.join(' '),
+        a.sectors.join(' | '),
+        a.mot?.[0],
+        a.t.join(' '),
+        a.s.map((x) => soft.get(x) ?? x).join(' | '),
+        a.v?.join(' '),
+        a.url,
+      ]),
+    })),
+    h(
+      'p',
+      { class: 'more sec' },
+      h('a', { class: 'btn', href: path(lang, 'matrix') }, t('a_matrix')),
+      h('a', { class: 'btn', href: path(lang, 'method') }, t('t_method')),
+    ),
   );
   draw();
   web(K, (id) => {

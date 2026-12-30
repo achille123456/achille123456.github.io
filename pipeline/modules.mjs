@@ -290,7 +290,7 @@ export function places({ claims, actors, news, press, vulns, now }) {
   }
   for (const a of actors)
     for (const c of a.to) {
-      (p(c).act ??= []).push(a.id);
+      (p(c).act ??= []).push([a.id, a.name]);
       for (const v of a.v ?? []) if (kev.has(v)) (p(c).vx ??= new Set()).add(v);
     }
   for (const [c, l] of group(news, (x) => x.cc)) p(c).nw = l.slice(0, 6).map((n) => [n.at, n.title, n.url, n.src]);

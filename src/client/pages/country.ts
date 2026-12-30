@@ -1,20 +1,21 @@
 import { path } from '../../i18n';
 import { file } from '../country';
-import { load, type Ev, type Ransom, type Series, type Summary } from '../lib/data';
+import { load, type Ev, type Ransom, type Series, type Spotlight, type Summary } from '../lib/data';
 import { $, h } from '../lib/dom';
 import { detail } from '../lib/events';
 import { timeline } from '../scenes';
 import { ago, lang, t } from '../lib/fmt';
 export default async function (app: HTMLElement) {
-  const [S, { events: E }, SE, R] = await Promise.all([
+  const [S, { events: E }, SE, R, { places }] = await Promise.all([
       load<Summary>('summary.json'),
       load<{ events: Ev[] }>('events.json'),
       load<Series>('series.json'),
       load<Ransom>('ransomware.json'),
+      load<{ places: Record<string, Spotlight> }>('places.json'),
     ]),
     cc = app.dataset.cc!;
   $('#stamp')!.textContent = t('updated', { t: ago(S.at) });
-  const el = file(cc, { S, E, SE, R }, { close: () => {}, open: detail });
+  const el = file(cc, { S, E, SE, R, P: places[cc] }, { close: () => {}, open: detail });
   el.querySelector('.head')?.remove();
   el.querySelector('.go')?.remove();
   app.replaceChildren(

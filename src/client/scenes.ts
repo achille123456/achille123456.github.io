@@ -114,7 +114,7 @@ export function flaws(all: Vuln[], open: (v: Vuln) => void) {
   const paint = (i: number): [V3, number, number] => {
     const v = l[i];
     return [
-      v.r ? C.red : v.k ? C.green : C.ice,
+      v.r ? C.red : v.k ? C.gold : C.ice,
       age(v.a ?? v.pub ?? '2022') < 30 ? 5 : 3.1,
       age(v.a ?? v.pub ?? '2022') < 30 ? 0.9 : 0.25,
     ];
@@ -355,10 +355,14 @@ export async function year(D: Series) {
 const KIND: Record<Ev['type'], V3> = {
   ransom: C.red,
   incident: C.pink,
-  kev: C.green,
-  cve: C.green,
+  kev: C.gold,
+  cve: C.gold,
   advisory: C.cyan,
   report: C.violet,
+  apt: C.white,
+  malware: C.violet,
+  ot: C.teal,
+  pkg: C.orange,
   c2: C.violet,
 };
 export async function timeline(all: Ev[], open: (e: Ev) => void, one = false) {

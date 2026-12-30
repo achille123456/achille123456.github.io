@@ -1,0 +1,9 @@
+---
+/** The pages of one section, side by side. A section with a single page has none. */
+import { GROUPS, dict, nameKey, path, type Lang, type Spot } from '../i18n';
+interface Props { lang: Lang; at: Spot }
+const { lang, at } = Astro.props, t = dict(lang);
+const pages = GROUPS.find(([, l]) => l.includes(at))?.[1] ?? [];
+const href = (m: Spot) => (m === 'world' ? (lang === 'fr' ? '/fr/monde/' : '/world/') : path(lang, m));
+---
+{pages.length > 1 && <nav class="near" aria-label={t('tabs')}>{pages.map((m) => <a href={href(m)} aria-current={at === m ? 'page' : undefined}>{m === 'algeria' && <img src="/flag-dz.svg" width="18" height="12" alt="" />}{t(nameKey(m))}</a>)}</nav>}

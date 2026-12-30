@@ -36,7 +36,7 @@
   scrollbar-width: none;
   padding-inline: var(--gut);
   border-bottom: 1px solid var(--line);
-  background: #090d13;
+  background: #071022;
 }
 .subjects a {
   flex: none;
@@ -405,7 +405,7 @@
   inline-size: 60px;
   block-size: 60px;
   border-radius: 50%;
-  background: #07090dcc;
+  background: #050b19cc;
   border: 1px solid var(--edge);
   display: grid;
   place-items: center;
@@ -1098,7 +1098,7 @@
   line-height: 1.1;
   text-align: center;
   letter-spacing: -0.02em;
-  background: radial-gradient(120% 90% at 50% 40%, #16283a, #080b10 75%);
+  background: radial-gradient(120% 90% at 50% 40%, #16283a, #060e1f 75%);
 }
 
 /* ── text below ── */

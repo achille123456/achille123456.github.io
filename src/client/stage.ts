@@ -5,14 +5,16 @@ import { calm, resized } from './lib/dom';
 import { Globe, type Column } from './globe';
 import { COUNTRIES, spot } from './spots';
 
-export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'scan' | 'press' | 'apt' | 'flow';
+export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'scan' | 'press' | 'apt' | 'flow' | 'vuln' | 'ot';
 export { COUNTRIES, spot };
 const rgb = (hex: string): V3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as V3;
 const CYAN = rgb('#2bb4ee'),
   RED = rgb('#ff3b45'),
   VIOLET = rgb('#9b7dff'),
   ORANGE = rgb('#ff8a1f'),
-  YELLOW = rgb('#f2cf3a'),
+  GOLD = rgb('#e9b935'),
+  TEAL = rgb('#2ed3c4'),
+  SLATE = rgb('#8fa9cc'),
   PINK = rgb('#ff5cc0'),
   ICE = rgb('#dcecff'),
   BLUE = rgb('#3f8cff');
@@ -29,6 +31,8 @@ export class Stage {
     press: false,
     apt: true,
     flow: false,
+    vuln: false,
+    ot: false,
   };
   spin = !calm;
   picked: string | null = null;
@@ -143,7 +147,9 @@ export class Stage {
         ['attack', 'a', CYAN],
         ['c2', 'c2', VIOLET],
         ['phish', 'ph', ORANGE],
-        ['scan', 'sc', YELLOW],
+        ['scan', 'sc', SLATE],
+        ['vuln', 'vx', GOLD],
+        ['ot', 'ot30', TEAL],
       ] as const
     ).filter(([l]) => this.on[l]);
     for (const [j, [, k, c]] of row.entries()) {

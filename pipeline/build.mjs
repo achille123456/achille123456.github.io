@@ -104,7 +104,15 @@ export function build(state, { now, bin, net, days = {} }) {
       // Months read long ago get today's rule: the national domain wins over the country typed in the list.
       .map((c) => ({ ...c, cc: ofDomain(c.d ?? '') ?? c.cc }))
       .sort((a, b) => (a.pub < b.pub ? 1 : -1)),
-    press = data('rpress')?.items ?? [],
+    // Some archived headlines are those of an error page, or only the address of the newspaper: the name of the victim says more.
+    press = (data('rpress')?.items ?? []).map((p) =>
+      p.victim &&
+      /^(page (non trouv|not found)|not found|40[34]\b|access denied|just a moment|attention required|untitled|[\w-]+(\.[a-z]{2,4}){1,3}$)/i.test(
+        p.title,
+      )
+        ? { ...p, title: p.victim }
+        : p,
+    ),
     kev = data('kev') ?? [],
     crit = data('nvd')?.items ?? [],
     kevCvss = data('nvdkev') ?? {},
@@ -390,6 +398,8 @@ export function build(state, { now, bin, net, days = {} }) {
         title: r.title,
         n: r.ioc.length,
         act: mentioned(r.title),
+        t: r.ttp?.length ? r.ttp.slice(0, 40) : undefined,
+        cve: r.cve?.length ? r.cve.slice(0, 12) : undefined,
       });
   // Command servers seen for the first time while this platform was watching, or dated by their source.
   const servers = [
@@ -674,7 +684,11 @@ export function build(state, { now, bin, net, days = {} }) {
     .map(([g, l]) => ({
       g,
       n: l.length,
+      n7: l.filter((c) => c.pub > ago(7)).length,
       n30: l.filter((c) => c.pub > ago(30)).length,
+      p30: l.filter((c) => c.pub <= ago(30) && c.pub > ago(60)).length,
+      n90: l.filter((c) => c.pub > ago(90)).length,
+      first: l.at(-1).pub,
       last: l[0].pub,
       cc: top(tally(l.map((c) => c.cc)), 6),
       sec: top(tally(l.map((c) => c.sector)), 5),
@@ -885,6 +899,9 @@ export function build(state, { now, bin, net, days = {} }) {
   const crit7 = vulns.filter((v) => v.s >= 9 && v.pub >= ago(7).slice(0, 10)).length,
     kev30 = kev.filter((v) => v.added >= ago(30).slice(0, 10)).length;
   const actors30 = groups.filter((g) => g.n30).length;
+  // Groups are given with their name: a reader should not need a second file to know who G0032 is.
+  const nameBy = new Map(actors.map((a) => [a.id, a.name]));
+  for (const e of events) if (e.act) e.act = e.act.length ? e.act.map((a) => [a, nameBy.get(a) ?? a]) : undefined;
   for (const c of claims) if (INDUSTRY.has(c.sector) && c.pub > ago(30)) add(c.cc, 'ot30');
   const C = campaigns({ att, ics, reports: reports.map((r) => ({ ...r, act: mentioned(r.title) })), now }),
     O = industrial({ adv, claims, press, ics, vulns, now, sectorOf }),
@@ -984,6 +1001,15 @@ export function build(state, { now, bin, net, days = {} }) {
       'supply.json': { at: summary.at, ...S },
       'places.json': { at: summary.at, places: P },
       'africa.json': { at: summary.at, ...africa({ claims, press, news, months, countries: cc, windows }) },
+      // The few flaws shown on the home page, so that it does not need the whole catalogue.
+      'first.json': {
+        at: summary.at,
+        first: vulns
+          .filter((v) => v.pr === 1)
+          .sort((a, b) => ((a.a ?? a.eu?.[1] ?? '') < (b.a ?? b.eu?.[1] ?? '') ? 1 : -1))
+          .slice(0, 6)
+          .map(({ c, ve, p, a, wy }) => ({ c, ve, p, a, wy })),
+      },
       'trends.json': {
         at: summary.at,
         ...trends({

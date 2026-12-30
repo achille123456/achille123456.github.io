@@ -48,9 +48,11 @@ export function watch<T extends { at: string }>(file: string, then: (x: T) => vo
 }
 
 export type CC = string;
+export type EvType =
+  'ransom' | 'incident' | 'kev' | 'cve' | 'advisory' | 'report' | 'apt' | 'malware' | 'c2' | 'ot' | 'pkg';
 export interface Ev {
   id: string;
-  type: 'ransom' | 'incident' | 'kev' | 'cve' | 'advisory' | 'report' | 'c2';
+  type: EvType;
   src: string;
   at: string;
   day?: 1;
@@ -58,7 +60,9 @@ export interface Ev {
   seen: string;
   cc: CC | null;
   sev: 'critical' | 'high' | 'medium' | 'low';
-  status: 'claimed' | 'reported' | 'official' | 'observed';
+  status: 'claimed' | 'reported' | 'confirmed' | 'official' | 'observed';
+  /** 1 look now, 4 for information. Not a severity, not a confidence. */
+  pri: 1 | 2 | 3 | 4;
   conf: number;
   url: string;
   title?: string;
@@ -74,10 +78,18 @@ export interface Ev {
   ransom?: true;
   sum?: string;
   n?: number;
-  act?: string[];
+  act?: [id: string, name: string][];
+  t?: string[];
   ip?: string;
   port?: number | null;
   as?: [number, string] | null;
+  /** The sector was read in the name of the organisation, no source gives it. */
+  by?: 'name';
+  /** Who confirms: the organisation itself, or a notice filed with an authority. */
+  ok?: 'site' | 'filed';
+  mal?: string[];
+  /** Temporary name a vendor gives to a group it follows. */
+  grp?: string;
 }
 export type Win = 'h1' | 'd1' | 'd7' | 'd30';
 interface Count {
@@ -100,9 +112,14 @@ export interface Place {
   inc365?: number;
   apt?: number;
   from?: number;
+  /** Exploited flaws used by the groups said to have targeted the country; industrial claims over 30 days. */
+  vx?: number;
+  ot30?: number;
 }
 export interface Summary {
   at: string;
+  /** id, minutes between two readings, last answer, last attempt failed, last five attempts */
+  srcs?: [string, number, string | null, 0 | 1, string][];
   level: 'green' | 'yellow' | 'orange' | 'red' | null;
   kpi: Record<
     | 'obs24'
@@ -126,7 +143,22 @@ export interface Summary {
     | 'indicators'
     | 'critEpss'
     | 'news24'
-    | 'news7',
+    | 'news7'
+    | 'inc1'
+    | 'inc7'
+    | 'incOk30'
+    | 'kev1'
+    | 'kev7'
+    | 'groups7'
+    | 'now1'
+    | 'camps'
+    | 'camps30'
+    | 'named30'
+    | 'ics30'
+    | 'ot30'
+    | 'packs7'
+    | 'malware'
+    | 'eu',
     number
   > & { obsSince: string | null; published14: number | null; services: Record<string, number> };
   countries: Record<CC, Place>;
@@ -148,7 +180,11 @@ export interface Series {
 export interface Group {
   g: string;
   n: number;
+  n7: number;
   n30: number;
+  p30: number;
+  n90: number;
+  first: string;
   last: string;
   cc: [CC, number][];
   sec: [string, number][];
@@ -196,6 +232,19 @@ export interface Vuln {
   /** Last modified, and whether a patch is listed. */
   m?: string | null;
   fx?: 1;
+  vec?: string;
+  ver?: string[];
+  /** What CISA asks to do. */
+  do?: string;
+  /** Public exploits: Metasploit modules, Exploit-DB numbers, or marked by NVD. */
+  x?: { m?: string[]; e?: number[]; p?: 1 };
+  /** CISA SSVC: exploitation 0-2, automatable, total impact, day read. */
+  ss?: [0 | 1 | 2, 0 | 1, 0 | 1, string | null];
+  eu?: [string, string];
+  /** Industrial advisory about it. */
+  ot?: string;
+  pr: 1 | 2 | 3 | 4;
+  wy: string[];
 }
 export interface Actor {
   id: string;
@@ -226,6 +275,8 @@ export interface Camp {
   g: string[];
   t: string[];
   s: string[];
+  v?: string[];
+  ot?: 1;
 }
 export interface Report {
   id: string;
@@ -235,7 +286,10 @@ export interface Report {
   url: string;
   n: number;
   t?: string[];
-  act: string[];
+  v?: string[];
+  mal?: string[];
+  ioc?: string[];
+  act?: string[];
 }
 export interface Knowledge {
   actors: Actor[];
@@ -277,7 +331,10 @@ export interface Source {
   home: string;
   licence?: string;
   every?: number;
+  /** Needs an account with the publisher. */
+  api?: 1;
   status: 'ok' | 'degraded' | 'stale' | 'error' | 'off' | 'refused';
+  state: 'on' | 'link' | 'late' | 'stale' | 'down' | 'key' | 'out';
   why?: string;
   key?: string;
   quota?: string;
@@ -319,6 +376,9 @@ export interface News {
   cat: string[];
   cc: CC | null;
   cves?: string[];
+  /** Nothing about security was found in the title: context, never an alert. */
+  off?: 1;
+  act?: string[];
   also: [string, string][];
 }
 export interface Period {
@@ -362,4 +422,118 @@ export interface Dz {
   c2: Infra['c2'];
   actors: { name: string; from: CC | null; conf: number | null; what: string; ref: string | null }[];
   around: [CC, number, number, number][];
+}
+
+/** name, kind, aliases, ATT&CK number, first year, servers seen, claims 30 d, reports, number of groups, ransomware group, 1 described + 2 industrial */
+export type Mal = [
+  string,
+  string,
+  string[],
+  string | null,
+  number | null,
+  number,
+  number,
+  number,
+  number,
+  string | null,
+  number,
+];
+export type MalFile = Record<string, { w?: string; r?: string[]; os?: string[]; u?: string[] }>;
+export interface Campaigns {
+  at: string;
+  camps: Camp[];
+  reports: Report[];
+}
+type Tech = [id: string, name: string, tactics: string[], what: string, groups: number, camps: number, soft: number];
+export interface Matrix {
+  at: string;
+  ent: { tactics: [string, string, string][]; tech: Tech[] };
+  ics: { tactics: [string, string, string][]; tech: Tech[]; assets: { id: string; name: string; what: string }[] };
+  soft: [string, string, 0 | 1, string[]][];
+  gics: [string, string, string[], string[]][];
+}
+export interface Ot {
+  at: string;
+  adv: {
+    id: string;
+    title: string;
+    at: string;
+    mod?: string;
+    vendor: string;
+    products: string[];
+    sum: string;
+    sectors: string[];
+    where: string;
+    from: string;
+    cves: string[];
+    cvss: number | null;
+    vec: string | null;
+    fix?: true;
+    quiet?: true;
+    med?: true;
+    ex?: string[];
+    url: string;
+  }[];
+  months: string[];
+  advBy: number[];
+  claimsBy: number[];
+  vendors: [string, number][];
+  sectors: [string, number][];
+  claims30: number;
+  claimsPrev: number;
+  sec30: [string, number][];
+  cc30: [CC, number][];
+  groups30: [string, number][];
+  press: [string, string, string, CC | null, string, string][];
+  camps: string[];
+}
+export interface Supply {
+  at: string;
+  /** id, name, ecosystem, day, number of versions, who reported it, versions */
+  pk: [string, string, string, string, number, string[], string[]][];
+  days: string[];
+  byDay: number[];
+  eco: [string, number][];
+  d7: number;
+  d30: number;
+  flaws: string[];
+  actors: string[];
+  camps: string[];
+  news: string[];
+}
+export interface Spotlight {
+  sec?: [string, number][];
+  g?: [string, number][];
+  last?: string;
+  act?: [id: string, name: string][];
+  vx?: [string, string][];
+  nw?: [string, string, string, string][];
+  in?: [string, string, string, string | null][];
+}
+export interface Africa {
+  at: string;
+  zones: Record<string, CC[]>;
+  months: string[];
+  by: Record<string, number[]>;
+  claims: Claim[];
+  press: [string, string, string, CC, string | null][];
+  news: [string, string, string, CC | null, string][];
+  /** country, claims 30 d, claims 12 m, press 12 m, attacking addresses 24 h, command servers, phishing, groups */
+  table: [CC, number, number, number, number, number, number, number][];
+}
+export type Curve = [string | null, number[]];
+export interface Trends {
+  at: string;
+  months: string[];
+  claims: number[];
+  press: number[];
+  kev: number[];
+  kevRansom: number[];
+  ics: number[];
+  reports: number[];
+  named: number[];
+  packs: number[];
+  sec: Curve[];
+  cc: Curve[];
+  g: Curve[];
 }

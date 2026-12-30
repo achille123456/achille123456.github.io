@@ -52,7 +52,7 @@ await writeFile('public/icon.svg', svg);
 const png = async (size, share, file) => {
   const n = Math.round(size * share),
     d = Math.round((size - n) / 2);
-  await sharp({ create: { width: size, height: size, channels: 4, background: '#07090d' } })
+  await sharp({ create: { width: size, height: size, channels: 4, background: '#050b19' } })
     .composite([
       { input: await sharp(Buffer.from(svg), { density: 300 }).resize(n, n).png().toBuffer(), left: d, top: d },
     ])

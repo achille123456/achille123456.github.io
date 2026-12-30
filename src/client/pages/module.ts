@@ -12,6 +12,12 @@ const pages = {
   ips: () => import('./ips'),
   news: () => import('./news'),
   reports: () => import('./reports'),
+  region: () => import('./region'),
+  ot: () => import('./ot'),
+  supply: () => import('./supply'),
+  campaigns: () => import('./campaigns'),
+  matrix: () => import('./matrix'),
+  malware: () => import('./malware'),
   algeria: () => import('./algeria'),
   country: () => import('./country'),
 };

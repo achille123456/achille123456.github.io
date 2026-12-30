@@ -16,6 +16,7 @@ const SUBJECTS = [
   'apt',
   'ddos',
   'infra',
+  'supply',
   'law',
   'other',
 ] as const;

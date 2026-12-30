@@ -1,15 +1,18 @@
 /** What is known about one country, in the side panel and on its own page. */
 import { columns } from './lib/charts';
-import type { Ev, Ransom, Series, Summary } from './lib/data';
-import { h } from './lib/dom';
+import { path, sector } from '../i18n';
+import type { Ev, Ransom, Series, Spotlight, Summary } from './lib/data';
+import { h, out } from './lib/dom';
 import { groupName, row } from './lib/events';
-import { dayShort, HUE, num, place, placeUrl, t } from './lib/fmt';
+import { ago, day, dayShort, HUE, lang, num, place, placeUrl, SOURCE, t } from './lib/fmt';
+import { TYPES } from './sift';
 
 export interface World {
   S: Summary;
   E: Ev[];
   SE: Series;
   R: Ransom;
+  P?: Spotlight;
 }
 const rank = (S: Summary, cc: string, k: 'rw30' | 'a' | 'c2') => {
   const l = Object.entries(S.countries)
@@ -33,6 +36,8 @@ export function stats(cc: string, S: Summary) {
     f(p.ph, t('c_ph'), 'phish'),
     f(p.apt, t('c_apt'), 'apt'),
     f(p.from, t('c_from'), 'apt'),
+    f(p.vx, t('c_vx'), 'kev'),
+    f(p.ot30, t('c_ot'), 'ot'),
   );
 }
 export function weeks(cc: string, SE: Series) {
@@ -61,7 +66,10 @@ export const localGroups = (cc: string, R: Ransom) =>
     .slice(0, 6);
 export function file(cc: string, w: World, o: { close: () => void; open: (e: Ev) => void }) {
   const ev = w.E.filter((e) => e.cc === cc),
-    gr = localGroups(cc, w.R);
+    gr = localGroups(cc, w.R),
+    P = w.P ?? {},
+    kinds = TYPES.map((x) => [x, ev.filter((e) => e.type === x).length] as const).filter((x) => x[1]);
+  const part = (title: string, ...kids: Parameters<typeof h>[2][]) => [h('h2', { class: 'h3' }, title), ...kids];
   return h(
     'div',
     { class: 'cfile' },
@@ -72,17 +80,68 @@ export function file(cc: string, w: World, o: { close: () => void; open: (e: Ev)
       h('button', { type: 'button', class: 'x', 'aria-label': t('close'), on: { click: o.close } }, '×'),
     ),
     stats(cc, w.S),
-    h('h2', { class: 'h3' }, t('c_year')),
-    weeks(cc, w.SE),
+    kinds.length
+      ? part(
+          t('c_cats'),
+          h(
+            'ul',
+            { class: 'rank' },
+            kinds.map(([x, n]) => h('li', null, h('span', { class: `type ${x}` }, t(`e_${x}`)), h('b', null, num(n)))),
+          ),
+        )
+      : null,
+    part(t('c_year'), weeks(cc, w.SE)),
     gr.length
       ? [
           h('h2', { class: 'h3' }, t('c_groups')),
           h(
             'ol',
             { class: 'rank' },
-            gr.map(([g, n]) => h('li', null, h('span', null, groupName(g.g)), h('b', null, num(n)))),
+            gr.map(([g, n]) =>
+              h(
+                'li',
+                null,
+                h('a', { href: `${path(lang, 'ransomware')}#${encodeURIComponent(g.g)}` }, groupName(g.g)),
+                h('b', null, num(n)),
+              ),
+            ),
           ),
         ]
+      : null,
+    P.sec?.length
+      ? part(
+          t('c_secs'),
+          h(
+            'ol',
+            { class: 'rank' },
+            P.sec.map(([x, n]) => h('li', null, h('span', null, sector(lang, x)), h('b', null, num(n)))),
+          ),
+        )
+      : null,
+    P.act?.length
+      ? part(
+          t('c_acts'),
+          h(
+            'p',
+            { class: 'chips' },
+            P.act.slice(0, 24).map(([id, n]) => h('a', { href: `${path(lang, 'actors')}#${id}` }, n)),
+          ),
+          h('p', { class: 'note' }, t('c_acts_n')),
+        )
+      : null,
+    P.vx?.length
+      ? part(
+          t('c_vulns'),
+          h(
+            'ul',
+            { class: 'rank' },
+            P.vx
+              .slice(0, 8)
+              .map(([c, n]) =>
+                h('li', null, h('span', null, n), h('a', { class: 'mono', href: `${path(lang, 'vulns')}#${c}` }, c)),
+              ),
+          ),
+        )
       : null,
     h('h2', { class: 'h3' }, t('c_recent')),
     ev.length
@@ -92,6 +151,19 @@ export function file(cc: string, w: World, o: { close: () => void; open: (e: Ev)
           ev.slice(0, 12).map((e) => row(e, o.open)),
         )
       : h('p', { class: 'note' }, t('c_nothing')),
+    P.nw?.length
+      ? part(
+          t('c_news'),
+          h(
+            'ul',
+            { class: 'reads' },
+            P.nw.map(([at, title, url, src]) =>
+              h('li', null, out(url, title), h('small', null, `${SOURCE[src] ?? src} · ${ago(at)}`)),
+            ),
+          ),
+        )
+      : null,
+    P.last ? h('p', { class: 'note' }, t('c_last', { d: day(P.last) })) : null,
     h('p', { class: 'note' }, t('c_note')),
     h('p', { class: 'go' }, h('a', { href: placeUrl(cc) }, t('c_full'))),
   );

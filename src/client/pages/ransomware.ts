@@ -1,6 +1,17 @@
-import { sector } from '../../i18n';
+import { path, sector } from '../../i18n';
 import { bars, columns, figure, spark } from '../lib/charts';
-import { load, watch, type Claim, type Group, type Knowledge, type Ransom, type Series } from '../lib/data';
+import {
+  load,
+  watch,
+  type Campaigns,
+  type Claim,
+  type Group,
+  type Knowledge,
+  type Mal,
+  type Ransom,
+  type Series,
+} from '../lib/data';
+import { saver } from '../lib/save';
 import { $, h, out } from '../lib/dom';
 import { dialog, facts, groupName } from '../lib/events';
 import { ago, day, dayShort, HUE, lang, month, num, pct, place, placeUrl, t, when } from '../lib/fmt';
@@ -114,6 +125,7 @@ export default async function (app: HTMLElement) {
     ],
     draw,
   );
+  let shown: Claim[] = [];
   async function draw(v = f.read()) {
     const need = Number(v.p) > 90 ? 12 : Number(v.p) > 30 ? 4 : 2,
       miss = months.slice(0, need).filter((m) => !kept.has(m));
@@ -138,6 +150,7 @@ export default async function (app: HTMLElement) {
             `${c[4] ?? ''} ${c[5] ?? ''} ${c[3]} ${c[6] ? place(c[6]) : ''} ${c[7] ? sector(lang, c[7]) : ''}`,
           ).includes(q)),
     );
+    shown = l;
     f.count(l.length, all.length);
     list.show(l);
   }
@@ -149,16 +162,49 @@ export default async function (app: HTMLElement) {
 
   // ── groups ──
   const file = async (g: Group) => {
-    const k = g.att ? (await load<Knowledge>('actors.json')).actors.find((a) => a.id === g.att) : null;
+    history.replaceState(null, '', `${location.pathname}${location.search}#${encodeURIComponent(g.g)}`);
+    const [K, C, M] = await Promise.all([
+        load<Knowledge>('actors.json'),
+        load<Campaigns>('campaigns.json'),
+        load<{ rows: Mal[] }>('malware.json'),
+      ]),
+      k = g.att ? K.actors.find((a) => a.id === g.att) : null,
+      fam = M.rows.filter((m) => m[9] === g.g),
+      names = new Set(fam.map((m) => m[0])),
+      camps = C.camps.filter((c) => k && c.g.includes(k.id)),
+      reps = C.reports.filter((x) => (k && x.act?.includes(k.id)) || x.mal?.some((m) => names.has(m)));
+    const chips = (l: Node[]) => l.length > 0 && h('p', { class: 'chips' }, l);
     dialog(
       groupName(g.g),
-      g.what ? h('p', null, g.what) : null,
+      h('p', { class: 'verdict claimed' }, t('st_claimed')),
+      g.what ? h('p', { lang: 'en' }, g.what) : null,
       facts([
-        [t('p_30'), num(g.n30)],
-        [t('r_12m'), num(g.n)],
+        [t('a_alias'), [...new Set([...(k?.alias ?? []), ...fam.flatMap((m) => m[2])])].slice(0, 12).join(', ')],
+        [t('n_ransom'), t('r_spans', { a: num(g.n7), b: num(g.n30), c: num(g.n90), d: num(g.n) })],
+        [t('r_first'), day(g.first)],
         [t('r_last'), day(g.last)],
         [t('r_countries'), g.cc.map(([c, n]) => `${place(c)} (${n})`).join(', ')],
         [t('r_sectors'), g.sec.map(([x, n]) => `${sector(lang, x)} (${n})`).join(', ')],
+        [
+          t('k_mal'),
+          chips(
+            fam.map((m) => h('a', { href: `${path(lang, 'malware')}#${encodeURIComponent(m[0])}` }, groupName(m[0]))),
+          ),
+        ],
+        [t('r_known'), k && h('a', { href: `${path(lang, 'actors')}#${k.id}` }, k.name)],
+        [
+          t('campaigns'),
+          chips(camps.map((c) => h('a', { href: `${path(lang, 'campaigns')}#${c.id}` }, c.name))) || t('r_nocamp'),
+        ],
+        [
+          t('ca_recent'),
+          chips(
+            reps
+              .slice(0, 8)
+              .map((x) => h('a', { href: `${path(lang, 'campaigns')}#${encodeURIComponent(x.id)}` }, x.title)),
+          ),
+        ],
+        [t('source'), ['ransomware.live', fam.length && 'MISP Galaxy', k && 'MITRE ATT&CK'].filter(Boolean).join(', ')],
       ]),
       columns({
         label: t('n_ransom'),
@@ -178,17 +224,7 @@ export default async function (app: HTMLElement) {
             h(
               'p',
               { class: 'chips' },
-              g.ttp.map((x) =>
-                h(
-                  'a',
-                  {
-                    href: `https://attack.mitre.org/techniques/${x.replace('.', '/')}/`,
-                    target: '_blank',
-                    rel: 'noopener noreferrer',
-                  },
-                  x,
-                ),
-              ),
+              g.ttp.map((x) => h('a', { class: 'mono', href: `${path(lang, 'matrix')}#${x}` }, x)),
             ),
           )
         : null,
@@ -214,14 +250,87 @@ export default async function (app: HTMLElement) {
       ),
     );
   };
+  // ── two to four groups next to each other, always on the same scale
+  const chosen = new Set(R.groups.slice(0, 3).map((g) => g.g)),
+    versus = h('div', { class: 'versus' });
+  const compare = () => {
+    const l = R.groups.filter((g) => chosen.has(g.g)),
+      top = Math.max(...l.flatMap((g) => g.m), 1);
+    versus.replaceChildren(
+      ...l.map((g) =>
+        h(
+          'section',
+          { class: 'box' },
+          h(
+            'header',
+            null,
+            h(
+              'h2',
+              null,
+              h('button', { type: 'button', class: 'k', on: { click: () => void file(g) } }, groupName(g.g)),
+            ),
+            h('p', null, t('r_spans', { a: num(g.n7), b: num(g.n30), c: num(g.n90), d: num(g.n) })),
+          ),
+          columns({
+            label: groupName(g.g),
+            color: HUE.ransom,
+            x: R.months,
+            y: g.m,
+            max: top,
+            height: 130,
+            name: (i) => month(R.months[i], true),
+            tick: (i) => (i % 3 ? null : month(R.months[i])),
+            val: num,
+          }),
+          facts([
+            [
+              t('r_countries'),
+              g.cc
+                .slice(0, 3)
+                .map(([c, n]) => `${place(c)} (${n})`)
+                .join(', '),
+            ],
+            [
+              t('r_sectors'),
+              g.sec
+                .slice(0, 3)
+                .map(([x, n]) => `${sector(lang, x)} (${n})`)
+                .join(', '),
+            ],
+          ]),
+        ),
+      ),
+    );
+  };
+  const box = (g: Group) => {
+    const i = h('input', {
+      type: 'checkbox',
+      checked: chosen.has(g.g),
+      'aria-label': t('r_put', { g: groupName(g.g) }),
+    });
+    i.addEventListener('change', () => {
+      if (!i.checked) chosen.delete(g.g);
+      else if (chosen.size < 4) chosen.add(g.g);
+      else i.checked = false;
+      compare();
+    });
+    return i;
+  };
+  compare();
   const act = R.groups.filter((g) => g.n30).slice(0, 24);
+  const way = (g: Group) =>
+    g.n30 === g.p30 ? '=' : g.n30 > g.p30 ? `+${num(g.n30 - g.p30)}` : `−${num(g.p30 - g.n30)}`;
   const groups = grow<Group>(
     (g) =>
       h(
         'tr',
         null,
+        h('td', { class: 'tick' }, box(g)),
         h('td', null, h('button', { type: 'button', class: 'k', on: { click: () => void file(g) } }, groupName(g.g))),
+        h('td', { class: 'r', 'data-h': `${t('p_7')}:` }, num(g.n7)),
         h('td', { class: 'r', 'data-h': `${t('p_30')}:` }, num(g.n30)),
+        h('td', { class: 'r', 'data-h': `${t('r_way')}:` }, way(g)),
+        h('td', { class: 'r', 'data-h': `${t('p_90')}:` }, num(g.n90)),
         h('td', { class: 'r', 'data-h': `${t('r_12m')}:` }, num(g.n)),
         h('td', null, spark(g.m, HUE.ransom)),
         h(
@@ -235,8 +344,12 @@ export default async function (app: HTMLElement) {
         h('td', { class: 'r', 'data-h': `${t('r_last')}:` }, ago(g.last)),
       ),
     table([
+      [t('r_cmp')],
       [t('k_group')],
+      [t('p_7'), 'r'],
       [t('p_30'), 'r'],
+      [t('r_way'), 'r'],
+      [t('p_90'), 'r'],
       [t('r_12m'), 'r'],
       [t('r_curve')],
       [t('r_countries')],
@@ -256,6 +369,10 @@ export default async function (app: HTMLElement) {
     ),
     h('h2', { class: 'sec' }, t('r_victims')),
     f.el,
+    saver('ransomware-claims', () => ({
+      head: 'id,published,attacked,group,organisation,website,country,sector,status,url,press'.split(','),
+      rows: shown.map((c) => [c[0], c[1], c[2], c[3], c[4], c[5], c[6], c[7], 'claimed', c[8], c[9]]),
+    })),
     list.el,
     h('p', { class: 'note sec' }, t('r_remove')),
     h(
@@ -306,8 +423,18 @@ export default async function (app: HTMLElement) {
       ),
     ),
     h('h2', { class: 'sec' }, `${t('r_groups')} (${num(act.length && R.groups.filter((g) => g.n30).length)})`),
+    h('p', { class: 'note' }, t('r_cmp_s')),
+    versus,
     groups.el,
   );
+  const from = () => {
+    try {
+      const g = R.groups.find((x) => x.g === decodeURIComponent(location.hash.slice(1)));
+      if (g) void file(g);
+    } catch {}
+  };
+  from();
+  addEventListener('hashchange', from);
   void draw();
   const cloud = () =>
     void victims(

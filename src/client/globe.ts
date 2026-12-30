@@ -12,7 +12,7 @@ uniform vec3 uX, uY, uZ, uSun;
 uniform sampler2D uAtlas, uIds, uEarth, uNight, uPal;
 out vec4 o;
 const float PI = 3.14159265;
-const vec3 VOID = vec3(.027,.035,.051), NIGHT = vec3(.035,.075,.145), ICE = vec3(.42,.80,1.), LAMP = vec3(1.,.74,.42);
+const vec3 VOID = vec3(.020,.043,.098), NIGHT = vec3(.030,.082,.180), ICE = vec3(.42,.80,1.), LAMP = vec3(1.,.74,.42);
 float hash(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 // The colour of the country at one point of the map; blended over four points so that edges stay smooth close up.
 vec4 T(ivec2 i, int w, int h){ return texelFetch(uPal, ivec2(int(texelFetch(uIds, ivec2((i.x+w)%w, clamp(i.y,0,h-1)), 0).r*255.+.5), 0), 0); }
@@ -55,7 +55,7 @@ void main(){
     vec3 dark = g*vec3(.085,.125,.200) + LAMP*(lamp*1.15+pow(lamp,3.)*1.6)*(1.-lum*.45);
     vec3 c = mix(dark, sun, day);
     // tactical view: relief and cloud fade to graphite so the data burns through
-    vec3 tac = mix(vec3(.020,.036,.066), vec3(.066,.086,.112), land)*(.62+.55*day) + vec3(.10,.15,.20)*pow(lum,1.6)*.35 + LAMP*lamp*(1.-day)*.34;
+    vec3 tac = mix(vec3(.018,.040,.088), vec3(.052,.088,.150), land)*(.62+.55*day) + vec3(.10,.15,.20)*pow(lum,1.6)*.35 + LAMP*lamp*(1.-day)*.34;
     c = mix(c, tac, uMono);
     float cs = (1.-smoothstep(.45,1.5,abs(coast)/kmpx))*smoothstep(80.,45.,kmpx), bd = (1.-smoothstep(.4,1.4,border/kmpx))*land*smoothstep(mix(17.,34.,uMono),mix(8.,14.,uMono),kmpx);
     vec4 ht = heat(uv)*uHeat; float rimc = exp(-min(border,abs(coast))/(26.+kmpx*3.));

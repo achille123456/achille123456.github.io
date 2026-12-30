@@ -4,9 +4,12 @@ import { $, h } from '../lib/dom';
 import { detail, headline, row } from '../lib/events';
 import { ago, place, SOURCE, t } from '../lib/fmt';
 import { timeline } from '../scenes';
+import { TYPES } from '../sift';
+import { saver } from '../lib/save';
+import { lang } from '../lib/fmt';
+import { sector } from '../../i18n';
 import { filters, fold, grow } from '../lib/table';
-const TYPES = ['ransom', 'incident', 'kev', 'cve', 'advisory', 'report', 'c2'] as const,
-  SEV = ['critical', 'high', 'medium', 'low'] as const;
+const SEV = ['critical', 'high', 'medium', 'low'] as const;
 export default async function (app: HTMLElement) {
   let { at, events } = await load<{ at: string; events: Ev[] }>('events.json');
   const by = <T>(f: (e: Ev) => T | null | undefined) => [
@@ -68,7 +71,7 @@ export default async function (app: HTMLElement) {
         label: t('f_status'),
         options: [
           ['', t('allf')],
-          ...(['official', 'reported', 'observed', 'claimed'] as const).map(
+          ...(['confirmed', 'reported', 'claimed', 'official', 'observed'] as const).map(
             (x) => [x, t(`ss_${x}`)] as [string, string],
           ),
         ],
@@ -78,13 +81,32 @@ export default async function (app: HTMLElement) {
         label: t('f_conf'),
         options: [['', t('allf')], ...['50', '70', '90'].map((x) => [x, t('c_min', { n: x })] as [string, string])],
       },
+      {
+        id: 'pri',
+        label: t('f_pri'),
+        options: [
+          ['', t('allf')],
+          ...(['1', '2', '3', '4'] as const).map((x) => [x, t(`pr_${x}`)] as [string, string]),
+        ],
+      },
+      {
+        id: 's',
+        label: t('k_sector'),
+        options: [
+          ['', t('all')],
+          ...by((e) => e.sector)
+            .map((x) => [x, sector(lang, x)] as [string, string])
+            .sort((a, b) => a[1].localeCompare(b[1])),
+        ],
+      },
     ],
     draw,
   );
+  let shown: Ev[] = [];
   function draw(v = f.read()) {
     const since = Date.now() - (v.p === 'h' ? 36e5 : Number(v.p) * 864e5),
       q = fold(v.q);
-    const l = events.filter(
+    shown = events.filter(
       (e) =>
         Date.parse(e.type === 'c2' || e.type === 'cve' ? e.seen : e.pub) >= since &&
         (!v.type || e.type === v.type) &&
@@ -93,15 +115,55 @@ export default async function (app: HTMLElement) {
         (!v.src || (SOURCE[e.src] ?? e.src) === v.src) &&
         (!v.st || e.status === v.st) &&
         (!v.conf || e.conf >= Number(v.conf)) &&
+        (!v.pri || e.pri === Number(v.pri)) &&
+        (!v.s || e.sector === v.s) &&
         (!q ||
           fold(
             `${headline(e)} ${e.who ?? ''} ${e.dom ?? ''} ${e.g ?? ''} ${e.sector ?? ''} ${e.cve?.join(' ') ?? ''} ${e.sum ?? ''} ${e.cc ? place(e.cc) : ''} ${e.ip ?? ''} ${e.as?.[1] ?? ''}`,
           ).includes(q)),
     );
-    f.count(l.length, events.length);
-    list.show(l);
+    f.count(shown.length, events.length);
+    list.show(shown);
   }
-  app.replaceChildren(f.el, list.el);
+  const HEAD =
+    'id,type,status,severity,confidence,priority,title,organisation,country,sector,sector_basis,group,event_date,published,collected,source,url,cve,techniques'.split(
+      ',',
+    );
+  app.replaceChildren(
+    h(
+      'ul',
+      { class: 'keys' },
+      (['confirmed', 'reported', 'claimed', 'official', 'observed'] as const).map((x) =>
+        h('li', null, h('b', { class: `st ${x}` }, t(`ss_${x}`)), ` ${t(`st_${x}`)}`),
+      ),
+    ),
+    f.el,
+    saver('incidents', () => ({
+      head: HEAD,
+      rows: shown.map((e) => [
+        e.id,
+        e.type,
+        e.status,
+        e.sev,
+        e.conf,
+        `P${e.pri}`,
+        headline(e),
+        e.who,
+        e.cc,
+        e.sector,
+        e.sector ? (e.by ? 'name' : 'source') : null,
+        e.g ?? e.act?.map((a) => a[1]).join(' '),
+        e.at,
+        e.pub,
+        e.seen,
+        SOURCE[e.src] ?? e.src,
+        e.url,
+        e.cve?.join(' '),
+        e.t?.join(' '),
+      ]),
+    })),
+    list.el,
+  );
   stamp();
   draw();
   void timeline(events, detail);

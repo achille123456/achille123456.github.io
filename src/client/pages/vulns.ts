@@ -1,8 +1,11 @@
 import { bars, columns, figure, hideTip, showTip } from '../lib/charts';
 import { load, type Summary, type Vuln } from '../lib/data';
 import { $, h, onWidth, out, s } from '../lib/dom';
-import { dialog, facts } from '../lib/events';
-import { ago, day, HUE, month, num, pct, SOURCE, t } from '../lib/fmt';
+import { product, why } from '../desk';
+import { dialog, facts, measures, priTag } from '../lib/events';
+import { saver } from '../lib/save';
+import { path, type Key } from '../../i18n';
+import { ago, day, HUE, lang, month, num, pct, SOURCE, t } from '../lib/fmt';
 import { flaws } from '../scenes';
 import { filters, fold, grow, hero, table } from '../lib/table';
 const sev = (x: number | null) =>
@@ -18,26 +21,83 @@ export default async function (app: HTMLElement) {
   ]);
   $('#stamp')!.textContent = t('updated', { t: ago(at) });
   const kev = vulns.filter((v) => v.k);
+  const used = (v: Vuln) => !!(v.k || v.eu || v.ss?.[0] === 2),
+    public_ = (v: Vuln) => !!(v.x?.m?.length || v.x?.e?.length || v.x?.p || v.ss?.[0] === 1);
   const open = (v: Vuln) => {
     history.replaceState(null, '', `#${v.c}`);
     dialog(
       v.c,
-      h('p', null, h('strong', null, `${v.ve} ${v.p}`)),
-      v.k ? h('p', { class: 'verdict bad' }, t('v_kev')) : null,
-      h('p', null, v.w),
+      h('p', null, h('strong', null, product(v))),
+      used(v) ? h('p', { class: 'verdict bad' }, t(v.k ? 'v_kev' : 'v_used')) : null,
+      measures(sev(v.s) ?? 'low', null, v.pr),
+      h('p', { class: 'note' }, v.wy.length ? t('v_why', { w: why(v) }) : t('v_why0')),
+      h('p', { lang: v.k ? undefined : 'en' }, v.w),
       facts([
+        [
+          t('v_ver'),
+          v.ver?.length
+            ? h(
+                'ul',
+                { class: 'mono list' },
+                v.ver.map((x) => h('li', null, x)),
+              )
+            : t('v_verno'),
+        ],
         ['CVSS', v.s !== null && h('span', null, score(v), v.sv ? ` (v${v.sv})` : '')],
+        [t('v_vec'), v.vec && h('code', null, v.vec)],
         [t('v_epss_l'), v.e !== null && pct(v.e, 1)],
-        [t('v_exploit'), v.k ? t('v_yes') : t('v_unk')],
+        [
+          t('v_exploit'),
+          v.k
+            ? t('v_by_kev', { d: v.a ? day(v.a) : '' })
+            : v.eu
+              ? t('v_by_eu', { d: day(v.eu[1] || v.eu[0]) })
+              : v.ss?.[0] === 2
+                ? t('v_by_ss')
+                : t('v_unk'),
+        ],
+        [
+          t('v_public'),
+          public_(v)
+            ? [
+                v.x?.m?.length ? `Metasploit: ${v.x.m.length}` : null,
+                v.x?.e?.length ? `${v.x?.m?.length ? ' · ' : ''}Exploit-DB: ${v.x.e.length}` : null,
+                !v.x?.m?.length && !v.x?.e?.length ? t('v_poc') : null,
+              ]
+            : t('v_nopublic'),
+        ],
         [t('v_patch'), v.fx ? t('v_fixed') : v.k ? t('v_fix_kev') : t('v_nofix')],
+        [t('v_do'), v.do && h('span', { lang: 'en' }, v.do)],
         [t('v_added'), v.a && day(v.a)],
         [t('v_due'), v.d && day(v.d)],
         [t('k_ransomuse'), v.r && '✓'],
         ['CWE', v.cwe.join(', ')],
+        [
+          'CISA SSVC',
+          v.ss &&
+            [t(`v_ss${v.ss[0]}` as Key), v.ss[1] ? t('y_auto') : null, v.ss[2] ? t('v_total_i') : null]
+              .filter(Boolean)
+              .join(', '),
+        ],
+        [t('ot'), v.ot && h('a', { href: `${path(lang, 'ot')}#${v.ot}` }, v.ot)],
         [t('v_pubd'), v.pub && day(v.pub)],
         [t('v_mod'), v.m && day(v.m)],
-        [t('source'), v.k ? 'CISA KEV, NIST NVD, FIRST EPSS' : 'NIST NVD, FIRST EPSS'],
+        [
+          t('source'),
+          [
+            v.k && 'CISA KEV',
+            'NIST NVD',
+            'FIRST EPSS',
+            v.ss && 'CISA SSVC',
+            v.eu && 'ENISA EUVD',
+            v.x?.m && 'Metasploit',
+            v.x?.e && 'Exploit-DB',
+          ]
+            .filter(Boolean)
+            .join(', '),
+        ],
       ]),
+      h('p', { class: 'note' }, t('v_own')),
       v.adv?.length
         ? h(
             'div',
@@ -78,15 +138,30 @@ export default async function (app: HTMLElement) {
         h(
           'td',
           { class: 'cut' },
-          h('strong', null, `${v.ve} ${v.p}`),
+          h('strong', null, product(v)),
           h('div', { class: 'note' }, v.n ?? (v.w.length > 130 ? `${v.w.slice(0, 130).replace(/\s\S*$/, '')}…` : v.w)),
         ),
+        h('td', { 'data-h': t('f_pri') }, priTag(v.pr)),
         h('td', { class: 'r', 'data-h': 'CVSS' }, score(v)),
         h('td', { class: 'r', 'data-h': 'EPSS' }, v.e === null ? '–' : pct(v.e, v.e < 0.1 ? 1 : 0)),
+        h(
+          'td',
+          { class: 'cut', 'data-h': t('v_exp') },
+          used(v) ? h('span', { class: 'hot' }, t('v_x_used')) : public_(v) ? t('v_x_pub') : '–',
+        ),
         h('td', { class: 'r', 'data-h': t('v_patch') }, v.fx ? h('span', { class: 'yes' }, t('v_fixed')) : '–'),
         h('td', { class: 'r', 'data-h': `${v.k ? 'KEV' : 'NVD'}` }, (v.a ?? v.pub) ? day((v.a ?? v.pub)!) : '–'),
       ),
-    table([['CVE'], [t('v_product')], ['CVSS', 'r'], ['EPSS', 'r'], [t('v_patch'), 'r'], [t('r_date'), 'r']]),
+    table([
+      ['CVE'],
+      [t('v_product')],
+      [t('f_pri')],
+      ['CVSS', 'r'],
+      ['EPSS', 'r'],
+      [t('v_exp')],
+      [t('v_patch'), 'r'],
+      [t('r_date'), 'r'],
+    ]),
   );
   const many = new Map<string, number>();
   for (const v of vulns) many.set(v.ve, (many.get(v.ve) ?? 0) + 1);
@@ -106,6 +181,16 @@ export default async function (app: HTMLElement) {
           ['new', t('v_new')],
           ['ransom', t('v_ransom')],
           ['patch', t('v_haspatch')],
+          ['exp', t('v_public')],
+          ['ot', t('ot')],
+        ],
+      },
+      {
+        id: 'pri',
+        label: t('f_pri'),
+        options: [
+          ['', t('allf')],
+          ...(['1', '2', '3', '4'] as const).map((x) => [x, t(`pr_${x}`)] as [string, string]),
         ],
       },
       {
@@ -140,8 +225,9 @@ export default async function (app: HTMLElement) {
       {
         id: 'o',
         label: t('f_sort'),
-        value: 'd',
+        value: 'p',
         options: [
+          ['p', t('f_pri')],
           ['d', t('r_date')],
           ['e', 'EPSS'],
           ['s', 'CVSS'],
@@ -151,19 +237,32 @@ export default async function (app: HTMLElement) {
     ],
     draw,
   );
+  let shown: Vuln[] = [];
   function draw(v = f.read()) {
     const q = fold(v.q),
       since = v.p ? new Date(Date.now() - Number(v.p) * 864e5).toISOString().slice(0, 10) : '',
       d = (x: Vuln) => x.a ?? x.pub ?? '';
-    const l = vulns.filter(
+    const l = (shown = vulns.filter(
       (x) =>
-        (!v.l || (v.l === 'kev' ? x.k : v.l === 'new' ? !x.k : v.l === 'patch' ? x.fx : x.r)) &&
+        (!v.l ||
+          (v.l === 'kev'
+            ? x.k
+            : v.l === 'new'
+              ? !x.k
+              : v.l === 'patch'
+                ? x.fx
+                : v.l === 'exp'
+                  ? public_(x)
+                  : v.l === 'ot'
+                    ? x.ot
+                    : x.r)) &&
+        (!v.pri || x.pr === Number(v.pri)) &&
         (!v.ve || x.ve === v.ve) &&
         (!v.sev || sev(x.s) === v.sev) &&
         (!v.epss || (x.e ?? 0) >= Number(v.epss)) &&
         (!since || d(x) >= since) &&
         (!q || q.split(/\s+/).every((w) => fold(`${x.c} ${x.ve} ${x.p} ${x.n ?? ''} ${x.w}`).includes(w))),
-    );
+    ));
     l.sort(
       v.o === 'e'
         ? (a, b) => (b.e ?? -1) - (a.e ?? -1)
@@ -171,13 +270,15 @@ export default async function (app: HTMLElement) {
           ? (a, b) => (b.s ?? -1) - (a.s ?? -1)
           : v.o === 'm'
             ? (a, b) => ((a.m ?? '') < (b.m ?? '') ? 1 : -1)
-            : (a, b) => (d(a) < d(b) ? 1 : -1),
+            : v.o === 'p'
+              ? (a, b) => a.pr - b.pr || (d(a) < d(b) ? 1 : -1)
+              : (a, b) => (d(a) < d(b) ? 1 : -1),
     );
     f.count(l.length, vulns.length);
     list.show(l);
   }
   const hot = kev
-    .filter((v) => v.a && Date.now() - Date.parse(v.a) < 14 * 864e5)
+    .filter((v) => v.pr === 1 && v.a && Date.now() - Date.parse(v.a) < 14 * 864e5)
     .sort((a, b) => (a.a! < b.a! ? 1 : -1))
     .slice(0, 6);
   const by = (k: (v: Vuln) => string | undefined) => {
@@ -278,7 +379,7 @@ export default async function (app: HTMLElement) {
                   'button',
                   { type: 'button', on: { click: () => open(v) } },
                   h('span', { class: 'mono' }, v.c),
-                  h('b', null, `${v.ve} ${v.p}`),
+                  h('b', null, product(v)),
                   h(
                     'small',
                     null,
@@ -292,7 +393,34 @@ export default async function (app: HTMLElement) {
           ),
         )
       : '',
+    h('p', { class: 'note sec' }, t('v_rank')),
     f.el,
+    saver('vulnerabilities', () => ({
+      head: 'cve,priority,reasons,vendor,product,versions,cvss,vector,epss,kev,kev_added,ransomware,exploited_enisa,public_exploit,patch,action,published,modified,reference'.split(
+        ',',
+      ),
+      rows: shown.map((v) => [
+        v.c,
+        `P${v.pr}`,
+        v.wy.join(' '),
+        v.ve,
+        v.p,
+        v.ver?.join(' | '),
+        v.s,
+        v.vec,
+        v.e,
+        v.k ? 'yes' : 'no',
+        v.a,
+        v.r ? 'yes' : '',
+        v.eu ? 'yes' : '',
+        public_(v) ? 'yes' : '',
+        v.fx ? 'yes' : '',
+        v.do,
+        v.pub,
+        v.m,
+        `https://nvd.nist.gov/vuln/detail/${v.c}`,
+      ]),
+    })),
     list.el,
     h(
       'div',
@@ -351,7 +479,11 @@ export default async function (app: HTMLElement) {
     ),
   );
   draw();
-  const want = vulns.find((v) => `#${v.c}` === location.hash);
-  if (want) open(want);
+  const from = () => {
+    const want = vulns.find((v) => `#${v.c}` === location.hash);
+    if (want) open(want);
+  };
+  from();
+  addEventListener('hashchange', from);
   flaws(vulns, open);
 }

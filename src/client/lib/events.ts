@@ -14,6 +14,17 @@ export const headline = (e: Ev) =>
     : (e.title ?? '');
 export const sevTag = (e: Pick<Ev, 'sev'>) => h('span', { class: `sev ${e.sev}` }, t(`s_${e.sev}`));
 export const typeTag = (e: Pick<Ev, 'type'>) => h('span', { class: `type ${e.type}` }, t(`e_${e.type}`));
+export const priTag = (n: 1 | 2 | 3 | 4) =>
+  h('span', { class: `pri p${n}`, title: `${t(`pr_${n}`)}. ${t('pr_s')}` }, `P${n}`);
+/** Severity, confidence, priority: three questions, three answers, always under their own name. */
+export const measures = (sev: Ev['sev'], conf: number | null, pri: 1 | 2 | 3 | 4) =>
+  h(
+    'dl',
+    { class: 'measures' },
+    h('div', null, h('dt', null, t('f_sev')), h('dd', null, sevTag({ sev }))),
+    conf === null ? null : h('div', null, h('dt', null, t('f_conf')), h('dd', null, meter(conf))),
+    h('div', null, h('dt', null, t('f_pri')), h('dd', null, h('span', { class: `pri p${pri}` }, t(`pr_${pri}`)))),
+  );
 
 export function row(e: Ev, open: (e: Ev) => void) {
   return h(
@@ -33,15 +44,17 @@ export function row(e: Ev, open: (e: Ev) => void) {
           : null,
         h('span', null, SOURCE[e.src] ?? e.src),
         h('span', { class: `st ${e.status}` }, t(`ss_${e.status}`)),
+        e.pri < 4 ? priTag(e.pri) : null,
       ),
     ),
   );
 }
-export const facts = (rows: [string, Node | string | null | undefined | false][]) =>
+type Cell = Node | string | number | null | undefined | false | Cell[];
+export const facts = (rows: [string, Cell][]) =>
   h(
     'dl',
     { class: 'facts' },
-    rows.filter((r) => r[1]).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v as Node))),
+    rows.filter((r) => r[1]).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v))),
   );
 export const meter = (n: number) => h('span', { class: 'meter', style: { '--v': `${n}%` } }, h('i'), `${n}/100`);
 
@@ -75,29 +88,56 @@ export function detail(e: Ev) {
   ];
   dialog(
     headline(e),
-    h('p', { class: 'tags' }, typeTag(e), sevTag(e)),
+    h('p', { class: 'tags' }, typeTag(e)),
     h('p', { class: `verdict ${e.status}` }, t(`st_${e.status}`)),
+    e.ok && h('p', { class: 'note' }, t(`k_ok_${e.ok}`)),
+    measures(e.sev, e.conf, e.pri),
     e.sum && h('p', null, e.sum),
     facts([
       [t('k_ip'), e.ip && h('code', null, defang(e.ip), e.port ? `:${e.port}` : '')],
       [t('k_as'), e.as && `${e.as[1]} (AS${e.as[0]})`],
       [t('k_host'), e.type === 'c2' && (e.cc ? place(e.cc) : t('k_none'))],
-      [t('k_group'), e.g && groupName(e.g)],
-      [t('k_sector'), e.sector && sector(lang, e.sector)],
+      [t('k_group'), e.g && h('a', { href: `${path(lang, 'ransomware')}#${encodeURIComponent(e.g)}` }, groupName(e.g))],
+      [
+        t('k_actor'),
+        (e.act?.length || e.grp) && [
+          (e.act ?? []).map(([id, n], i) => [i ? ', ' : '', h('a', { href: `${path(lang, 'actors')}#${id}` }, n)]),
+          e.grp && !e.act?.some(([, n]) => n === e.grp) ? e.grp : null,
+        ],
+      ],
+      [
+        t('k_mal'),
+        e.mal?.length &&
+          e.mal.map((m, i) => [
+            i ? ', ' : '',
+            h('a', { href: `${path(lang, 'malware')}#${encodeURIComponent(m)}` }, m),
+          ]),
+      ],
+      [
+        t('a_tech'),
+        e.t?.length &&
+          e.t.map((x, i) => [i ? ', ' : '', h('a', { class: 'mono', href: `${path(lang, 'matrix')}#${x}` }, x)]),
+      ],
+      [t('k_sector'), e.sector && `${sector(lang, e.sector)}${e.by ? ` (${t('k_by')})` : ''}`],
       [t('k_who'), e.who ?? (e.type === 'ransom' && t('k_nameless'))],
       [t('k_site'), e.dom],
       [t('k_where'), (e.type === 'ransom' || e.type === 'incident') && (e.cc ? place(e.cc) : t('k_none'))],
-      ['CVE', e.cve?.join(', ')],
+      [
+        'CVE',
+        e.cve?.length &&
+          e.cve.map((c, i) => [i ? ', ' : '', h('a', { class: 'mono', href: `${path(lang, 'vulns')}#${c}` }, c)]),
+      ],
       ['CVSS', e.cvss ? String(e.cvss) : null],
       [t('k_ransomuse'), e.ransom && '✓'],
       [t('k_at'), when(e.at, !!e.day)],
       [t('k_pub'), when(e.pub, !!e.day)],
       [t('k_seen'), when(e.seen)],
-      [t('f_conf'), meter(e.conf)],
       [t('source'), SOURCE[e.src] ?? e.src],
       [t('k_id'), h('code', null, e.id)],
     ]),
-    e.type === 'report' && e.n ? h('p', null, t('k_iocs', { n: e.n })) : null,
+    (e.type === 'report' || e.type === 'apt' || e.type === 'malware') && e.n
+      ? h('p', null, t('k_iocs', { n: e.n }))
+      : null,
     e.type === 'ransom' && h('p', { class: 'note' }, t('k_named')),
     e.type === 'c2' && h('p', { class: 'note' }, t('k_host_n')),
     h('h3', null, t('k_refs')),

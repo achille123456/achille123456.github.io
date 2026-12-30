@@ -1,4 +1,4 @@
-import { path } from '../../i18n';
+import { path, sector, type Key } from '../../i18n';
 import {
   load,
   watch,
@@ -7,14 +7,17 @@ import {
   type Health,
   type Ransom,
   type Series,
+  type Spotlight,
   type Summary,
   type Win,
 } from '../lib/data';
 import { $, calm, fill, h, resized } from '../lib/dom';
 import { detail, dialog, groupName, row } from '../lib/events';
-import { ago, dayShort, HUE, lang, num, roll, place, t, when } from '../lib/fmt';
+import { ago, dayShort, HUE, lang, num, roll, place, SOURCE, t } from '../lib/fmt';
 import { Stage, spot, type LayerId } from '../stage';
 import { file } from '../country';
+import { desk } from '../desk';
+import { sift } from '../sift';
 import { hideTip, showTip } from '../lib/charts';
 
 const hit = $('#hit')!,
@@ -29,17 +32,70 @@ try {
   sessionStorage.setItem('seen', '1');
 } catch {}
 st.open(first);
-document.querySelectorAll<HTMLElement>('.kpis b').forEach((b) => roll(b, calm));
+document.querySelectorAll<HTMLElement>('.kpis b:not([data-k="sector"])').forEach((b) => roll(b, calm));
 
 let S: Summary,
   E: Ev[] = [],
   SE: Series,
-  R: Ransom;
+  R: Ransom,
+  P: Record<string, Spotlight> = {};
 const old = [...side.childNodes],
   HOURS: Record<Win, number> = { h1: 1, d1: 24, d7: 168, d30: 720 },
   SPAN = { h1: 'p_h1', d1: 'p_1', d7: 'p_7', d30: 'p_30' } as const;
 
 // ── figures ──
+const IPS = [
+  'blocklist',
+  'dshield',
+  'ipsum',
+  'c2intel',
+  'phishdb',
+  'feodo',
+  'tweetfeed',
+  'threatfox',
+  'urlhaus',
+  'abuseipdb',
+];
+/** Where each figure comes from: the reader gets its definition, its sources and when they were last read. */
+const FROM: Record<string, string[]> = {
+  inc1: ['rpress'],
+  claims1: ['rlive'],
+  kev7: ['kev'],
+  critical7: ['nvd'],
+  ips: IPS,
+  groups30: ['rlive'],
+  camps30: ['talos', 'unit42', 'eset', 'attack'],
+  sector: ['rlive'],
+};
+document.querySelectorAll<HTMLElement>('[data-kpi]').forEach((b) =>
+  b.addEventListener('click', () => {
+    const id = b.dataset.kpi!;
+    dialog(
+      t(`q_${id}` as Key),
+      h('p', null, t(`q_${id}_i` as Key)),
+      h(
+        'ul',
+        null,
+        (S?.srcs ?? [])
+          .filter(([x]) => FROM[id].includes(x))
+          .map(([x, , ok]) =>
+            h(
+              'li',
+              { class: 'pair' },
+              h('b', null, SOURCE[x] ?? x),
+              h('span', null, ok ? t('q_read', { t: ago(ok) }) : t('o_down')),
+            ),
+          ),
+      ),
+      h(
+        'p',
+        { class: 'go' },
+        h('a', { href: path(lang, 'method') }, t('t_method')),
+        h('a', { href: path(lang, 'sources') }, t('t_sources')),
+      ),
+    );
+  }),
+);
 function figures(s: Summary) {
   const k = s.kpi,
     set = (id: string, v: string | number) => {
@@ -50,12 +106,18 @@ function figures(s: Summary) {
         b.dataset.live = '1';
       }
     };
-  for (const id of ['obs24', 'claims1', 'groups30', 'incidents30', 'kev30', 'critical7', 'ips'] as const)
-    set(id, num(k[id]));
-  if (s.top30[0]) set('top', place(s.top30[0][0]));
-  // The first day after launch there are fewer than 24 hours of observations: say so rather than let it pass for a full day.
-  const since = k.obsSince && Date.now() - Date.parse(k.obsSince) < 24 * 36e5;
-  $('[data-s="obs24"]')!.textContent = since ? t('k1w', { t: when(k.obsSince!) }) : t('k1s');
+  const sub = (id: string, n: number) => ($(`[data-s="${id}"]`)!.textContent = t(`q_${id}_s` as Key, { n: num(n) }));
+  for (const id of ['inc1', 'claims1', 'kev7', 'critical7', 'ips', 'groups30', 'camps30'] as const) set(id, num(k[id]));
+  if (s.sectors30[0]) {
+    set('sector', sector(lang, s.sectors30[0][0]));
+    sub('sector', s.sectors30[0][1]);
+  }
+  sub('inc1', k.inc7);
+  sub('claims1', k.claims7);
+  sub('kev7', k.kev30);
+  sub('groups30', k.groups7);
+  sub('camps30', k.camps);
+  sub('ips', IPS.filter((x) => (s.srcs ?? []).some(([y]) => y === x)).length);
   const flow = $<HTMLInputElement>('[value="flow"]')!;
   if (s.flows.web?.length || s.flows.ddos?.length) {
     flow.disabled = false;
@@ -69,7 +131,19 @@ const open = (e: Ev) => {
   detail(e);
 };
 /** Room for every kind: serious flaws alone, dozens a day, would push the rest out. */
-const ROOM: Record<Ev['type'], number> = { ransom: 26, incident: 10, kev: 5, cve: 4, advisory: 6, report: 4, c2: 4 };
+const ROOM: Record<Ev['type'], number> = {
+  ransom: 24,
+  incident: 10,
+  kev: 5,
+  cve: 4,
+  advisory: 6,
+  report: 4,
+  apt: 5,
+  malware: 4,
+  ot: 5,
+  pkg: 3,
+  c2: 4,
+};
 function latest(l: Ev[]) {
   const seen: Record<string, number> = {},
     kept = l.filter((e) => (e.type !== 'ransom' || e.who) && (seen[e.type] = (seen[e.type] ?? 0) + 1) <= ROOM[e.type]);
@@ -83,9 +157,12 @@ function latest(l: Ev[]) {
 }
 const list = () => {
   const since = Date.now() - HOURS[st.win] * 36e5,
-    l = latest(E.filter((e) => Date.parse(e.type === 'c2' || e.type === 'cve' ? e.seen : e.pub) >= since));
+    pool = E.filter((e) => Date.parse(e.type === 'c2' || e.type === 'cve' ? e.seen : e.pub) >= since);
+  let l = latest(pool);
+  if (chosen.on()) l = pool.filter(chosen.fits).slice(0, 60);
   fill(stream, l.length ? l.map((e) => row(e, open)) : h('li', { class: 'wait' }, t('stream_none')));
 };
+const chosen = sift($<HTMLFormElement>('#sifts')!, $('#sift')!, () => E, list);
 // ── the name of the organisation, held above its country while the ring widens ──
 const flash = $('#flash')!;
 let held: { cc: string; at: number } | null = null;
@@ -144,7 +221,7 @@ function pick(cc: string | null, move = true) {
   side.replaceChildren(
     file(
       cc,
-      { S, E, SE, R },
+      { S, E, SE, R, P: P[cc] },
       {
         close: () => {
           pick(null);
@@ -170,7 +247,8 @@ st.onhover = (cc, x, y) => {
     [t('l_attack'), num(p.a ?? 0), HUE.attack],
     [t('l_c2'), num(p.c2 ?? 0), HUE.c2],
     [t('l_phish'), num(p.ph ?? 0), HUE.phish],
-    [t('l_scan'), num(p.sc ?? 0), HUE.scan],
+    [t('l_vuln'), num(p.vx ?? 0), HUE.kev],
+    [t('l_ot'), num(p.ot30 ?? 0), HUE.ot],
   );
 };
 // ── controls ──
@@ -195,12 +273,14 @@ document
 const where = (dz: boolean) =>
   document
     .querySelectorAll<HTMLElement>('[data-go]')
-    .forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.go === 'dz') === dz)));
+    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.go === (dz ? 'dz' : 'world'))));
 document.querySelectorAll<HTMLElement>('[data-go]').forEach((b) =>
   b.addEventListener('click', () => {
     if (b.dataset.go === 'dz') return S && SE && R && pick('DZ');
     pick(null);
-    st.world();
+    if (b.dataset.go === 'maghreb') st.go(31, 3, 2.6);
+    else st.world();
+    document.querySelectorAll<HTMLElement>('[data-go]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   }),
 );
 document.querySelectorAll<HTMLInputElement>('.layers input').forEach((i) => {
@@ -209,7 +289,7 @@ document.querySelectorAll<HTMLInputElement>('.layers input').forEach((i) => {
 });
 document.querySelectorAll<HTMLElement>('[data-info]').forEach((b) =>
   b.addEventListener('click', () => {
-    const id = b.dataset.info as LayerId | 'vuln',
+    const id = b.dataset.info as LayerId,
       live = id === 'flow' && !$<HTMLInputElement>('[value="flow"]')!.disabled;
     dialog(
       t(`l_${id}`),
@@ -493,10 +573,15 @@ async function start() {
   figures(S);
   st.data(S);
   period(st.win);
-  [SE, R] = await Promise.all([load<Series>('series.json'), load<Ransom>('ransomware.json')]);
+  [SE, R, { places: P }] = await Promise.all([
+    load<Series>('series.json'),
+    load<Ransom>('ransomware.json'),
+    load<{ places: Record<string, Spotlight> }>('places.json'),
+  ]);
   scrub.max = String(SE.days.length - 1);
   scrub.value = scrub.max;
   drawBars();
+  void desk($('#desk')!, S, E, R, detail);
   const ask = new URLSearchParams(location.search).get('c');
   if (ask && spot.has(ask)) pick(ask);
 }
@@ -508,6 +593,7 @@ watch<Summary>('summary.json', async (s) => {
   figures(S);
   st.data(S);
   if (!st.picked) list();
+  void desk($('#desk')!, S, E, R, detail);
   for (const e of E.filter((x) => !before.has(x.id) && x.cc).slice(0, 12))
     st.ping(e.cc!, e.type === 'incident' ? 'incident' : 'ransom');
 });
