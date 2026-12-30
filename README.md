@@ -40,6 +40,7 @@ Cloudflare Pages fonctionne aussi (commande `npm run build`, dossier `dist`, var
 | Variable | Effet |
 | --- | --- |
 | `SITE_URL` | Adresse publique (référencement et code d'intégration). Mettez uniquement un domaine qui vous appartient ; sur Vercel, elle est reprise toute seule |
+| `PUBLIC_COUNTER` | Compteur de visites : nom du site chez GoatCounter (sans cookie). Vide : aucune mesure. Sur GitHub Pages, à écrire dans `site.yml` |
 | `CLOUDFLARE_RADAR_TOKEN` | Active les arcs « pays d'origine → pays visé ». Jeton gratuit avec la permission *Radar: Read* |
 
 Sur GitHub Pages, ce jeton se met dans Settings → Secrets and variables → Actions. `PUBLIC_LIVE` (adresse des fichiers relevés) est remplie par `site.yml`.

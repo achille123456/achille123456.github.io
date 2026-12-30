@@ -1,4 +1,5 @@
 import host from '../../vercel.json';
+import { COUNTER_URL } from './visits';
 
 /**
  * GitHub Pages cannot send headers, so there the page carries the security policy itself.
@@ -9,5 +10,5 @@ const strict = host.headers.flatMap((h) => h.headers).find((h) => h.key === 'Con
 export const policy = LIVE
   ? strict
       .replace(/; frame-ancestors [^;]+/, '')
-      .replace("connect-src 'self'", `connect-src 'self' ${new URL(LIVE).origin}`)
+      .replace("connect-src 'self'", `connect-src 'self' ${new URL(LIVE).origin} ${COUNTER_URL}`.trim())
   : '';
