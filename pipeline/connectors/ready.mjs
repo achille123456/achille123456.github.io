@@ -132,7 +132,7 @@ export const otx = {
     );
   },
 };
-const blog = (i, name, home, url, own) => ({
+const blog = (i, name, home, url, own, tested) => ({
   ...advisories(
     {
       id: i,
@@ -147,18 +147,16 @@ const blog = (i, name, home, url, own) => ({
     },
     () => 'medium',
   ),
-  untested: true,
+  untested: !tested,
 });
 export const blogs = [
-  blog('certeu', 'CERT-EU', 'https://cert.europa.eu/', 'https://cert.europa.eu/publications/security-advisories-rss', [
-    'cert.europa.eu',
-  ]),
   blog(
-    'msrc',
-    'Microsoft Security',
-    'https://www.microsoft.com/en-us/security/blog/',
-    'https://www.microsoft.com/en-us/security/blog/feed/',
-    ['www.microsoft.com'],
+    'certeu',
+    'CERT-EU',
+    'https://cert.europa.eu/',
+    'https://cert.europa.eu/publications/security-advisories-rss',
+    ['cert.europa.eu'],
+    true,
   ),
   blog(
     'gti',

@@ -1,0 +1,72 @@
+---
+import { D, home, path, type Lang, type Topic } from './i18n';
+import { HUE, ICON, LAYERS } from './lib/icons';
+import { cities, earthDay, headlines, ld, snap } from './lib/server';
+import { voice, words } from './lib/text';
+interface Props { lang: Lang; topic?: Topic; embed?: boolean }
+const { lang, topic, embed } = Astro.props;
+const d = D[lang], U = d.ui, E = d.eye, W = words(lang, voice(d)), t = topic && d.topics[topic], now = snap.at ?? 0, news = headlines(lang);
+const brief = snap.at ? W.brief(snap, cities, now, news[0]?.title, topic) : [];
+---
+<section class:list={['obs', { embed }]} data-lang={lang} data-topic={topic ?? ''} data-embed={embed ? '1' : ''} data-earth={earthDay ?? ''} aria-label="Tellurion">
+  <div class="stage">
+    <canvas class="gl" aria-hidden="true"></canvas>
+    <canvas class="ov" tabindex="0" role="application" aria-label={U.globe}></canvas>
+    <p class="noglobe" hidden>{U.noGlobe}</p>
+  </div>
+  <div class="intro">
+    <h1>{t ? t.h1 : d.home.h1}</h1>
+    <p class="brief">{t && t.short + ' '}{brief.length ? brief.map((s) => <span>{s + ' '}</span>) : !t && d.home.lead}</p>
+    <div class="acts">
+      <button type="button" class="tour" aria-pressed="false">{E.tour}</button>
+      <button type="button" class="listen">{U.listen}</button>
+      <button type="button" class="alert" aria-pressed="false" hidden={!!topic && topic !== 'quake'}>{U.alerts}</button>
+    </div>
+    <div class="find">
+      <input id="q" type="text" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="found" autocomplete="off" spellcheck="false" placeholder={U.search} aria-label={U.search} />
+      <div id="found" class="found" role="listbox" aria-label={U.search} hidden></div>
+      <button type="button" class="near">{U.near}</button>
+    </div>
+    <div class="layers" role="group" aria-label={U.layers}>
+      {LAYERS.map((l) => <button type="button" data-layer={l} aria-pressed="false" style={`--h:${HUE[l]}`}><svg class={`ic ${l}`} viewBox="0 0 16 16" aria-hidden="true"><path d={ICON[l]} /></svg><span>{U[l]}</span><i></i></button>)}
+    </div>
+    <p class="say" role="status"></p>
+  </div>
+  <div class="hole"></div>
+  {!embed && (
+    <div class="deck">
+      <p class="lock" hidden><b></b><span></span></p>
+      <div class="strip">{[0, 1, 2, 3, 4].map(() => <button type="button" class="slot"><span class="screen"></span><span class="cap"><b dir="auto"></b><small></small></span></button>)}</div>
+    </div>
+  )}
+  <div class="side">
+    {!embed && (
+      <div class="mon">
+        <div class="screen"></div>
+        <p class="cap"><b dir="auto"></b><small></small></p>
+        <div class="ctl"><button type="button" class="tab" data-tab="cam" aria-pressed="true">{E.cam}</button><button type="button" class="tab" data-tab="tv" aria-pressed="false">{E.tv}</button><button type="button" class="step" data-by="-1" aria-label={E.prev}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg></button><button type="button" class="step" data-by="1" aria-label={E.next}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5" /></svg></button></div>
+      </div>
+    )}
+    <p class="live"><b>{U.live}</b><span class="status"></span></p>
+    <p class="stale" hidden></p>
+    <div class="card" hidden></div>
+    <div class="feed">
+      {(!topic || topic === 'news') && news.slice(0, 14).map((n) => <a class="row news" href={n.url} target="_blank" rel="noopener nofollow"><svg class="ic news" viewBox="0 0 16 16" aria-hidden="true"><path d={ICON.news} /></svg><span class="tt">{n.title}</span><span class="mt">{[n.cc && W.country(n.cc), n.src, W.time(n.t, { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }) + ' UTC'].filter(Boolean).join(' · ')}</span></a>)}
+    </div>
+  </div>
+  <div class="tools"><button type="button" class="vw" aria-pressed="false"></button><button type="button" class="zi" aria-label={U.zoomIn}>+</button><button type="button" class="zo" aria-label={U.zoomOut}>−</button></div>
+  <div class="time">
+    <button type="button" class="play" aria-pressed="false">{U.replay}</button>
+    <div class="track"><canvas class="tl" aria-hidden="true"></canvas><input class="range" type="range" min="0" max="1008" value="1008" step="1" aria-label={U.timeline} /></div>
+    <p class="clock"></p>
+    <button type="button" class="nowb" hidden>{U.now}</button>
+    <button type="button" class="share">{U.share}</button>
+    {embed && <a class="via" href={topic ? path(lang, topic) : home(lang)} target="_blank" rel="noopener">Tellurion</a>}
+  </div>
+  {!embed && (
+    <Fragment><div class="tick"><button type="button" class="hush" aria-pressed="false" aria-label={E.pause}><i></i></button><div class="belt" aria-hidden="true"><p>{news.slice(0, 16).map((n) => <span>{n.title}</span>)}</p></div></div>
+    <dialog class="big" aria-labelledby="bigname"><div class="screen"></div><div class="foot"><p class="cap"><b id="bigname" dir="auto"></b><small></small></p><button type="button" class="find-it">{E.show}</button><button type="button" class="shut" aria-label={U.close}>×</button></div></dialog></Fragment>
+  )}
+  <script is:inline type="application/json" class="voice" set:html={ld(voice(d))} />
+</section>
+<script>import './app.ts';</script>

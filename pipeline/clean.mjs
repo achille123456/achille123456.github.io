@@ -100,7 +100,10 @@ export const list = (l, max = 5000) =>
 /** ISO date, never in the future by more than a day (a wrong clock upstream must not pin an item to the top). */
 export function date(s, now = Date.now()) {
   if (typeof s !== 'string' && typeof s !== 'number') return null;
-  let v = String(s).trim();
+  let v = String(s)
+    .trim()
+    .replace(/ CET$/, ' +0100')
+    .replace(/ CEST$/, ' +0200');
   if (/^\d{4}-\d\d-\d\d[ T]\d\d:\d\d/.test(v) && !/(Z|[+-]\d\d:?\d\d)$/.test(v)) v = v.replace(' ', 'T') + 'Z';
   const t = Date.parse(v);
   if (!(t > Date.parse('1999-01-01')) || t > now + 864e5) return null;
@@ -109,7 +112,7 @@ export function date(s, now = Date.now()) {
 export const sha = (s) => createHash('sha256').update(s).digest('hex');
 export const id = (prefix, s) => `${prefix}-${sha(s).slice(0, 14)}`;
 
-export { indicator, ip4, refang } from './indicator.mjs';
+export { indicator, ip4, ip6, refang } from './indicator.mjs';
 
 /** RSS or RDF items, read as text on purpose: no XML engine, so no external entities and no expansion bombs. */
 export function feed(xml, max = 60) {

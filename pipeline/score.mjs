@@ -15,6 +15,7 @@ export const BASE = {
   rpress: 70,
   rlive: 40,
   c2intel: 65,
+  feodo: 88,
   blocklist: 60,
   dshield: 60,
   phishdb: 60,
@@ -26,7 +27,6 @@ export const BASE = {
   tweetfeed: 55,
   iscdiary: 85,
   certeu: 95,
-  msrc: 90,
   gti: 90,
   fortiguard: 88,
 };

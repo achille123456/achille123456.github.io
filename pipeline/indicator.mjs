@@ -15,6 +15,29 @@ export function ip4(s) {
     return '';
   return s.split('.').map(Number).join('.');
 }
+/** IPv6 as a number, or null. The browser already knows how to read every spelling. */
+export function v6(s) {
+  if (!/^[\da-f:.]{2,45}$/i.test(s) || !s.includes(':')) return null;
+  let h;
+  try {
+    h = new URL(`http://[${s}]/`).hostname.slice(1, -1);
+  } catch {
+    return null;
+  }
+  const [a, b] = h.split('::'),
+    left = a ? a.split(':') : [],
+    right = b ? b.split(':') : [],
+    all = b === undefined ? left : [...left, ...Array(8 - left.length - right.length).fill('0'), ...right];
+  return all.reduce((n, x) => (n << 16n) | BigInt(`0x${x}`), 0n);
+}
+/** Public IPv6 in its shortest spelling, or ''. Only 2000::/3 is routed; documentation and tunnel ranges are left out. */
+export function ip6(s) {
+  const n = v6(s);
+  if (n === null || n >> 125n !== 1n) return '';
+  const top = n >> 96n;
+  if (top === 0x20010db8n || top === 0x20010000n || n >> 112n === 0x2002n || n >> 108n === 0x3fff0n) return '';
+  return new URL(`http://[${s}]/`).hostname.slice(1, -1);
+}
 export const refang = (s) =>
   String(s)
     .trim()
@@ -33,6 +56,8 @@ export function indicator(raw) {
   if (/^cve-\d{4}-\d{4,7}$/.test(low)) return { kind: 'cve', value: low.toUpperCase() };
   const ip = ip4(s.replace(/:\d{1,5}$/, ''));
   if (ip) return { kind: 'ip', value: ip };
+  const six = ip6(s.replace(/^\[|\](:\d{1,5})?$/g, ''));
+  if (six) return { kind: 'ip', value: six };
   if (/^https?:\/\//.test(low))
     try {
       const u = new URL(s);

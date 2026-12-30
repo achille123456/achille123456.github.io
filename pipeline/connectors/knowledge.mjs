@@ -1,5 +1,5 @@
 /** Reference knowledge on groups: MITRE ATT&CK (behaviour) and MISP galaxy (published attributions). */
-import { country, date, link, list, text } from '../clean.mjs';
+import { country, cves, date, link, list, text } from '../clean.mjs';
 import { named } from '../countries.mjs';
 
 const md = (s, n) =>
@@ -45,6 +45,7 @@ export function readAttack(json, now) {
       what: md(g.description, 600),
       mod: date(g.modified, now)?.slice(0, 10),
       url: link(ext(g).url),
+      v: [],
       t: [],
       s: [],
       c: [],
@@ -57,6 +58,7 @@ export function readAttack(json, now) {
       from: date(c.first_seen, now)?.slice(0, 7),
       to: date(c.last_seen, now)?.slice(0, 7),
       url: link(ext(c).url),
+      v: cves(c.description ?? ''),
       g: [],
       t: [],
       s: [],
@@ -66,6 +68,9 @@ export function readAttack(json, now) {
       b = r.target_ref,
       src = groups.get(a) ?? camp.get(a);
     if (!by.has(a) || !by.has(b)) continue;
+    // The sentence that links a group to a technique names the flaws it used.
+    if (groups.has(a)) groups.get(a).v.push(...cves(r.description ?? ''));
+    if (camp.has(a)) camp.get(a).v.push(...cves(`${r.description ?? ''}`));
     if (r.relationship_type === 'uses' && src) {
       if (tech.has(b)) src.t.push(tech.get(b).id);
       if (soft.has(b)) src.s.push(soft.get(b).id);
@@ -73,6 +78,10 @@ export function readAttack(json, now) {
     if (r.relationship_type === 'attributed-to' && camp.has(a) && groups.has(b))
       (camp.get(a).g.push(groups.get(b).id), groups.get(b).c.push(camp.get(a).id));
   }
+  // What a campaign exploited counts for the group behind it.
+  const own = new Map([...groups.values()].map((g) => [g.id, g]));
+  for (const c of camp.values()) for (const g of c.g) own.get(g)?.v.push(...c.v);
+  for (const x of [...groups.values(), ...camp.values()]) x.v = [...new Set(x.v)].sort().slice(0, 40);
   const ok = (x) => !!x.id;
   for (const x of [...groups.values(), ...camp.values()])
     for (const k of ['t', 's', 'c', 'g']) if (x[k]) x[k] = x[k].filter(Boolean);

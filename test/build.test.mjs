@@ -3,7 +3,10 @@ import { createHash } from 'node:crypto';
 import test from 'node:test';
 import codes from '../src/data/ip-codes.mjs';
 import ip4 from '../src/data/ip4.mjs';
-import { build, locator } from '../pipeline/build.mjs';
+import { build, merge, motive } from '../pipeline/build.mjs';
+import { networks } from '../pipeline/networks.mjs';
+import { reports, week } from '../pipeline/reports.mjs';
+import { readFileSync } from 'node:fs';
 import { problem } from '../pipeline/schema.mjs';
 import { confidence } from '../pipeline/score.mjs';
 import { NOW } from './helpers.mjs';
@@ -175,8 +178,59 @@ test('confidence: more sources raise it, age lowers it, a file does not age', ()
   assert.equal(confidence([], 'ip', NOW), 0);
 });
 test('an address is placed in its country of registration', () => {
-  const w = locator(bin);
+  const { where: w, who } = networks(bin, readFileSync(new URL('../src/data/net.bin.gz', import.meta.url)));
   assert.equal(w('8.8.8.8'), 'US');
   assert.equal(w('193.0.6.139'), 'NL');
+  assert.equal(w('41.96.0.1'), 'DZ');
+  assert.equal(w('2001:4860:4860::8888'), 'US');
+  assert.equal(who('8.8.8.8')[0], 15169);
+  assert.equal(who('41.96.0.1')[0], 36947);
+  assert.equal(who('2606:4700::1')[0], 13335);
+  assert.equal(who('192.0.2.1'), null);
   assert.ok(codes.length > 200);
+});
+test('weeks follow ISO 8601, across years too', () => {
+  for (const [d, w] of [
+    ['2026-12-30', '2026-W53'],
+    ['2027-01-03', '2026-W53'],
+    ['2027-01-04', '2027-W01'],
+    ['2024-12-30', '2025-W01'],
+  ])
+    assert.equal(week(Date.parse(`${d}T12:00:00Z`)), w, d);
+});
+test('reports: an open period is compared with the same length of the one before', () => {
+  const claims = [];
+  // One claim a day for 200 days, at 06:00.
+  for (let i = 0; i < 200; i++)
+    claims.push(C(i, { pub: new Date(NOW - i * 864e5 - 6 * 36e5).toISOString(), g: i < 2 ? 'newcomer' : 'qilin' }));
+  const l = reports({ now: NOW, claims, press: [], vulns: [], news: [], groups: [], attack: {} }),
+    open = l[0],
+    full = l[1];
+  assert.equal(open.open, 1);
+  assert.deepEqual(open.claims, [3, 3]);
+  assert.deepEqual(full.claims, [7, 7]);
+  assert.deepEqual(open.fresh, ['newcomer']);
+  assert.equal(l.find((x) => x.k === '2026-11').claims[0], 30);
+});
+test('the same story from two papers is one item with two sources', () => {
+  const n = (src, title, at, url = `https://${src}.example/${at}`) => ({ src, title, at, url, lang: 'en' }),
+    l = merge([
+      n('a', 'Slovakia confirms cyberattack on government systems', '2026-12-30T10:00:00Z'),
+      n('b', 'Slovakia confirms major cyberattack on government systems', '2026-12-30T12:00:00Z'),
+      n('b', 'Slovakia elects a new parliament', '2026-12-30T12:00:00Z', 'https://b.example/x'),
+    ]);
+  assert.equal(l.length, 2);
+  assert.deepEqual(l.find((x) => x.src === 'a').also.length, 1);
+});
+test('a motive is taken from the source, and says when it was read in the text', () => {
+  assert.deepEqual(motive('Espionage', ''), ['espionage']);
+  assert.deepEqual(motive(null, 'a financially motivated group'), ['money', 1]);
+  assert.equal(motive(null, 'a group'), undefined);
+});
+test('time windows never overlap in meaning: an hour is inside a day, a day inside a month', () => {
+  const w = build(state(), { now: NOW, bin }).files['summary.json'].windows;
+  assert.equal(w.h1.all.a, 1);
+  assert.equal(w.d1.all.a, 1);
+  assert.equal(w.d7.all.a, 2);
+  assert.equal(w.d30.all.rwAll, 3);
 });

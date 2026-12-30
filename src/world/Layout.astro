@@ -1,0 +1,75 @@
+---
+import '@fontsource-variable/archivo/wdth.css';
+import '../styles/site.css';
+import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
+import { D, HREFLANG, LANGS, LOCALE, NAMES, TOPICS, home, path, type Lang, type Topic } from '../i18n';
+import { ld } from '../lib/server';
+import { policy } from '../lib/policy';
+interface Props { lang: Lang; title: string; desc: string; at?: Topic | 'about'; bare?: boolean; data?: unknown[] }
+const { lang, title, desc, at, bare, data = [] } = Astro.props;
+const d = D[lang], abs = (p: string) => new URL(p, Astro.site).href, url = abs(path(lang, at));
+const graph = [
+  { '@type': 'WebSite', '@id': abs('/#site'), name: 'Tellurion', url: abs('/'), inLanguage: LANGS.map((l) => HREFLANG[l]), publisher: { '@id': abs('/#org') } },
+  { '@type': 'Organization', '@id': abs('/#org'), name: 'Tellurion', url: abs('/'), logo: abs('/icon-512.png') },
+  ...data,
+];
+---
+<!doctype html>
+<html lang={HREFLANG[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    {policy && <meta http-equiv="Content-Security-Policy" content={policy} />}
+    {policy && <meta name="referrer" content="strict-origin-when-cross-origin" />}
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={desc} />
+    {bare ? <meta name="robots" content="noindex" /> : (
+      <Fragment>
+        <link rel="canonical" href={url} />
+        {LANGS.map((l) => <link rel="alternate" hreflang={HREFLANG[l]} href={abs(path(l, at))} />)}
+        <link rel="alternate" hreflang="x-default" href={abs(path('en', at))} />
+        <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Tellurion" />
+        <meta property="og:title" content={title} />
+        <meta property="og:description" content={desc} />
+        <meta property="og:url" content={url} />
+        <meta property="og:locale" content={LOCALE[lang].split('-u-')[0].replace('-', '_')} />
+        <meta property="og:image" content={abs(`/og/${lang}.png`)} />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content={d.home.h1} />
+        <meta name="twitter:card" content="summary_large_image" />
+        <script is:inline type="application/ld+json" set:html={ld({ '@context': 'https://schema.org', '@graph': graph })} />
+      </Fragment>
+    )}
+    <meta name="theme-color" content="#050609" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
+    {at !== 'about' && <link rel="preload" href="/data/earth-s.webp" as="fetch" crossorigin />}
+  </head>
+  <body class:list={[lang, { bare }]}>
+    {!bare && (
+      <Fragment>
+        <a class="skip" href="#text">{d.ui.skip}</a>
+        <header class="top">
+          <a class="brand" href={home(lang)} aria-label="Tellurion"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="/icon.svg#m" /></svg>Tellurion</a>
+          <nav aria-label={d.ui.menu}>{TOPICS.map((t) => <a href={path(lang, t)} aria-current={at === t ? 'page' : undefined}>{d.topics[t].name}</a>)}</nav>
+          {LANGS.filter((l) => l !== lang).map((l) => <a class="lang" href={path(l, at)} lang={HREFLANG[l]} hreflang={HREFLANG[l]}>{NAMES[l]}</a>)}
+        </header>
+      </Fragment>
+    )}
+    <slot />
+    {!bare && (
+      <footer>
+        <p class="brand">Tellurion</p>
+        <nav aria-label="Tellurion">{TOPICS.map((t) => <a href={path(lang, t)}>{d.topics[t].name}</a>)}<a href={path(lang, 'about')}>{d.about.name}</a></nav>
+        <nav aria-label={d.ui.language}>{LANGS.map((l) => <a href={path(l, at)} lang={HREFLANG[l]} hreflang={HREFLANG[l]}>{NAMES[l]}</a>)}</nav>
+        <p class="fine">USGS, NASA EONET, NASA GIBS, NASA SDO, NOAA, CelesTrak, adsb.lol (ODbL), Transport for London, Caltrans, Fintraffic (CC BY 4.0), Singapore LTA, Open-Meteo, blocklist.de, ransomware.live, Natural Earth, GeoNames (CC BY 4.0)</p>
+      </footer>
+    )}
+  </body>
+</html>

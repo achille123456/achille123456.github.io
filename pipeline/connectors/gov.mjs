@@ -30,6 +30,8 @@ export const kev = {
         added: date(v.dateAdded, now)?.slice(0, 10),
         due: date(v.dueDate, now + 400 * 864e5)?.slice(0, 10) ?? null,
         ransom: v.knownRansomwareCampaignUse === 'Known',
+        // CISA asks to "apply updates" when an update exists.
+        fix: /^apply (updates?|patch)/i.test(String(v.requiredAction ?? '')),
         refs: String(v.notes ?? '')
           .split(/\s*;\s*/)
           .map(link)
@@ -67,6 +69,7 @@ export function nvdItem(c, now) {
     ].slice(0, 3),
     vendor: text(aff?.vendor, 60).replace(/^n\/a$/i, ''),
     product: text(aff?.product, 80).replace(/^n\/a$/i, ''),
+    fix: list(c?.references).some((r) => r.tags?.includes('Patch')),
     refs: [...list(c?.references)]
       .sort((a, b) => (b.tags?.includes('Patch') ? 1 : 0) - (a.tags?.includes('Patch') ? 1 : 0))
       .map((r) => link(r.url))
@@ -91,8 +94,8 @@ export const nvd = {
       got = new Map();
     let total = 0;
     // Both scales: a flaw may be scored with CVSS 3, CVSS 4, or both.
-    for (const q of ['cvssV3Severity=CRITICAL', 'cvssV4Severity=CRITICAL']) {
-      const j = await get(`${NVD}?${span}&${q}&resultsPerPage=1000`, { headers: nvdHeaders(env), max: 40e6, ms: 60e3 });
+    for (const q of ['CRITICAL', 'HIGH'].flatMap((s) => [`cvssV3Severity=${s}`, `cvssV4Severity=${s}`])) {
+      const j = await get(`${NVD}?${span}&${q}&resultsPerPage=2000`, { headers: nvdHeaders(env), max: 40e6, ms: 60e3 });
       for (const x of list(j.vulnerabilities)) {
         const v = nvdItem(x.cve, now);
         if (v.cve && v.status !== 'Rejected') got.set(v.cve, v);
@@ -125,7 +128,16 @@ export const nvdkev = {
       total = Number(j.totalResults) || 0;
       for (const x of list(j.vulnerabilities)) {
         const v = nvdItem(x.cve, now);
-        if (v.cve) out[v.cve] = [v.cvss, v.v, v.vector, v.cwe, v.pub?.slice(0, 10) ?? null];
+        if (v.cve)
+          out[v.cve] = [
+            v.cvss,
+            v.v,
+            v.vector,
+            v.cwe,
+            v.pub?.slice(0, 10) ?? null,
+            v.mod?.slice(0, 10) ?? null,
+            v.fix ? 1 : 0,
+          ];
       }
       await wait(6500);
     }

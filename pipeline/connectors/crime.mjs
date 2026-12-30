@@ -60,7 +60,8 @@ export function claim(v, now) {
     g,
     pub,
     at: at && Date.parse(at) <= Date.parse(pub) + 864e5 ? at : pub,
-    cc: country(v.country),
+    // The national domain of the victim is firmer than the country typed in the list.
+    cc: ofDomain(d) ?? country(v.country),
     sector: sector(v.activity),
     url: link(v.url),
     press: link(press?.source ?? press?.link) || null,
@@ -115,7 +116,10 @@ export function place(cc, domain) {
 export function report(v, now) {
   const x = {
     id: id('in', String(v.link)),
-    title: text(v.title, 180) || text(v.victim, 100),
+    // Some links lead to a stock exchange form whose title says nothing: the name of the organisation is clearer.
+    title: /^(today'?s information|home|news|untitled|.{0,11})$/i.test(text(v.title, 180))
+      ? text(v.victim, 100)
+      : text(v.title, 180),
     victim: text(v.victim, 100),
     cc: place(v.country, v.domain),
     at: date(v.date, now),

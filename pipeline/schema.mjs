@@ -1,9 +1,10 @@
 /** The contract of the public files. An event that breaks it is dropped and counted, never published. */
 import { ISO } from './countries.mjs';
-export const TYPES = ['ransom', 'incident', 'kev', 'cve', 'advisory', 'report'];
+import { ip4, ip6 } from './indicator.mjs';
+export const TYPES = ['ransom', 'incident', 'kev', 'cve', 'advisory', 'report', 'c2'];
 export const SEVERITIES = ['critical', 'high', 'medium', 'low'];
-/** claimed: said by criminals · reported: by the press or a vendor · official: by a public body */
-export const STATUSES = ['claimed', 'reported', 'official'];
+/** claimed: said by criminals · reported: by the press or a vendor · official: by a public body · observed: by a sensor or a scan */
+export const STATUSES = ['claimed', 'reported', 'official', 'observed'];
 const day = (s) => typeof s === 'string' && Number.isFinite(Date.parse(s));
 const str = (s, n) =>
   typeof s === 'string' && s.length > 0 && s.length <= n && !/[<>\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(s);
@@ -19,5 +20,6 @@ export function problem(e) {
   if (!Number.isInteger(e.conf) || e.conf < 0 || e.conf > 100) return 'confidence';
   if (!url(e.url)) return 'reference';
   if (e.title !== undefined && !str(e.title, 260)) return 'title';
+  if (e.ip !== undefined && !ip4(e.ip) && !ip6(e.ip)) return 'address';
   return '';
 }

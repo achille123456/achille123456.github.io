@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { claim, host, organisation, report } from '../pipeline/connectors/crime.mjs';
 import { CONNECTORS, REFUSED } from '../pipeline/connectors/index.mjs';
-import { blocklist, radar, tweetfeed } from '../pipeline/connectors/network.mjs';
+import { blocklist, feodo, radar, tweetfeed } from '../pipeline/connectors/network.mjs';
+import { PRESS, subjects } from '../pipeline/connectors/press.mjs';
 import { threatfox, otx } from '../pipeline/connectors/ready.mjs';
 import { door } from '../pipeline/net.mjs';
 import { collect, off, report as health, safeError } from '../pipeline/run.mjs';
@@ -200,4 +201,49 @@ test('sources are described honestly', () => {
   assert.ok(r.sources.filter((s) => s.key).every((s) => s.status === 'off'));
   assert.ok(!r.sources.some((s) => s.status === 'ok'));
   for (const id of ['socradar', 'kaspersky', 'greynoise']) assert.ok(REFUSED.some((x) => x.id === id));
+});
+test('cyber news: title and link of the paper itself, nothing else', async () => {
+  const item = (t, u, d = 'Wed, 30 Dec 2026 09:00:00 +0000') =>
+      `<item><title><![CDATA[${t}]]></title><link>${u}</link><pubDate>${d}</pubDate><description>secret body</description></item>`,
+    xml = [
+      item('Ransomware gang hits hospital in Algeria', 'https://therecord.media/a?utm=1'),
+      item(`${EVIL} harmless words`, 'https://therecord.media/b'),
+      item('Elsewhere is refused', 'https://evil.example/c'),
+      item('Too old to be kept', 'https://therecord.media/d', 'Wed, 01 Jan 2025 09:00:00 +0000'),
+    ].join('');
+  const c = PRESS.find((x) => x.id === 'record'),
+    { data, n } = await c.run({
+      get: door(c.hosts, { fetch: fake({ 'https://therecord.media/feed': xml }) }),
+      now: NOW,
+      state: {},
+    });
+  assert.equal(n, 3);
+  assert.equal(data.length, 2);
+  const a = data.find((x) => x.url === 'https://therecord.media/a');
+  assert.deepEqual([a.cat, a.cc], [['ransomware', 'infra'], 'DZ']);
+  assert.doesNotMatch(JSON.stringify(data), /secret body|<|>|alert\(1\)<|evil/);
+  assert.deepEqual(subjects('Une fuite de données chez un opérateur'), ['breach']);
+});
+test('Feodo Tracker and IPv6 addresses', async () => {
+  const { data } = await feodo.run({
+    get: async () => [
+      {
+        ip_address: '45.9.1.2',
+        port: 443,
+        status: 'online',
+        first_seen: '2026-12-01 10:00:00',
+        last_online: '2026-12-29',
+        malware: 'QakBot',
+      },
+      { ip_address: '10.0.0.1', port: 443, malware: 'x' },
+      { ip_address: '2001:4860:4860:0:0:0:0:8888', port: 99999, malware: EVIL },
+    ],
+    now: NOW,
+  });
+  assert.deepEqual(
+    data.map((x) => x.v),
+    ['45.9.1.2', '2001:4860:4860::8888'],
+  );
+  assert.equal(data[1].port, null);
+  assert.doesNotMatch(data[1].tool, /[<>]/);
 });

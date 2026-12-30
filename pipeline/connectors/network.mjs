@@ -1,6 +1,7 @@
 /** Addresses reported or measured by sensor networks and scanners. A location is the country of registration, nothing finer. */
-import { date, indicator, ip4, list, text } from '../clean.mjs';
+import { date, indicator, ip4, ip6, list, text } from '../clean.mjs';
 
+const pub = (s) => ip4(s) || ip6(s);
 const lines = (s) => String(s).split(/\r?\n/);
 const hour = (now) => Math.floor(now / 36e5);
 
@@ -27,7 +28,7 @@ export const blocklist = {
       for (const l of lines(
         await get(`https://api.blocklist.de/getlast.php?time=3600&service=${s}`, { as: 'text', max: 3e6 }),
       ).slice(0, 60000)) {
-        const ip = ip4(l.trim());
+        const ip = pub(l.trim());
         if (!ip || RESEARCH.test(ip)) continue;
         const r = (ips[ip] ??= [0, h, h]);
         ips[ip] = [r[0] | (1 << bit), r[1], h];
@@ -114,6 +115,30 @@ export const c2 = {
     }
     if (!m.size) throw new Error('empty feed');
     return { data: { items: [...m.values()], first: since(now, state.c2intel?.data?.first, m.keys()) }, n: m.size };
+  },
+};
+/** Botnet command servers followed by abuse.ch. A short list, with the operator and the last time each one answered. */
+export const feodo = {
+  id: 'feodo',
+  name: 'abuse.ch Feodo Tracker',
+  kind: 'c2',
+  home: 'https://feodotracker.abuse.ch/',
+  licence: 'CC0 1.0',
+  every: 60,
+  hosts: ['feodotracker.abuse.ch'],
+  async run({ get, now }) {
+    const items = list(await get('https://feodotracker.abuse.ch/downloads/ipblocklist.json'), 5000)
+      .map((x) => ({
+        v: pub(String(x.ip_address)),
+        tool: text(x.malware, 40) || 'C2',
+        port: Number(x.port) > 0 && Number(x.port) < 65536 ? Number(x.port) : null,
+        on: x.status === 'online',
+        first: date(x.first_seen, now),
+        last: date(x.last_online, now),
+      }))
+      .filter((x) => x.v);
+    if (!items.length) throw new Error('empty list');
+    return { data: items, n: items.length };
   },
 };
 export const phishing = {
