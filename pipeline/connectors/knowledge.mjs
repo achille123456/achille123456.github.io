@@ -10,6 +10,8 @@ const md = (s, n) =>
       .replace(/`/g, ''),
     n,
   );
+/** Identifiers become links and keys: only the exact MITRE form gets in. */
+const mitre = (x) => (/^[A-Z]{1,2}\d{4}(\.\d{3})?$/.test(x ?? '') ? x : null);
 export function readAttack(json, now) {
   const o = list(json?.objects, 200000).filter((x) => !x.revoked && !x.x_mitre_deprecated),
     ext = (x) => list(x.external_references).find((r) => r.source_name === 'mitre-attack') ?? {},
@@ -21,20 +23,20 @@ export function readAttack(json, now) {
     soft = new Map();
   for (const t of of('attack-pattern'))
     tech.set(t.id, {
-      id: ext(t).external_id,
+      id: mitre(ext(t).external_id),
       name: text(t.name, 90),
       tac: list(t.kill_chain_phases).map((k) => text(k.phase_name, 30)),
     });
   for (const s of [...of('malware'), ...of('tool')])
     soft.set(s.id, {
-      id: ext(s).external_id,
+      id: mitre(ext(s).external_id),
       name: text(s.name, 60),
       alt: (s.x_mitre_aliases ?? []).map((a) => text(a, 40)).slice(0, 8),
       kind: s.type,
     });
   for (const g of of('intrusion-set'))
     groups.set(g.id, {
-      id: ext(g).external_id,
+      id: mitre(ext(g).external_id),
       name: text(g.name, 60),
       alias: (g.aliases ?? [])
         .map((a) => text(a, 50))
@@ -49,7 +51,7 @@ export function readAttack(json, now) {
     });
   for (const c of of('campaign'))
     camp.set(c.id, {
-      id: ext(c).external_id,
+      id: mitre(ext(c).external_id),
       name: text(c.name, 90),
       what: md(c.description, 420),
       from: date(c.first_seen, now)?.slice(0, 7),
@@ -71,11 +73,13 @@ export function readAttack(json, now) {
     if (r.relationship_type === 'attributed-to' && camp.has(a) && groups.has(b))
       (camp.get(a).g.push(groups.get(b).id), groups.get(b).c.push(camp.get(a).id));
   }
-  const ok = (x) => /^[A-Z]{1,2}\d{4}(\.\d{3})?$/.test(x.id);
+  const ok = (x) => !!x.id;
+  for (const x of [...groups.values(), ...camp.values()])
+    for (const k of ['t', 's', 'c', 'g']) if (x[k]) x[k] = x[k].filter(Boolean);
   return {
     tactics: of('x-mitre-tactic')
-      .map((t) => ({ id: text(t.x_mitre_shortname, 30), name: text(t.name, 40), n: ext(t).external_id }))
-      .sort((a, b) => String(a.n).localeCompare(b.n)),
+      .map((t) => ({ id: text(t.x_mitre_shortname, 30), name: text(t.name, 40), n: mitre(ext(t).external_id) }))
+      .sort((a, b) => String(a.n).localeCompare(String(b.n))),
     tech: [...tech.values()].filter(ok),
     soft: [...soft.values()].filter(ok),
     groups: [...groups.values()].filter(ok),

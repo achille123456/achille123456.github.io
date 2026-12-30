@@ -8,9 +8,13 @@ const API = 'https://api.ransomware.live/v2',
 const SECTORS = { 'Not Found': null, Other: null, '': null };
 const sector = (s) => {
   const t = text(s, 50);
-  return t in SECTORS ? null : t;
+  return t in SECTORS || !/^[\p{L}\p{N} ,.&'’()/-]+$/u.test(t) || t.includes('..') ? null : t;
 };
-const group = (s) => text(s, 40).toLowerCase();
+/** The name of a group: letters, digits and a little punctuation. Never an address, a path or code. */
+const group = (s) => {
+  const t = text(s, 40).toLowerCase();
+  return /^[\p{L}\p{N} _.$&'’@()+!-]+$/u.test(t) && !t.includes('..') ? t : '';
+};
 /** Names removed at the request of the people concerned (see docs/METHOD). */
 const WITHHELD = new Set(
   JSON.parse(readFileSync(new URL('../withheld.json', import.meta.url), 'utf8')).map((x) => String(x).toLowerCase()),
@@ -21,7 +25,7 @@ export const host = (d) => {
     .replace(/^https?:\/\//, '')
     .replace(/^www\./, '')
     .replace(/\/.*$/, '');
-  return /^(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+[a-z\d-]{2,40}$/.test(t) ? t : null;
+  return /^(?:[a-z\d](?:[a-z\d-]{0,61}[a-z\d])?\.)+(?=[a-z\d-]*[a-z])[a-z\d-]{2,40}$/.test(t) ? t : null;
 };
 /**
  * The organisation named by the criminals, always published as their claim and never as a fact.
@@ -118,7 +122,7 @@ export function report(v, now) {
     pub: date(v.added, now) ?? date(v.date, now),
     url: link(v.url),
     via: link(v.link),
-    g: typeof v.claim_gang === 'string' ? group(v.claim_gang) : null,
+    g: typeof v.claim_gang === 'string' ? group(v.claim_gang) || null : null,
     k: host(v.domain) ? sha(host(v.domain)).slice(0, 12) : null,
   };
   return x.title && x.at && x.pub && x.url ? x : null;

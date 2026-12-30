@@ -5,6 +5,8 @@ updates:
       directory: /,
       target-branch: source,
       schedule: { interval: weekly },
+      # A pirated version is usually found within days: we let others discover it.
+      cooldown: { default-days: 7 },
       open-pull-requests-limit: 5,
       groups: { all: { patterns: ['*'], update-types: [minor, patch] } },
     }
@@ -13,5 +15,7 @@ updates:
       directory: /,
       target-branch: source,
       schedule: { interval: weekly },
+      # A pirated version is usually found within days: we let others discover it.
+      cooldown: { default-days: 7 },
       groups: { all: { patterns: ['*'] } },
     }

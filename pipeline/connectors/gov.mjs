@@ -43,6 +43,7 @@ export const kev = {
 };
 
 const NVD = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
+const VECTORS = ['NETWORK', 'ADJACENT_NETWORK', 'ADJACENT', 'LOCAL', 'PHYSICAL'];
 export function nvdItem(c, now) {
   const m = c?.metrics ?? {},
     all = [...list(m.cvssMetricV40), ...list(m.cvssMetricV31), ...list(m.cvssMetricV30), ...list(m.cvssMetricV2)],
@@ -56,7 +57,7 @@ export function nvdItem(c, now) {
     what: text(list(c?.descriptions).find((d) => d.lang === 'en')?.value, 420),
     cvss: s >= 0 && s <= 10 ? s : null,
     v: text(best?.cvssData?.version, 4) || null,
-    vector: text(best?.cvssData?.attackVector, 20) || null,
+    vector: VECTORS.find((x) => x === best?.cvssData?.attackVector) ?? null,
     cwe: [
       ...new Set(
         list(c?.weaknesses)
