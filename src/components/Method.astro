@@ -5,7 +5,7 @@ import Tabs from './Tabs.astro';
 import { COUNTER } from '../lib/visits';
 const { lang } = Astro.props as { lang: Lang };
 const t = dict(lang), fr = lang === 'fr', url = new URL(path(lang, 'method'), Astro.site).href;
-const LIVE = (import.meta.env.PUBLIC_LIVE as string | undefined) ?? '', REPO = 'https://github.com/achille123456/achille123456.github.io/issues';
+const LIVE = (import.meta.env.PUBLIC_LIVE as string | undefined) ?? '', [, SLUG = ''] = LIVE.match(/githubusercontent\.com\/([^/]+\/[^/]+)/) ?? [], REPO = SLUG ? `https://github.com/${SLUG}/issues` : '';
 const L = (en: string, f: string) => (fr ? f : en);
 const FAQ: [string, string][] = [
   [L('Is this live?', 'Est-ce en direct ?'), L('Sources are read several times an hour and the page checks for news every five minutes. Between an attack and its appearance here there is always the time its source takes to publish it: minutes for an attacking address, hours or days for a ransomware claim. Each source shows its own last reading.', 'Les sources sont relues plusieurs fois par heure et la page cherche du nouveau toutes les cinq minutes. Entre une attaque et son apparition ici, il y a toujours le temps que met sa source à la publier : des minutes pour une adresse attaquante, des heures ou des jours pour une revendication. Chaque source affiche sa dernière lecture.')],

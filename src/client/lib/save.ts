@@ -42,7 +42,7 @@ export function saver(name: string, get: () => Out | Promise<Out>, stix = false)
       'application/json',
       JSON.stringify(
         {
-          from: 'Tellurion, https://achille123456.github.io/',
+          from: `Tellurion, ${location.origin}/`,
           made: new Date().toISOString(),
           note: t('sv_note'),
           count: o.rows.length,
