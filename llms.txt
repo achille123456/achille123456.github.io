@@ -1,0 +1,40 @@
+# Tellurion
+
+> Live cameras, TV news, cyber attacks, aircraft, earthquakes and storms on one living globe built from today’s satellite images. Free, no account.
+
+Tellurion gathers public feeds and draws them on one globe. It does not correct, rank or predict anything. Coverage is uneven. Small earthquakes are detected better where instruments are dense, and NASA’s event list follows North American wildfires more closely than others. An empty area does not mean nothing is happening there.
+
+## Live pages
+
+- [World news](https://achille123456.github.io/world-news-map/): Today’s world news on a live map. Headlines from major newsrooms placed country by country and refreshed about every ten minutes.
+- [Cyber attacks](https://achille123456.github.io/live-cyber-attack-map/): Live map of cyber attacks by country: where they come from, who is hit, and the latest ransomware claims. Real data, no simulation.
+- [Live cameras](https://achille123456.github.io/live-world-cameras/): Watch the world live: cameras in Tokyo, New York, Venice, Makkah, Rio and Sydney, volcanoes, wildlife, the view from orbit and thousands of road cameras.
+- [Aircraft](https://achille123456.github.io/live-flight-map/): Thousands of aircraft moving live on a globe, with altitude, speed and heading, and military flights in red. Free, no account.
+- [Earthquakes](https://achille123456.github.io/live-earthquake-map/): Live map of earthquakes worldwide, magnitude 2.5 and above: position, depth and time from USGS, updated every minute, with a 7-day replay.
+- [Wildfires](https://achille123456.github.io/live-wildfire-map/): Active wildfires on a live world map, from NASA’s EONET: location, size when known and date of last observation.
+- [Storms](https://achille123456.github.io/live-storm-tracker/): Active tropical cyclones, hurricanes and typhoons on a live globe, with their track and wind speed.
+- [Volcanoes](https://achille123456.github.io/active-volcano-map/): Volcanoes currently erupting or restless, on a live world map with links to the official reports.
+- [Aurora](https://achille123456.github.io/aurora-forecast-live/): Live aurora oval and Kp index from NOAA. See where the northern and southern lights may be visible in the next hour.
+- [Space station](https://achille123456.github.io/space-station-tracker/): Live position of the International Space Station and the brightest satellites, and the next visible passes above your city.
+- [Sources and method](https://achille123456.github.io/sources/): Where Tellurion’s data comes from, how often it refreshes, what it cannot tell you, and how your privacy is protected.
+
+## Data sources and refresh rate
+
+- Live cameras and TV: Owners’ YouTube channels (Continuous)
+- Road cameras: Transport for London, Caltrans, Fintraffic, Singapore LTA (Live to 10 min)
+- Aircraft: adsb.lol (ODbL) (About 10 min)
+- Satellite image of Earth: NASA GIBS, VIIRS NOAA-20 (Daily)
+- Earth and Sun loops: NOAA GOES, NASA SDO (10 to 15 min)
+- Headlines: International newsrooms, UN News (About 10 min)
+- Cyber attacks: blocklist.de, ransomware.live, Cloudflare Radar (About 10 min)
+- Earthquakes, M2.5+: USGS (1 min)
+- Wildfires, storms, volcanoes: NASA EONET (15 min)
+- Kp index and aurora: NOAA SWPC (5 min)
+- Satellite orbits: CelesTrak (3 h)
+- Weather: Open-Meteo (On demand)
+- Coastlines and cities: Natural Earth, GeoNames (Static)
+
+## Languages
+
+- [English](https://achille123456.github.io/)
+- [Français](https://achille123456.github.io/fr/)
