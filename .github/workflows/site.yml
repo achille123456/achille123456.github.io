@@ -1,28 +1,45 @@
-# Rebuilds and publishes the pages every three hours, so search engines always read recent content.
-# (The globe itself is live in the browser and does not depend on this.)
+# Tests, builds and publishes the pages every three hours, so that search engines read recent figures.
+# (Browsers read the fresh data by themselves in between.)
 name: Site
 on:
   push: { branches: [main] }
   schedule: [{ cron: '17 */3 * * *' }]
   workflow_dispatch:
-permissions: { contents: read, pages: write, id-token: write }
+permissions: { contents: read }
 concurrency: site
 jobs:
-  site:
+  build:
     if: endsWith(github.repository, '.github.io')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    env:
+      DATA_DIR: live
+      PUBLIC_LIVE: https://raw.githubusercontent.com/${{ github.repository }}/live
+      PUBLIC_COUNTER: ${{ vars.PUBLIC_COUNTER }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: source, persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: npm }
-      - run: npm ci
+      - run: npm ci --ignore-scripts
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
+      - name: Data
+        run: |
+          mkdir live
+          if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar x -C live; fi
+          if [ ! -f live/v1/summary.json ]; then node pipeline/run.mjs live; fi
+      - run: SITE_URL="https://${GITHUB_REPOSITORY#*/}" npm run build
+      # After the build: these tests also read the pages that are about to go out.
       - run: npm test
-      - name: Build
-        run: SITE_URL="https://${GITHUB_REPOSITORY#*/}" PUBLIC_LIVE="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/live" npm run build
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with: { path: dist }
+  # Apart, so that the job that runs packages from the internet cannot publish anything by itself.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { pages: write, id-token: write }
+    environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
+    steps:
       - id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

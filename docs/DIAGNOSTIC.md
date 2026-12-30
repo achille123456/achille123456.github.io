@@ -35,7 +35,7 @@ La recherche d'IOC se fait par tranches : le navigateur calcule l'empreinte SHA-
 2. Observations réseau, revendications criminelles et incidents rapportés par la presse ont des compteurs séparés.
 3. Le pays d'une adresse IP est celui de son enregistrement. Ce n'est pas une attribution.
 4. Un arc exige une origine et une destination publiées. Les liens APT viennent d'attributions publiques présumées et sont historiques : la légende le dit.
-5. Les noms des victimes revendiquées par des criminels ne sont pas repris ; le lien vers la source suffit à l'analyste.
+5. Les organisations citées par des criminels sont nommées, toujours comme des **revendications**. Restent cachés : les noms masqués, les particuliers probables et les noms retirés sur demande (`pipeline/withheld.json`). Jamais de données volées, de texte des criminels ni d'adresse `.onion`.
 6. Une page n'ouvre jamais un indicateur malveillant : ils sont affichés désarmés (`hxxp`, `[.]`) et sans lien.
 
 ## 4. Étapes
