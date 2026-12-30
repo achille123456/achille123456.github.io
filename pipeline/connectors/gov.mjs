@@ -27,7 +27,7 @@ export const kev = {
         vendor: text(v.vendorProject, 60),
         product: text(v.product, 80),
         name: text(v.vulnerabilityName, 160),
-        what: text(v.shortDescription, 420),
+        what: text(v.shortDescription, 420).replace(/^"+|"+$/g, ''),
         added: date(v.dateAdded, now)?.slice(0, 10),
         due: date(v.dueDate, now + 400 * 864e5)?.slice(0, 10) ?? null,
         ransom: v.knownRansomwareCampaignUse === 'Known',

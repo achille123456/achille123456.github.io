@@ -919,3 +919,112 @@ h2.sec[id] {
 .late td.what small {
   display: block;
 }
+/* score of a flaw */
+.scale .total {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+}
+.scale .total b {
+  font-size: 34px;
+  line-height: 1.1;
+}
+.scale .total small {
+  margin-left: 10px;
+}
+.scale dl {
+  display: grid;
+  gap: 8px;
+  margin-block: 12px 16px;
+}
+.scale dl > div {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) 1fr;
+  gap: 12px;
+  align-items: center;
+}
+.scale dd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.scale dd i {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: linear-gradient(var(--ok), var(--ok)) no-repeat 0 / calc(var(--v) * 100%) 100% #ffffff14;
+}
+.scale .off dd {
+  color: var(--dim);
+}
+.scale .off dd i {
+  background: none;
+  border: 1px dashed var(--line2);
+}
+.scale .ask {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.scale .ask label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.proofs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.proofs td,
+.proofs th {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px 14px 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.proofs th {
+  font-size: 12.5px;
+  color: var(--dim);
+}
+.proofs td:first-child {
+  overflow-wrap: anywhere;
+}
+.proofs td:not(:first-child) {
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .scale dl > div {
+    grid-template-columns: 1fr 1fr;
+  }
+  .proofs thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .proofs tr {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    border-bottom: 1px solid var(--line);
+    padding-block: 8px;
+  }
+  .proofs td {
+    border: 0;
+    padding: 0;
+  }
+  .proofs td:first-child {
+    grid-column: 1 / -1;
+  }
+  .proofs td:not(:first-child) {
+    color: var(--soft);
+    font-size: 13px;
+  }
+}
+small.of {
+  display: block;
+  margin-top: 3px;
+  white-space: nowrap;
+}
+.scale .ask select {
+  max-width: none;
+}

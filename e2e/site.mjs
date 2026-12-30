@@ -287,6 +287,30 @@ test('a group: activity in time, claims told as claims, servers never attributed
   assert.deepEqual(log, []);
   await c.close();
 });
+test('a flaw: score explained, evidence with its source, answers kept in the browser and never sent', async () => {
+  const { p, c, log } = await open('/fr/vulnerabilites/#CVE-2025-29927'),
+    box = p.locator('dialog .scale'),
+    asked = [];
+  await box.waitFor();
+  const read = async () => Number(await box.locator('.total b').innerText()),
+    before = await read();
+  assert.match(await box.innerText(), /65\s% des critères/);
+  assert.match(await p.locator('dialog .proofs').innerText(), /CISA KEV/);
+  p.on('request', (r) => asked.push(r.url()));
+  await box.locator('select').nth(0).selectOption('apart');
+  await box.locator('select').nth(1).selectOption('minor');
+  assert.ok((await read()) < before);
+  assert.match(await box.innerText(), /tous les critères connus/);
+  assert.deepEqual(asked, []);
+  await p.reload();
+  await box.waitFor();
+  assert.ok((await read()) < before);
+  await p.locator('dialog .x').first().click();
+  await p.locator('.filters select[name="l"]').selectOption('mine');
+  assert.match(await p.locator('main').innerText(), /CVE-2025-29927/);
+  assert.deepEqual(log, []);
+  await c.close();
+});
 test('no page has a section on groups tied to a State', async () => {
   for (const path of ['/fr/', '/fr/afrique-maghreb/', '/fr/actualites/', '/fr/algerie/']) {
     const { p, c, log } = await open(path);

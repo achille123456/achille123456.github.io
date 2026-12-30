@@ -12,7 +12,7 @@ import {
 } from '../pipeline/connectors/threat.mjs';
 import { spoken } from '../pipeline/connectors/crime.mjs';
 import { build } from '../pipeline/build.mjs';
-import { eventPriority, priority } from '../pipeline/priority.mjs';
+import { eventPriority, fixedIn, priority, rank } from '../pipeline/priority.mjs';
 import { guess } from '../pipeline/sectors.mjs';
 import { stateOf } from '../pipeline/state.mjs';
 import { EVIL, NOW } from './helpers.mjs';
@@ -246,4 +246,23 @@ test('a harmless address quoted by a report never becomes an indicator', async (
     kept = Object.values(out.ioc).flatMap((f) => Object.values(f));
   assert.equal(kept.length, 2);
   await assert.rejects(warn.run({ get: async () => ({ list: [] }) }), /truncated/);
+});
+test('score of a flaw: unknown answers are left out, proven use weighs most, the reader can change it', () => {
+  const bare = rank({ s: 9.8, e: null });
+  assert.equal(bare.known, 50);
+  assert.equal(bare.score, 20, 'a high CVSS alone does not make a high score');
+  const used = { s: 7.5, e: 0.6, k: 1 };
+  assert.ok(rank(used).score > rank({ s: 10, e: 0.6 }).score);
+  assert.ok(rank({ ...used, r: 1 }).score > rank(used).score);
+  const near = rank(used, { open: 'internet', asset: 'vital' }),
+    far = rank(used, { open: 'apart', asset: 'minor' });
+  assert.equal(near.known, 100);
+  assert.ok(near.score > rank(used).score && far.score < rank(used).score);
+  // Anything else in the browser's memory counts as no answer.
+  assert.deepEqual(rank(used, { open: 'constructor', asset: '__proto__' }), rank(used));
+  assert.ok(near.score <= 100);
+});
+test('first version not affected: only read from an open limit, never guessed', () => {
+  assert.deepEqual(fixedIn(['11.0 → < 11.4', '< 7.2', '≤ 3.3.5', '14.1', '< 7.2']), ['11.4', '7.2']);
+  assert.deepEqual(fixedIn(undefined), []);
 });

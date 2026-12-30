@@ -42,3 +42,26 @@ export function eventPriority(e, flaw) {
     return 3;
   return 4;
 }
+/** Share of each question in the score of a flaw. Exposure and assets are known by the reader alone. */
+export const WEIGHTS = { used: 40, open: 20, epss: 15, asset: 15, cvss: 10 };
+const OPEN = { internet: 1, inside: 0.5, apart: 0.15 },
+  ASSET = { vital: 1, major: 0.6, minor: 0.25 };
+/**
+ * Score out of 100 on several questions. One without an answer is left out and the rest is brought back to 100:
+ * not knowing never counts as good or bad news. `known` says what share of the questions was answered.
+ */
+export function rank(v, mine = {}) {
+  const used = v.k || v.eu || v.ss?.[0] === 2,
+    n = {
+      used: used ? (v.r ? 1 : 0.9) : v.x?.m || v.x?.e ? 0.5 : v.x?.p || v.ss?.[0] === 1 ? 0.35 : 0,
+      open: Object.hasOwn(OPEN, mine.open ?? '') ? OPEN[mine.open] : null,
+      epss: v.e ?? null,
+      asset: Object.hasOwn(ASSET, mine.asset ?? '') ? ASSET[mine.asset] : null,
+      cvss: v.s === null || v.s === undefined ? null : v.s / 10,
+    },
+    parts = Object.entries(WEIGHTS).map(([k, w]) => [k, w, n[k]]),
+    known = parts.reduce((a, [, w, x]) => a + (x === null ? 0 : w), 0);
+  return { score: Math.round((parts.reduce((a, [, w, x]) => a + w * (x ?? 0), 0) / known) * 100), known, parts };
+}
+/** First version that the source does not list as affected, for each branch. Nothing when it only gives affected ones. */
+export const fixedIn = (ver) => [...new Set((ver ?? []).map((x) => /(?:^|→ )< (.+)$/.exec(x)?.[1]).filter(Boolean))];

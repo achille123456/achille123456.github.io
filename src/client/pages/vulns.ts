@@ -1,9 +1,12 @@
 import { bars, columns, figure, hideTip, showTip } from '../lib/charts';
 import { load, type Summary, type Vuln } from '../lib/data';
-import { $, h, onWidth, out, s } from '../lib/dom';
+import { $, fill, h, onWidth, out, s } from '../lib/dom';
 import { product, why } from '../desk';
 import { dialog, facts, measures, priTag } from '../lib/events';
+import { likes, prefer } from '../lib/prefs';
 import { saver } from '../lib/save';
+import { relations } from '../lib/ties';
+import { fixedIn, rank, type Mine } from '../../../pipeline/priority.mjs';
 import { path, type Key } from '../../i18n';
 import { ago, day, HUE, lang, month, num, pct, SOURCE, t } from '../lib/fmt';
 import { flaws } from '../scenes';
@@ -14,6 +17,117 @@ const score = (v: Vuln) => {
   const g = sev(v.s);
   return g ? h('span', { class: `sev ${g}`, title: t(`s_${g}`) }, v.s!.toFixed(1)) : '–';
 };
+/** What the reader said of each product: how exposed, how vital. It stays in this browser. */
+const stock = new Map<string, Mine>();
+try {
+  for (const [k, open, asset] of JSON.parse(likes('stock') ?? '[]'))
+    if (typeof k === 'string') stock.set(k, { open: String(open ?? ''), asset: String(asset ?? '') });
+} catch {}
+const item = (v: Vuln) => `${v.ve}|${v.p}`,
+  mine = (v: Vuln) => stock.get(item(v)),
+  total = (v: Vuln) => rank(v, mine(v)).score;
+function tell(v: Vuln, m: Mine) {
+  if (m.open || m.asset) stock.set(item(v), m);
+  else stock.delete(item(v));
+  prefer('stock', JSON.stringify([...stock].slice(-300).map(([k, x]) => [k, x.open, x.asset])));
+}
+/** The score, question by question, and the two questions that only the reader can answer. */
+function scale(v: Vuln, changed: () => void) {
+  const box = h('section', { class: 'scale' });
+  const draw = () => {
+    const r = rank(v, mine(v)),
+      ask = (id: 'open' | 'asset', l: string[]) => {
+        const el = h(
+          'select',
+          null,
+          h('option', { value: '' }, t('vs_none')),
+          l.map((x) => h('option', { value: x }, t(`vs_${x}` as Key))),
+        );
+        el.value = mine(v)?.[id] ?? '';
+        el.addEventListener('change', () => {
+          tell(v, { ...mine(v), [id]: el.value });
+          draw();
+          box.querySelectorAll('select')[id === 'open' ? 0 : 1].focus();
+          changed();
+        });
+        return h('label', null, t(`vs_q_${id}`), el);
+      };
+    fill(
+      box,
+      h('h3', null, t('vs_title')),
+      h(
+        'p',
+        { class: 'total' },
+        h('b', null, num(r.score)),
+        h('span', null, '/100'),
+        h('small', { class: 'note' }, r.known < 100 ? t('vs_known', { n: r.known }) : t('vs_full')),
+      ),
+      h(
+        'dl',
+        null,
+        r.parts.map(([k, w, x]) =>
+          h(
+            'div',
+            { class: x === null ? 'off' : '' },
+            h('dt', null, t(`vs_${k}`), h('small', { class: 'note' }, ` ${pct(w / 100)}`)),
+            h(
+              'dd',
+              null,
+              h('i', { style: { '--v': x ?? 0 } }),
+              x === null ? t(k === 'open' || k === 'asset' ? 'vs_you' : 'vs_na') : num(Math.round(x * 100)),
+            ),
+          ),
+        ),
+      ),
+      h(
+        'div',
+        { class: 'ask' },
+        ask('open', ['internet', 'inside', 'apart']),
+        ask('asset', ['vital', 'major', 'minor']),
+      ),
+      h('p', { class: 'note' }, t('vs_s')),
+    );
+  };
+  draw();
+  return box;
+}
+/** Every sign that it is used, with who says so and since when. A public exploit is not an attack. */
+function proofs(v: Vuln) {
+  const l: [string, string, string | null | undefined][] = [];
+  if (v.k) l.push([t('vp_kev'), 'CISA KEV', v.a]);
+  if (v.eu) l.push([t('vp_eu'), 'ENISA EUVD', v.eu[1] || null]);
+  if (v.ss?.[0] === 2) l.push([t('vp_act'), 'CISA SSVC', v.ss[3]]);
+  if (v.r) l.push([t('vp_ransom'), 'CISA KEV', null]);
+  for (const x of v.x?.m ?? []) l.push([t('vp_msf', { x }), 'Metasploit', null]);
+  for (const x of v.x?.e ?? []) l.push([t('vp_edb', { x }), 'Exploit-DB', null]);
+  if (v.ss?.[0] === 1) l.push([t('vp_poc'), 'CISA SSVC', v.ss[3]]);
+  else if (v.x?.p) l.push([t('vp_poc'), 'NIST NVD', null]);
+  return h(
+    'section',
+    null,
+    h('h3', null, t('vp_title')),
+    l.length
+      ? h(
+          'table',
+          { class: 'proofs' },
+          h(
+            'thead',
+            null,
+            h(
+              'tr',
+              null,
+              [t('vp_what'), t('source'), t('r_date')].map((x) => h('th', { scope: 'col' }, x)),
+            ),
+          ),
+          h(
+            'tbody',
+            null,
+            l.map(([a, b, d]) => h('tr', null, h('td', null, a), h('td', null, b), h('td', null, d ? day(d) : '–'))),
+          ),
+        )
+      : h('p', null, t('vp_none')),
+  );
+}
 export default async function (app: HTMLElement) {
   const [{ at, vulns }, S] = await Promise.all([
     load<{ at: string; epss: string | null; vulns: Vuln[] }>('vulns.json'),
@@ -25,13 +139,17 @@ export default async function (app: HTMLElement) {
     public_ = (v: Vuln) => !!(v.x?.m?.length || v.x?.e?.length || v.x?.p || v.ss?.[0] === 1);
   const open = (v: Vuln) => {
     history.replaceState(null, '', `#${v.c}`);
+    const tied = h('section', { class: 'late' }),
+      safe = fixedIn(v.ver);
     dialog(
       v.c,
       h('p', null, h('strong', null, product(v))),
-      used(v) ? h('p', { class: 'verdict bad' }, t(v.k ? 'v_kev' : 'v_used')) : null,
+      used(v) ? h('p', { class: 'verdict bad' }, t('v_used')) : null,
       measures(sev(v.s) ?? 'low', null, v.pr),
       h('p', { class: 'note' }, v.wy.length ? t('v_why', { w: why(v) }) : t('v_why0')),
-      h('p', { lang: v.k ? undefined : 'en' }, v.w),
+      h('p', { lang: 'en' }, v.w),
+      scale(v, () => draw()),
+      proofs(v),
       facts([
         [
           t('v_ver'),
@@ -42,6 +160,16 @@ export default async function (app: HTMLElement) {
                 v.ver.map((x) => h('li', null, x)),
               )
             : t('v_verno'),
+        ],
+        [
+          t('v_safe'),
+          safe.length &&
+            h(
+              'span',
+              null,
+              h('span', { class: 'mono' }, safe.join(', ')),
+              h('small', { class: 'note' }, ` · ${t('v_safe_s')}`),
+            ),
         ],
         ['CVSS', v.s !== null && h('span', null, score(v), v.sv ? ` (v${v.sv})` : '')],
         [t('v_vec'), v.vec && h('code', null, v.vec)],
@@ -110,6 +238,7 @@ export default async function (app: HTMLElement) {
             ),
           )
         : null,
+      tied,
       h(
         'div',
         null,
@@ -123,6 +252,7 @@ export default async function (app: HTMLElement) {
         ),
       ),
     );
+    void relations(tied, [`v:${v.c}`]).catch(() => {});
   };
   const list = grow<Vuln>(
     (v) =>
@@ -141,7 +271,7 @@ export default async function (app: HTMLElement) {
           h('strong', null, product(v)),
           h('div', { class: 'note' }, v.n ?? (v.w.length > 130 ? `${v.w.slice(0, 130).replace(/\s\S*$/, '')}…` : v.w)),
         ),
-        h('td', { 'data-h': t('f_pri') }, priTag(v.pr)),
+        h('td', { 'data-h': t('f_pri') }, priTag(v.pr), h('small', { class: 'note of' }, `${num(total(v))}/100`)),
         h('td', { class: 'r', 'data-h': 'CVSS' }, score(v)),
         h('td', { class: 'r', 'data-h': 'EPSS' }, v.e === null ? '–' : pct(v.e, v.e < 0.1 ? 1 : 0)),
         h(
@@ -183,6 +313,7 @@ export default async function (app: HTMLElement) {
           ['patch', t('v_haspatch')],
           ['exp', t('v_public')],
           ['ot', t('ot')],
+          ['mine', t('vs_mine')],
         ],
       },
       {
@@ -228,6 +359,7 @@ export default async function (app: HTMLElement) {
         value: 'p',
         options: [
           ['p', t('f_pri')],
+          ['r', t('vs_title')],
           ['d', t('r_date')],
           ['e', 'EPSS'],
           ['s', 'CVSS'],
@@ -255,7 +387,9 @@ export default async function (app: HTMLElement) {
                   ? public_(x)
                   : v.l === 'ot'
                     ? x.ot
-                    : x.r)) &&
+                    : v.l === 'mine'
+                      ? mine(x)
+                      : x.r)) &&
         (!v.pri || x.pr === Number(v.pri)) &&
         (!v.ve || x.ve === v.ve) &&
         (!v.sev || sev(x.s) === v.sev) &&
@@ -263,6 +397,7 @@ export default async function (app: HTMLElement) {
         (!since || d(x) >= since) &&
         (!q || q.split(/\s+/).every((w) => fold(`${x.c} ${x.ve} ${x.p} ${x.n ?? ''} ${x.w}`).includes(w))),
     ));
+    const sum = new Map(v.o === 'r' ? l.map((x) => [x, total(x)]) : []);
     l.sort(
       v.o === 'e'
         ? (a, b) => (b.e ?? -1) - (a.e ?? -1)
@@ -270,9 +405,11 @@ export default async function (app: HTMLElement) {
           ? (a, b) => (b.s ?? -1) - (a.s ?? -1)
           : v.o === 'm'
             ? (a, b) => ((a.m ?? '') < (b.m ?? '') ? 1 : -1)
-            : v.o === 'p'
-              ? (a, b) => a.pr - b.pr || (d(a) < d(b) ? 1 : -1)
-              : (a, b) => (d(a) < d(b) ? 1 : -1),
+            : v.o === 'r'
+              ? (a, b) => sum.get(b)! - sum.get(a)!
+              : v.o === 'p'
+                ? (a, b) => a.pr - b.pr || (d(a) < d(b) ? 1 : -1)
+                : (a, b) => (d(a) < d(b) ? 1 : -1),
     );
     f.count(l.length, vulns.length);
     list.show(l);
@@ -396,16 +533,18 @@ export default async function (app: HTMLElement) {
     h('p', { class: 'note sec' }, t('v_rank')),
     f.el,
     saver('vulnerabilities', () => ({
-      head: 'cve,priority,reasons,vendor,product,versions,cvss,vector,epss,kev,kev_added,ransomware,exploited_enisa,public_exploit,patch,action,published,modified,reference'.split(
+      head: 'cve,priority,score,reasons,vendor,product,versions,first_unaffected,cvss,vector,epss,kev,kev_added,ransomware,exploited_enisa,public_exploit,patch,action,published,modified,reference'.split(
         ',',
       ),
       rows: shown.map((v) => [
         v.c,
         `P${v.pr}`,
+        total(v),
         v.wy.join(' '),
         v.ve,
         v.p,
         v.ver?.join(' | '),
+        fixedIn(v.ver).join(' | '),
         v.s,
         v.vec,
         v.e,

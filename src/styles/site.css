@@ -562,6 +562,7 @@ svg {
 .filters label.wide {
   flex: 1 1 220px;
 }
+.scale select,
 .filters select,
 .filters input,
 .ask input {
@@ -574,6 +575,7 @@ svg {
   border-radius: 0;
   width: 100%;
 }
+.scale select,
 .filters select {
   max-width: 230px;
   padding-inline-end: 6px;
@@ -1781,6 +1783,7 @@ details summary {
 .ask input,
 .ask button,
 .filters input,
+.scale select,
 .filters select,
 .moreb,
 .chips > *,
