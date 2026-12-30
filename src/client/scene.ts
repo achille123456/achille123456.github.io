@@ -5,7 +5,7 @@
  * what it is. Written directly on WebGL2: no library, nothing to download but this file.
  */
 import { hideTip, showTip } from './lib/charts';
-import { calm, h } from './lib/dom';
+import { calm, h, resized } from './lib/dom';
 
 export type V3 = [number, number, number];
 export interface Shape {
@@ -189,8 +189,8 @@ class Sky {
       this.ok = false;
     });
     cv.addEventListener('webglcontextrestored', () => location.reload());
-    new ResizeObserver(() => this.size()).observe(document.documentElement);
-    if (this.intro) new ResizeObserver(() => this.size()).observe(this.intro);
+    resized(document.documentElement, () => this.size());
+    if (this.intro) resized(this.intro, () => this.size());
     this.size();
     this.hands();
     this.scenery();
