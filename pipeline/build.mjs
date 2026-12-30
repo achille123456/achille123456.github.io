@@ -6,11 +6,30 @@ import { reports as periods } from './reports.mjs';
 import { problem } from './schema.mjs';
 import { BASE, confidence } from './score.mjs';
 import { SERVICES } from './connectors/network.mjs';
-import { PRESS } from './connectors/press.mjs';
+import { spoken } from './connectors/crime.mjs';
+import { CONNECTORS } from './connectors/index.mjs';
+import { PRESS, subjects } from './connectors/press.mjs';
+import { africa, campaigns, finder, industrial, malware, matrix, places, PLAIN, supply, trends } from './modules.mjs';
+import { eventPriority, priority } from './priority.mjs';
+import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
 
 const DAY = 864e5,
   dayOf = (t) => new Date(t).toISOString().slice(0, 10),
-  iso = (h) => new Date(h * 36e5).toISOString();
+  iso = (h) => new Date(h * 36e5).toISOString(),
+  iso2 = (t) => new Date(t).toISOString();
+/** Blogs of research teams: they publish investigations, not general news. */
+const LABS = new Set(['talosblog', 'u42blog', 'securelist', 'msrc', 'certeucti']);
+/** The title itself says that work stopped or that data was held to ransom. */
+const STOPPED =
+  /ransom|rançon|erpress|shut ?down|outage|offline|halt|disrupt|paraly|à l.arrêt|closed?\b|suspend|[1-9][\d.,]* ?(million|k\b|000)/i;
+/** Temporary names given by vendors to groups they follow: UAT-10147, Storm-3429, UNC6040, CL-STA-1009… */
+const tracker = (t) =>
+  t.match(
+    /\b(UAT-\d{3,6}|Storm-\d{4}|UNC\d{3,5}|TA\d{3,4}|CL-(?:STA|CRI|UNK)-\d{3,5}|DEV-\d{4}|APT-?C?-?\d{1,3})\b/,
+  )?.[1];
+const threat = (t) => !/stormcast|podcast/i.test(t) && subjects(t).some((s) => s !== 'law');
+/** CVSS to words, as the standard defines them. */
+const grade = (x) => (x === null ? 'medium' : x >= 9 ? 'critical' : x >= 7 ? 'high' : x >= 4 ? 'medium' : 'low');
 const top = (m, n) => [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n);
 const tally = (l) => {
   const m = new Map();
@@ -98,19 +117,43 @@ export function build(state, { now, bin, net, days = {} }) {
     block = data('blocklist') ?? {},
     shield = data('dshield') ?? { ips: [], ports: [], level: null },
     radar = data('radar'),
-    reports = ['talos', 'unit42', 'eset', 'otx'].flatMap((s) => (data(s) ?? []).map((r) => ({ ...r, src: s })));
+    reports = ['talos', 'unit42', 'eset', 'otx'].flatMap((s) => (data(s) ?? []).map((r) => ({ ...r, src: s }))),
+    ics = data('attackics') ?? { groups: [], tech: [], soft: [], camps: [], tactics: [], assets: [] },
+    adv = Object.values(data('csaf') ?? {}),
+    packs = data('osv') ?? [],
+    ssvc = data('ssvc') ?? {},
+    euvd = data('euvd') ?? {},
+    msf = data('msf') ?? {},
+    edb = data('edb') ?? {};
 
   // ── correlation ─────────────────────────────────────────────────────────
   const inPress = new Map(press.filter((p) => p.k).map((p) => [p.k, p]));
   const byAlias = new Map();
   for (const g of att.groups) for (const a of [g.name, ...g.alias]) if (flat(a).length > 3) byAlias.set(flat(a), g.id);
   const softByName = new Map(att.soft.flatMap((s) => [s.name, ...s.alt].map((a) => [flat(a), s.id])));
+  // A MISP entry and an ATT&CK group that share a name are the same group.
+  for (const m of misp)
+    m.att =
+      [m.name, ...m.alias].map((a) => byAlias.get(flat(a)) ?? (/^G\d{4}$/.test(a) ? a : null)).find(Boolean) ?? null;
+  // Words found in ordinary sentences: a group or a malware with such a name cannot be recognised safely in a title.
+  const plain = new Set(
+    [...att.tech, ...att.groups, ...att.soft, ...kev]
+      .flatMap((x) => (x.what ?? '').match(/(?<![.\w-])[a-z]{3,}\b/g) ?? [])
+      .concat(PLAIN),
+  );
   const attOf = (name) => byAlias.get(flat(name)) ?? null;
   // A whole word of the title that is a known group name: no guess on short or common words.
   const longAlias = [
     ...new Set(
-      att.groups.flatMap((g) =>
-        [g.name, ...g.alias].filter((a) => a.length > 4 || /\d/.test(a)).map((a) => `${a}\t${g.id}`),
+      [
+        ...att.groups,
+        ...misp
+          .filter((m) => !m.att && (m.from || m.to.length || m.what))
+          .map((m) => ({ ...m, id: `M-${sha(m.name).slice(0, 8)}` })),
+      ].flatMap((g) =>
+        [g.name, ...g.alias]
+          .filter((a) => (a.length > 4 || /\d/.test(a)) && !plain.has(a.toLowerCase()))
+          .map((a) => `${a}\t${g.id}`),
       ),
     ),
   ].map((x) => x.split('\t'));
@@ -122,16 +165,45 @@ export function build(state, { now, bin, net, days = {} }) {
       ),
     ].slice(0, 5);
   };
-  const advisories = ['certfr', 'cisa', 'iscdiary', 'certeu', 'gti', 'fortiguard'].flatMap((s) =>
-    (data(s) ?? []).map((a) => ({ ...a, src: s })),
-  );
+  const inCsaf = new Set(adv.map((a) => a.id.toLowerCase()));
+  const advisories = ['certfr', 'cisa', 'iscdiary', 'certeu', 'gti', 'fortiguard']
+    .flatMap((s) => (data(s) ?? []).map((a) => ({ ...a, src: s })))
+    // The diary also carries podcasts and release notes: only what is about a threat goes further.
+    .filter((a) => a.src !== 'iscdiary' || threat(a.title))
+    // Industrial advisories come with far more detail from their own feed.
+    .filter((a) => a.src !== 'cisa' || !inCsaf.has(a.url.split('/').at(-1)));
   const advOf = new Map();
   for (const a of advisories)
     for (const c of a.cves) advOf.set(c, [...(advOf.get(c) ?? []), [a.src, a.title, a.url]].slice(0, 6));
 
   // ── news ────────────────────────────────────────────────────────────────
   const news = merge(PRESS.flatMap((p) => (data(p.id) ?? []).map((x) => ({ ...x, src: p.id })))).slice(0, 1500);
-  for (const n of news) n.act = mentioned(n.title);
+  for (const n of news) {
+    n.act = mentioned(n.title);
+    const said = subjects(n.title);
+    if (said.length) n.cat = said;
+    // Nothing about security in the title nor in the summary: shown as context, never as an alert.
+    if (!n.cat.length && !LABS.has(n.src)) n.off = 1;
+  }
+
+  // ── organisations hit: sector and proof ─────────────────────────────────
+  const sectorBy = new Map(claims.filter((c) => c.k && c.sector).map((c) => [c.k, c.sector]));
+  /** The sector given by the list of claims for the same website, else the one readable in the name. */
+  const sectorOf = (p) => (p.k && sectorBy.get(p.k)) || guess(p.victim);
+  const proof = (p) => p.ok ?? spoken(p.url, null);
+
+  // ── malware families ────────────────────────────────────────────────────
+  const byName = new Map();
+  for (const c of claims) (byName.get(c.g) ?? byName.set(c.g, []).get(c.g)).push(c);
+  const M = malware({
+    list: data('families') ?? [],
+    att: { soft: att.soft, ics: ics.soft },
+    c2: [...c2.items, ...feodo],
+    groups: [...byName].map(([g, l]) => ({ g, n: l.length, n30: l.filter((c) => c.pub > ago(30)).length })),
+    reports,
+    actors: att.groups,
+    plain,
+  });
 
   // ── events ──────────────────────────────────────────────────────────────
   const raw = [],
@@ -172,13 +244,17 @@ export function build(state, { now, bin, net, days = {} }) {
         seen: seenAt('rpress'),
         cc: p.cc,
         loc: 'victim',
-        sev: 'high',
-        status: 'reported',
-        conf: BASE.rpress,
+        sev: ESSENTIAL.has(sectorOf(p)) || STOPPED.test(p.title) ? 'high' : 'medium',
+        status: proof(p) ? 'confirmed' : 'reported',
+        conf: proof(p) ? 90 : BASE.rpress,
         url: p.url,
         title: p.title,
         who: p.victim,
         via: p.via,
+        sector: sectorOf(p),
+        by: p.k && sectorBy.has(p.k) ? undefined : sectorOf(p) ? 'name' : undefined,
+        ok: proof(p),
+        g: p.g ?? undefined,
       });
   for (const v of kev)
     if (v.added > since.slice(0, 10))
@@ -236,11 +312,71 @@ export function build(state, { now, bin, net, days = {} }) {
         sum: a.sum || undefined,
         cve: a.cves.length ? a.cves : undefined,
       });
+  for (const a of adv)
+    if (a.at > since)
+      raw.push({
+        id: id('ot', a.id),
+        type: 'ot',
+        src: 'csaf',
+        at: a.at,
+        day: 1,
+        pub: a.at,
+        seen: seenAt('csaf'),
+        cc: null,
+        sev: grade(a.cvss),
+        status: 'official',
+        conf: BASE.csaf,
+        url: `https://www.cisa.gov/news-events/${a.med ? 'ics-medical-advisories' : 'ics-advisories'}/${a.id.toLowerCase()}`,
+        title: `${a.id} · ${a.title}`,
+        sum: a.sum || undefined,
+        cve: a.cves.length ? a.cves.slice(0, 12) : undefined,
+        cvss: a.cvss ?? undefined,
+      });
+  for (const p of packs.slice(0, 300))
+    if (p.at > since)
+      raw.push({
+        id: id('pkg', p.id),
+        type: 'pkg',
+        src: 'osv',
+        at: p.at,
+        pub: p.at,
+        seen: seenAt('osv'),
+        cc: null,
+        sev: 'medium',
+        status: 'reported',
+        conf: BASE.osv,
+        url: `https://osv.dev/vulnerability/${p.id}`,
+        title: `${p.eco} · ${p.name}`,
+        n: 1,
+      });
+  // Researchers' posts that name a group ATT&CK follows, or a known malware family.
+  for (const n of news)
+    if (LABS.has(n.src) && n.at > since && (n.act.length || tracker(n.title) || M.named(n.title).length))
+      raw.push({
+        id: id('lab', n.id),
+        type: n.act.length || tracker(n.title) ? 'apt' : 'malware',
+        grp: tracker(n.title),
+        src: n.src,
+        at: n.at,
+        pub: n.at,
+        seen: seenAt(n.src),
+        cc: n.act.length ? null : n.cc,
+        sev: 'medium',
+        status: 'reported',
+        conf: BASE.lab,
+        url: n.url,
+        title: n.title,
+        act: n.act,
+        mal: M.named(n.title),
+        cve: n.cves?.length ? n.cves : undefined,
+      });
   for (const r of reports)
     if (r.at > since)
       raw.push({
         id: id('rep', r.id),
-        type: 'report',
+        type: mentioned(r.title).length || tracker(r.title) ? 'apt' : r.mal.length ? 'malware' : 'report',
+        grp: tracker(r.title),
+        mal: r.mal.length ? r.mal : undefined,
         src: r.src,
         at: r.at,
         day: 1,
@@ -384,7 +520,7 @@ export function build(state, { now, bin, net, days = {} }) {
     for (const v of r.ioc) put(slow, v, [r.src, r.id, r.at?.slice(0, 10) ?? null, null, null]);
     if (r.at > ago(1)) new24 += r.ioc.length;
   }
-  for (const s of ['threatfox', 'urlhaus', 'bazaar', 'tweetfeed'])
+  for (const s of ['threatfox', 'urlhaus', 'bazaar', 'tweetfeed', 'abuseipdb'])
     for (const x of data(s) ?? []) {
       const c = x.ip ? where(x.ip) : null;
       put(slow, x.x, [s, x.tag, x.at.slice(0, 13) + 'Z', x.at.slice(0, 10), c]);
@@ -596,6 +732,21 @@ export function build(state, { now, bin, net, days = {} }) {
   );
 
   // ── vulnerabilities ─────────────────────────────────────────────────────
+  /** Exploits anyone can get, CISA's reading, and what Europe says: the same for every flaw. */
+  const more = (c, poc) => {
+    const x = {
+      m: msf[c]?.length ? msf[c] : undefined,
+      e: edb[c]?.length ? edb[c] : undefined,
+      p: poc ? 1 : undefined,
+    };
+    return {
+      x: x.m || x.e || x.p ? x : undefined,
+      ss: ssvc[c]?.[0] ?? undefined,
+      eu: euvd[c] ?? undefined,
+      ot: otBy.get(c),
+    };
+  };
+  const otBy = new Map(adv.flatMap((a) => a.cves.map((c) => [c, a.id])));
   const old = ago(365).slice(0, 10),
     critBy = new Map(crit.map((v) => [v.cve, v]));
   const vulns = kev.map((v) => {
@@ -622,6 +773,10 @@ export function build(state, { now, bin, net, days = {} }) {
       q: epss[v.cve]?.[1] ?? null,
       u: v.refs,
       adv: advOf.get(v.cve),
+      vec: n?.vec ?? k[7] ?? undefined,
+      ver: n?.ver?.length ? n.ver : k[8]?.length ? k[8] : undefined,
+      do: v.todo || undefined,
+      ...more(v.cve, n?.poc || k[9]),
     };
   });
   for (const v of crit)
@@ -642,19 +797,27 @@ export function build(state, { now, bin, net, days = {} }) {
         q: epss[v.cve]?.[1] ?? null,
         u: v.refs,
         adv: advOf.get(v.cve),
+        vec: v.vec ?? undefined,
+        ver: v.ver?.length ? v.ver : undefined,
+        ...more(v.cve, v.poc),
       });
+  for (const v of vulns) {
+    const [level, why] = priority(v, now);
+    v.pr = level;
+    v.wy = why;
+  }
+  const flawOf = new Map(vulns.map((v) => [v.c, v.pr]));
+  for (const e of events)
+    e.pri = eventPriority(
+      e,
+      e.type === 'kev' || e.type === 'cve' || e.type === 'ot'
+        ? Math.min(...(e.cve ?? []).map((c) => flawOf.get(c) ?? 9), 9) % 9 || undefined
+        : undefined,
+    );
 
   // ── actors ──────────────────────────────────────────────────────────────
   const mBy = new Map();
-  for (const m of misp)
-    for (const a of [m.name, ...m.alias]) {
-      const g = byAlias.get(flat(a)) ?? (/^G\d{4}$/.test(a) ? a : null);
-      if (g) {
-        (mBy.get(g) ?? mBy.set(g, []).get(g)).push(m);
-        m.att = g;
-        break;
-      }
-    }
+  for (const m of misp) if (m.att) (mBy.get(m.att) ?? mBy.set(m.att, []).get(m.att)).push(m);
   const actors = att.groups.map((g) => {
     const m = (mBy.get(g.id) ?? []).sort((a, b) => b.to.length - a.to.length),
       r = m.find((x) => x.from);
@@ -679,7 +842,7 @@ export function build(state, { now, bin, net, days = {} }) {
     };
   });
   for (const m of misp)
-    if (!m.att && (m.from || m.to.length))
+    if (!m.att && (m.from || m.to.length || m.what))
       actors.push({
         id: `M-${sha(m.name).slice(0, 8)}`,
         name: m.name,
@@ -722,8 +885,19 @@ export function build(state, { now, bin, net, days = {} }) {
   const crit7 = vulns.filter((v) => v.s >= 9 && v.pub >= ago(7).slice(0, 10)).length,
     kev30 = kev.filter((v) => v.added >= ago(30).slice(0, 10)).length;
   const actors30 = groups.filter((g) => g.n30).length;
+  for (const c of claims) if (INDUSTRY.has(c.sector) && c.pub > ago(30)) add(c.cc, 'ot30');
+  const C = campaigns({ att, ics, reports: reports.map((r) => ({ ...r, act: mentioned(r.title) })), now }),
+    O = industrial({ adv, claims, press, ics, vulns, now, sectorOf }),
+    S = supply({ packs, vulns, actors, att, news, now }),
+    P = places({ claims, actors, news, press, vulns, now });
+  for (const [c, p] of Object.entries(P)) if (p.vx) add(c, 'vx', p.vx.length);
   const summary = {
     at: new Date(now).toISOString(),
+    // When each source last answered: enough for the page to tell which ones are on time.
+    srcs: CONNECTORS.filter((c) => state.health?.[c.id]).map((c) => {
+      const s = state.health[c.id];
+      return [c.id, c.every, s.ok ? iso2(s.ok) : null, s.err ? 1 : 0, (s.runs ?? '').slice(-5)];
+    }),
     level: shield.level,
     kpi: {
       obs24,
@@ -734,6 +908,21 @@ export function build(state, { now, bin, net, days = {} }) {
       published14: data('nvd')?.published14 ?? null,
       claims1: ransomware.d1,
       claims7: ransomware.d7,
+      inc1: press.filter((p) => p.pub > ago(1) && p.at > ago(45)).length,
+      inc7: press.filter((p) => p.pub > ago(7) && p.at > ago(45)).length,
+      incOk30: press.filter((p) => p.at > ago(30) && proof(p)).length,
+      kev7: kev.filter((v) => v.added >= ago(7).slice(0, 10)).length,
+      kev1: kev.filter((v) => v.added >= ago(1).slice(0, 10)).length,
+      groups7: new Set(claims.filter((c) => c.pub > ago(7)).map((c) => c.g)).size,
+      now1: vulns.filter((v) => v.pr === 1).length,
+      camps: C.camps.length,
+      camps30: C.reports.filter((r) => r.at >= ago(30).slice(0, 10)).length,
+      named30: C.reports.filter((r) => r.act && r.at >= ago(30).slice(0, 10)).length,
+      ics30: adv.filter((a) => a.at > ago(30)).length,
+      ot30: O.claims30,
+      packs7: S.d7,
+      malware: M.rows.length,
+      eu: Object.keys(euvd).length,
       claims30: ransomware.d30,
       claimsPrev30: ransomware.p30,
       groups30: actors30,
@@ -787,6 +976,30 @@ export function build(state, { now, bin, net, days = {} }) {
       },
       'dz.json': { at: summary.at, ...national },
       'actors.json': knowledge,
+      'malware.json': { at: summary.at, rows: M.rows },
+      ...Object.fromEntries(M.shards.map((s, i) => [`malware/${i.toString(16)}.json`, s])),
+      'campaigns.json': { at: summary.at, ...C },
+      'attack.json': { at: seenAt('attack'), ...matrix(att, ics, att.groups) },
+      'ot.json': { at: summary.at, ...O },
+      'supply.json': { at: summary.at, ...S },
+      'places.json': { at: summary.at, places: P },
+      'africa.json': { at: summary.at, ...africa({ claims, press, news, months, countries: cc, windows }) },
+      'trends.json': {
+        at: summary.at,
+        ...trends({
+          claims,
+          kev,
+          press,
+          months,
+          adv,
+          reports: reports.map((r) => ({ ...r, act: mentioned(r.title) })),
+          packs,
+        }),
+      },
+      'find.json': {
+        at: summary.at,
+        rows: finder({ groups, actors, mal: M.rows, vulns, att, ics, camps: C.camps, claims, now }),
+      },
       'infra.json': {
         c2: infraC2.sort((a, b) => ((a.first ?? '') < (b.first ?? '') ? 1 : -1)),
         top: shield.ips

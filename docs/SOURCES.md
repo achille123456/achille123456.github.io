@@ -2,7 +2,7 @@
 
 Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est public sur la page **Sources** du site et dans `v1/health.json`.
 
-## Connectées, sans clé (37)
+## Connectées, sans clé (47)
 
 | Source | Apporte | Licence ou conditions | Relevée toutes les | Hôtes autorisés |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,17 @@ Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'éta
 | [ESET Research](https://github.com/eset/malware-ioc) | report | BSD 2-Clause | 12 h | codeload.github.com |
 | [MITRE ATT&CK](https://attack.mitre.org/) | actor | ATT&CK Terms of Use, © The MITRE Corporation | 7 j | raw.githubusercontent.com |
 | [MISP Galaxy](https://github.com/MISP/misp-galaxy) | actor | CC0 1.0 | 7 j | raw.githubusercontent.com |
+| [MITRE ATT&CK for ICS](https://attack.mitre.org/matrices/ics/) | ot | ATT&CK Terms of Use, © The MITRE Corporation | 7 j | raw.githubusercontent.com |
+| [MISP Galaxy (malware)](https://github.com/MISP/misp-galaxy) | malware | CC0 1.0 ; Malpedia CC BY-NC-SA 3.0 | 7 j | raw.githubusercontent.com |
+| [CISA ICS advisories (CSAF)](https://www.cisa.gov/news-events/ics-advisories) | ot | Public domain (US) | 3 h | raw.githubusercontent.com |
+| [Metasploit](https://github.com/rapid7/metasploit-framework) | exploit | BSD 3-Clause | 24 h | raw.githubusercontent.com |
+| [Exploit-DB](https://www.exploit-db.com/) | exploit | GPL-2.0 (index only) | 24 h | gitlab.com |
+| [CISA Vulnrichment (SSVC)](https://github.com/cisagov/vulnrichment) | vuln | CC0 1.0 | 2 h | raw.githubusercontent.com |
+| [ENISA EUVD](https://euvd.enisa.europa.eu/) | vuln | CC BY 4.0 (ENISA) | 4 h | euvdservices.enisa.europa.eu |
+| [OpenSSF malicious packages (OSV)](https://github.com/ossf/malicious-packages) | supply | Apache-2.0 | 1 h | osv-vulnerabilities.storage.googleapis.com, api.osv.dev |
 | [CERT-EU](https://cert.europa.eu/) | advisory | Title and link only | 2 h | cert.europa.eu |
+| [Google Threat Intelligence](https://cloud.google.com/blog/topics/threat-intelligence) | advisory | Title and link only | 2 h | cloudblog.withgoogle.com, cloud.google.com |
+| [FortiGuard Labs](https://www.fortiguard.com/) | advisory | Title and link only | 2 h | www.fortiguard.com, fortiguard.fortinet.com |
 | [The Hacker News](https://thehackernews.com/) | news | Title and link only | 30 min | feeds.feedburner.com, thehackernews.com |
 | [BleepingComputer](https://www.bleepingcomputer.com/) | news | Title and link only | 30 min | www.bleepingcomputer.com, bleepingcomputer.com |
 | [Krebs on Security](https://krebsonsecurity.com/) | news | Title and link only | 30 min | krebsonsecurity.com |
@@ -44,7 +54,7 @@ Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'éta
 | [Unit 42 (blog)](https://unit42.paloaltonetworks.com/) | news | Title and link only | 2 h | unit42.paloaltonetworks.com, paloaltonetworks.com |
 | [Securelist (Kaspersky)](https://securelist.com/) | news | Title and link only | 2 h | securelist.com |
 
-## Prêtes, en attente d'une clé gratuite (5)
+## Prêtes, en attente d'une clé gratuite (6)
 
 Rien n'est lu et rien n'est affiché comme connecté tant que la clé n'existe pas.
 
@@ -55,23 +65,17 @@ Rien n'est lu et rien n'est affiché comme connecté tant que la clé n'existe p
 | [abuse.ch URLhaus](https://abuse.ch/) | ioc | abuse.ch terms (fair use, non-commercial) | 1 h | urlhaus-api.abuse.ch |
 | [abuse.ch MalwareBazaar](https://abuse.ch/) | ioc | abuse.ch terms (fair use, non-commercial) | 1 h | mb-api.abuse.ch |
 | [AlienVault OTX](https://otx.alienvault.com/) | report | OTX terms of use | 2 h | otx.alienvault.com |
+| [AbuseIPDB](https://www.abuseipdb.com/) | ioc | AbuseIPDB terms (free tier) | 6 h | api.abuseipdb.com |
 
-## Écrites, jamais essayées contre le vrai service (2)
-
-Éteintes par défaut. La variable `EXTRA_FEEDS=1` les allume ; la page Sources dit alors si elles répondent.
-
-| Source | Apporte | Licence ou conditions | Relevée toutes les | Hôtes autorisés |
-| --- | --- | --- | --- | --- |
-| [Google Threat Intelligence](https://cloud.google.com/blog/topics/threat-intelligence) | advisory | Title and link only | 2 h | cloudblog.withgoogle.com, cloud.google.com |
-| [FortiGuard Labs](https://www.fortiguard.com/) | advisory | Title and link only | 2 h | www.fortiguard.com, fortiguard.fortinet.com |
-
-## Non connectées, et pourquoi (4)
+## Non connectées, et pourquoi (6)
 
 | Source | Raison |
 | --- | --- |
-| [SOCRadar](https://socradar.io/) | accès payant, et ses conditions interdisent la copie de ses pages |
-| [GreyNoise](https://www.greynoise.io/) | répond adresse par adresse, avec un quota trop faible pour une plateforme publique |
+| [SOCRadar](https://socradar.io/) | nécessite un contrat et une clé API ; ses conditions interdisent la copie de ses pages |
+| [GreyNoise](https://www.greynoise.io/) | nécessite une clé ; répond adresse par adresse, avec un quota trop faible pour une plateforme publique |
+| [VirusTotal](https://www.virustotal.com/) | nécessite une clé ; la clé gratuite interdit la republication et l’usage dans un service public |
 | [Kaspersky Cyberthreat Map](https://cybermap.kaspersky.com/) | flux interne : le reprendre serait un détournement |
 | [OpenPhish](https://openphish.com/) | ses conditions interdisent la reprise des données |
+| [GDELT](https://www.gdeltproject.org/) | essayé : trop de résultats hors sujet pour servir d’alerte, et un service souvent injoignable |
 
 Plusieurs licences (SANS ISC, C2IntelFeeds, Cloudflare Radar, abuse.ch) réservent l'usage **non commercial** : pas de publicité ni de revente sans leur accord.

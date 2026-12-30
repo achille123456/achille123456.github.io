@@ -15,7 +15,10 @@ export const SUBJECTS = {
     /critical infrastructure|infrastructures? critique|power grid|\bSCADA\b|\bICS\b|\bOT\b|water (utility|system)|hospital|hôpita|energy sector|railway|airport|aéroport|telecom/i,
   malware:
     /malware|botnet|trojan|stealer|backdoor|loader|rootkit|spyware|\bworm\b|\bRAT\b|cheval de troie|logiciel (espion|malveillant)/i,
-  attack: /cyber-?att?a(ck|que)|\bhack(ed|ers?|ing|s)?\b|pirat|intrusion|défigur|intruders?/i,
+  supply:
+    /supply[- ]chain|chaîne d.approvisionnement|\b(npm|pypi|rubygems|nuget)\b|malicious (package|extension|library)|paquets? malveillant|typosquat|dependency confusion/i,
+  attack:
+    /cyber-?att?a(ck|que)|\bhack(ed|ers?|ing|s)?\b|\battackers?\b|threat actors?|cyber ?crim|pirat|intrusion|défigur|intruders?|credential theft|attacks? (on|against|targeting)|brute[- ]force/i,
   law: /arrest|sentenc|indict|extradit|police|europol|interpol|\bFBI\b|sanction|\bcourt\b|justice|condamn|\bCNIL\b|regulat|legislat|\blaw\b/i,
 };
 export const subjects = (s) =>

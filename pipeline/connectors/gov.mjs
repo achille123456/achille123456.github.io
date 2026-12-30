@@ -30,6 +30,7 @@ export const kev = {
         added: date(v.dateAdded, now)?.slice(0, 10),
         due: date(v.dueDate, now + 400 * 864e5)?.slice(0, 10) ?? null,
         ransom: v.knownRansomwareCampaignUse === 'Known',
+        todo: text(v.requiredAction, 300),
         // CISA asks to "apply updates" when an update exists.
         fix: /^apply (updates?|patch)/i.test(String(v.requiredAction ?? '')),
         refs: String(v.notes ?? '')
@@ -46,12 +47,40 @@ export const kev = {
 
 const NVD = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 const VECTORS = ['NETWORK', 'ADJACENT_NETWORK', 'ADJACENT', 'LOCAL', 'PHYSICAL'];
+/** Affected versions, in a short readable form. */
+export function versions(c) {
+  const out = new Set(),
+    put = (from, mark, to) => {
+      const a = text(from, 24).replace(/^(0|n\/a|\*|-|unspecified)$/i, ''),
+        b = text(to, 24);
+      if (b) out.add(`${a ? `${a} → ` : ''}${mark} ${b}`);
+      else if (a) out.add(a);
+    };
+  for (const n of list(c?.configurations).flatMap((x) => list(x.nodes)))
+    for (const m of list(n.cpeMatch, 60)) {
+      if (!m.vulnerable) continue;
+      if (m.versionEndExcluding || m.versionEndIncluding)
+        put(
+          m.versionStartIncluding ?? m.versionStartExcluding,
+          m.versionEndExcluding ? '<' : '≤',
+          m.versionEndExcluding ?? m.versionEndIncluding,
+        );
+      else put(String(m.criteria).split(':')[5]);
+    }
+  if (!out.size)
+    for (const v of list(c?.affected)
+      .flatMap((a) => list(a.affectedData, 20))
+      .flatMap((d) => list(d.versions, 20)))
+      if (v.status === 'affected') put(v.version, v.lessThan ? '<' : '≤', v.lessThan ?? v.lessThanOrEqual);
+  return [...out].slice(0, 6);
+}
 export function nvdItem(c, now) {
   const m = c?.metrics ?? {},
     all = [...list(m.cvssMetricV40), ...list(m.cvssMetricV31), ...list(m.cvssMetricV30), ...list(m.cvssMetricV2)],
     best = all.find((x) => x.type === 'Primary') ?? all[0],
     s = Number(best?.cvssData?.baseScore),
-    aff = list(list(c?.affected)[0]?.affectedData)[0];
+    aff = list(list(c?.affected)[0]?.affectedData)[0],
+    vec = String(best?.cvssData?.vectorString ?? '').replace(/(\/[A-Z]+:X)+$/, '');
   return {
     cve: cve(c?.id),
     pub: date(c?.published, now),
@@ -70,6 +99,10 @@ export function nvdItem(c, now) {
     vendor: text(aff?.vendor, 60).replace(/^n\/a$/i, ''),
     product: text(aff?.product, 80).replace(/^n\/a$/i, ''),
     fix: list(c?.references).some((r) => r.tags?.includes('Patch')),
+    // Limits written by the vendor or by NIST, as they are: nothing is worked out from them.
+    ver: versions(c),
+    vec: /^(CVSS:[34]\.\d\/)?[A-Za-z:/]{8,150}$/.test(vec) ? vec : null,
+    poc: list(c?.references).some((r) => r.tags?.includes('Exploit')) || undefined,
     refs: [...list(c?.references)]
       .sort((a, b) => (b.tags?.includes('Patch') ? 1 : 0) - (a.tags?.includes('Patch') ? 1 : 0))
       .map((r) => link(r.url))
@@ -137,6 +170,9 @@ export const nvdkev = {
             v.pub?.slice(0, 10) ?? null,
             v.mod?.slice(0, 10) ?? null,
             v.fix ? 1 : 0,
+            v.vec,
+            v.ver,
+            v.poc ? 1 : 0,
           ];
       }
       await wait(6500);

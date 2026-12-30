@@ -30,17 +30,15 @@ Rien n'est lu et rien n'est affiché comme connecté tant que la clé n'existe p
 
 ${table(key)}
 
-## Écrites, jamais essayées contre le vrai service (${dry.length})
-
-Éteintes par défaut. La variable \`EXTRA_FEEDS=1\` les allume ; la page Sources dit alors si elles répondent.
-
-${table(dry)}
-
-## Non connectées, et pourquoi (${REFUSED.length})
+${
+  dry.length
+    ? `## Écrites, jamais essayées contre le vrai service (${dry.length})\n\nÉteintes par défaut. La variable \`EXTRA_FEEDS=1\` les allume ; la page Sources dit alors si elles répondent.\n\n${table(dry)}\n\n`
+    : ''
+}## Non connectées, et pourquoi (${REFUSED.length})
 
 | Source | Raison |
 | --- | --- |
-${REFUSED.map((r) => line(`[${r.name}](${r.home})`, { terms: 'ses conditions interdisent la reprise des données', paid: 'accès payant, et ses conditions interdisent la copie de ses pages', lookup: 'répond adresse par adresse, avec un quota trop faible pour une plateforme publique', private: 'flux interne : le reprendre serait un détournement' }[r.why] ?? r.why)).join('\n')}
+${REFUSED.map((r) => line(`[${r.name}](${r.home})`, { terms: 'ses conditions interdisent la reprise des données', paid: 'nécessite un contrat et une clé API ; ses conditions interdisent la copie de ses pages', lookup: 'nécessite une clé ; répond adresse par adresse, avec un quota trop faible pour une plateforme publique', vt: 'nécessite une clé ; la clé gratuite interdit la republication et l’usage dans un service public', noise: 'essayé : trop de résultats hors sujet pour servir d’alerte, et un service souvent injoignable', private: 'flux interne : le reprendre serait un détournement' }[r.why] ?? r.why)).join('\n')}
 
 Plusieurs licences (SANS ISC, C2IntelFeeds, Cloudflare Radar, abuse.ch) réservent l'usage **non commercial** : pas de publicité ni de revente sans leur accord.
 `,

@@ -8,6 +8,7 @@ import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promise
 import { pathToFileURL } from 'node:url';
 import ip4 from '../src/data/ip4.mjs';
 import { build } from './build.mjs';
+import { stateOf } from './state.mjs';
 import { text } from './clean.mjs';
 import { CONNECTORS, REFUSED } from './connectors/index.mjs';
 import { door } from './net.mjs';
@@ -126,6 +127,7 @@ export function report(state, now, env, connectors = CONNECTORS) {
           licence: c.licence,
           every: c.every,
           status,
+          state: stateOf({ status, ok: iso(h.ok), every: c.every, err: h.err, runs: h.runs }, now),
           why: why || undefined,
           key: c.key,
           quota: c.quota,
@@ -139,7 +141,7 @@ export function report(state, now, env, connectors = CONNECTORS) {
           runs,
         };
       }),
-      ...REFUSED.map((r) => ({ ...r, kind: 'none', status: 'refused' })),
+      ...REFUSED.map((r) => ({ ...r, kind: 'none', status: 'refused', state: r.api ? 'key' : 'out' })),
     ],
   };
 }
@@ -167,6 +169,7 @@ async function main(dir) {
   await mkdir(`${dir}/v1.new/ioc`, { recursive: true });
   await mkdir(`${dir}/v1.new/seen`, { recursive: true });
   await mkdir(`${dir}/v1.new/victims`, { recursive: true });
+  await mkdir(`${dir}/v1.new/malware`, { recursive: true });
   const put = (f, x) => writeFile(`${dir}/v1.new/${f}`, JSON.stringify(x));
   for (const [f, x] of Object.entries(out.files)) await put(f, x);
   await put('health.json', { ...report(state, now, env), stats: out.stats });

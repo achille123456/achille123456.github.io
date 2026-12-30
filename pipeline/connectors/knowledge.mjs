@@ -25,14 +25,21 @@ export function readAttack(json, now) {
     tech.set(t.id, {
       id: mitre(ext(t).external_id),
       name: text(t.name, 90),
+      what: md(t.description, 260),
       tac: list(t.kill_chain_phases).map((k) => text(k.phase_name, 30)),
     });
   for (const s of [...of('malware'), ...of('tool')])
     soft.set(s.id, {
       id: mitre(ext(s).external_id),
       name: text(s.name, 60),
-      alt: (s.x_mitre_aliases ?? []).map((a) => text(a, 40)).slice(0, 8),
+      alt: (s.x_mitre_aliases ?? [])
+        .map((a) => text(a, 40))
+        .filter((a) => a !== s.name)
+        .slice(0, 8),
       kind: s.type,
+      what: md(s.description, 360),
+      os: (s.x_mitre_platforms ?? []).map((a) => text(a, 20)).slice(0, 6),
+      t: [],
     });
   for (const g of of('intrusion-set'))
     groups.set(g.id, {
@@ -66,14 +73,14 @@ export function readAttack(json, now) {
   for (const r of of('relationship')) {
     const a = r.source_ref,
       b = r.target_ref,
-      src = groups.get(a) ?? camp.get(a);
+      src = groups.get(a) ?? camp.get(a) ?? soft.get(a);
     if (!by.has(a) || !by.has(b)) continue;
     // The sentence that links a group to a technique names the flaws it used.
     if (groups.has(a)) groups.get(a).v.push(...cves(r.description ?? ''));
     if (camp.has(a)) camp.get(a).v.push(...cves(`${r.description ?? ''}`));
     if (r.relationship_type === 'uses' && src) {
       if (tech.has(b)) src.t.push(tech.get(b).id);
-      if (soft.has(b)) src.s.push(soft.get(b).id);
+      if (soft.has(b)) src.s?.push(soft.get(b).id);
     }
     if (r.relationship_type === 'attributed-to' && camp.has(a) && groups.has(b))
       (camp.get(a).g.push(groups.get(b).id), groups.get(b).c.push(camp.get(a).id));
@@ -83,9 +90,17 @@ export function readAttack(json, now) {
   for (const c of camp.values()) for (const g of c.g) own.get(g)?.v.push(...c.v);
   for (const x of [...groups.values(), ...camp.values()]) x.v = [...new Set(x.v)].sort().slice(0, 40);
   const ok = (x) => !!x.id;
-  for (const x of [...groups.values(), ...camp.values()])
-    for (const k of ['t', 's', 'c', 'g']) if (x[k]) x[k] = x[k].filter(Boolean);
+  for (const x of [...groups.values(), ...camp.values(), ...soft.values()])
+    for (const k of ['t', 's', 'c', 'g']) if (x[k]) x[k] = [...new Set(x[k].filter(Boolean))];
   return {
+    assets: of('x-mitre-asset')
+      .map((x) => ({
+        id: mitre(ext(x).external_id),
+        name: text(x.name, 80),
+        what: md(x.description, 260),
+        sectors: (x.x_mitre_sectors ?? []).map((s) => text(s, 30)).slice(0, 8),
+      }))
+      .filter((x) => x.id),
     tactics: of('x-mitre-tactic')
       .map((t) => ({ id: text(t.x_mitre_shortname, 30), name: text(t.name, 40), n: mitre(ext(t).external_id) }))
       .sort((a, b) => String(a.n).localeCompare(String(b.n))),
@@ -113,6 +128,27 @@ export const attack = {
     );
     if (d.groups.length < 50) throw new Error('catalogue looks truncated');
     return { data: d, n: d.groups.length };
+  },
+};
+export const attackics = {
+  id: 'attackics',
+  name: 'MITRE ATT&CK for ICS',
+  kind: 'ot',
+  parent: 'attack',
+  home: 'https://attack.mitre.org/matrices/ics/',
+  licence: 'ATT&CK Terms of Use, © The MITRE Corporation',
+  every: 10080,
+  hosts: ['raw.githubusercontent.com'],
+  async run({ get, now }) {
+    const d = readAttack(
+      await get('https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/ics-attack/ics-attack.json', {
+        max: 40e6,
+        ms: 60e3,
+      }),
+      now,
+    );
+    if (d.tech.length < 40) throw new Error('catalogue looks truncated');
+    return { data: d, n: d.tech.length };
   },
 };
 export function readMisp(json) {

@@ -29,6 +29,10 @@ export const BASE = {
   certeu: 95,
   gti: 90,
   fortiguard: 88,
+  csaf: 95,
+  osv: 85,
+  lab: 85,
+  abuseipdb: 70,
 };
 /** Days after which an address or a name loses half its confidence. File hashes do not age. */
 const HALF = { ip: 14, domain: 60, url: 30 };

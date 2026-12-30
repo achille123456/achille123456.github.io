@@ -30,6 +30,7 @@ jobs:
           ABUSECH_AUTH_KEY: ${{ secrets.ABUSECH_AUTH_KEY }}
           OTX_API_KEY: ${{ secrets.OTX_API_KEY }}
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+          ABUSEIPDB_KEY: ${{ secrets.ABUSEIPDB_KEY }}
           EXTRA_FEEDS: ${{ vars.EXTRA_FEEDS }}
         run: node pipeline/run.mjs live
       # Headlines, aircraft, earthquakes. No key; a failure here must not hold back the rest.

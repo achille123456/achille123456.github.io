@@ -112,6 +112,19 @@ export function place(cc, domain) {
   if (d) return d;
   return country(ODD[cc] ?? (cc === 'PR' ? null : cc));
 }
+/** Registers where organisations file their own breach notices, under legal duty. */
+const FILED =
+  /(^|\.)(sec\.gov|maine\.gov|ago\.vermont\.gov|oag\.ca\.gov|mass\.gov|atg\.wa\.gov|doj\.nh\.gov|justice\.oregon\.gov|ocrportal\.hhs\.gov|twse\.com\.tw|asx\.com\.au|londonstockexchange\.com)$/;
+/**
+ * Did the organisation say it itself? 'site' when the page is on its own website, 'filed' when it is a notice
+ * filed with an authority or a stock exchange. Otherwise the attack is reported by others, and stays so.
+ */
+export function spoken(url, domain) {
+  const h = url && new URL(url).hostname.replace(/^www\./, '');
+  if (!h) return undefined;
+  if (domain && (h === domain || h.endsWith(`.${domain}`))) return 'site';
+  return FILED.test(h) ? 'filed' : undefined;
+}
 /** An attack told by the press: here the victim is named, because an article already names it. */
 export function report(v, now) {
   const x = {
@@ -121,13 +134,15 @@ export function report(v, now) {
       ? text(v.victim, 100)
       : text(v.title, 180),
     victim: text(v.victim, 100),
-    cc: place(v.country, v.domain),
+    // The list writes ME (Montenegro) for Mexico now and then: the text settles it.
+    cc: v.country === 'ME' && /m[eé]xic/i.test(`${v.title} ${v.victim} ${v.url}`) ? 'MX' : place(v.country, v.domain),
     at: date(v.date, now),
     pub: date(v.added, now) ?? date(v.date, now),
     url: link(v.url),
     via: link(v.link),
     g: typeof v.claim_gang === 'string' ? group(v.claim_gang) || null : null,
     k: host(v.domain) ? sha(host(v.domain)).slice(0, 12) : null,
+    ok: spoken(link(v.url), host(v.domain)),
   };
   return x.title && x.at && x.pub && x.url ? x : null;
 }

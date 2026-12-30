@@ -3,8 +3,9 @@ import { claims, groups, incidents } from './crime.mjs';
 import { blocklist, c2, dshield, feodo, ipsum, phishing, radar, tweetfeed } from './network.mjs';
 import { eset, talos, unit42 } from './research.mjs';
 import { PRESS } from './press.mjs';
-import { attack, misp } from './knowledge.mjs';
-import { bazaar, blogs, otx, refused, threatfox, urlhaus } from './ready.mjs';
+import { attack, attackics, misp } from './knowledge.mjs';
+import { csaf, euvd, exploitdb, families, metasploit, packages, ssvc } from './threat.mjs';
+import { abuseipdb, bazaar, blogs, otx, refused, threatfox, urlhaus } from './ready.mjs';
 export const CONNECTORS = [
   blocklist,
   dshield,
@@ -28,11 +29,20 @@ export const CONNECTORS = [
   eset,
   attack,
   misp,
+  attackics,
+  families,
+  csaf,
+  metasploit,
+  exploitdb,
+  ssvc,
+  euvd,
+  packages,
   radar,
   threatfox,
   urlhaus,
   bazaar,
   otx,
+  abuseipdb,
   ...blogs,
   ...PRESS,
 ];

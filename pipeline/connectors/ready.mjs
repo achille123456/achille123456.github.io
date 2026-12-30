@@ -132,6 +132,35 @@ export const otx = {
     );
   },
 };
+/** Addresses most reported to AbuseIPDB. Free key, five readings a day; used as one opinion among others. */
+export const abuseipdb = {
+  id: 'abuseipdb',
+  name: 'AbuseIPDB',
+  kind: 'ioc',
+  home: 'https://www.abuseipdb.com/',
+  licence: 'AbuseIPDB terms (free tier)',
+  key: 'ABUSEIPDB_KEY',
+  every: 360,
+  hosts: ['api.abuseipdb.com'],
+  quota: '5 / 24 h',
+  async run({ get, env, now }) {
+    const j = await get('https://api.abuseipdb.com/api/v2/blacklist?confidenceMinimum=90&limit=10000', {
+      headers: { key: env.ABUSEIPDB_KEY, accept: 'application/json' },
+      max: 10e6,
+      ms: 60e3,
+    });
+    return pack(
+      list(j.data, 10000)
+        .map((x) => ({
+          x: ip4(String(x.ipAddress)) || null,
+          tag: '',
+          at: date(x.lastReportedAt, now),
+          ip: ip4(String(x.ipAddress)) || null,
+        }))
+        .filter((x) => x.x && x.at),
+    );
+  },
+};
 const blog = (i, name, home, url, own, tested) => ({
   ...advisories(
     {
@@ -147,7 +176,7 @@ const blog = (i, name, home, url, own, tested) => ({
     },
     () => 'medium',
   ),
-  untested: !tested,
+  untested: tested === false,
 });
 export const blogs = [
   blog(
@@ -172,8 +201,10 @@ export const blogs = [
 ];
 /** Studied and deliberately not connected. */
 export const refused = [
-  { id: 'socradar', name: 'SOCRadar', home: 'https://socradar.io/', why: 'paid' },
-  { id: 'greynoise', name: 'GreyNoise', home: 'https://www.greynoise.io/', why: 'lookup' },
+  { id: 'socradar', name: 'SOCRadar', home: 'https://socradar.io/', why: 'paid', api: 1 },
+  { id: 'greynoise', name: 'GreyNoise', home: 'https://www.greynoise.io/', why: 'lookup', api: 1 },
+  { id: 'virustotal', name: 'VirusTotal', home: 'https://www.virustotal.com/', why: 'vt', api: 1 },
   { id: 'kaspersky', name: 'Kaspersky Cyberthreat Map', home: 'https://cybermap.kaspersky.com/', why: 'private' },
   { id: 'openphish', name: 'OpenPhish', home: 'https://openphish.com/', why: 'terms' },
+  { id: 'gdelt', name: 'GDELT', home: 'https://www.gdeltproject.org/', why: 'noise' },
 ];
