@@ -2,12 +2,15 @@ import { path } from '../../i18n';
 import { load, watch, type Ev, type Group, type Health, type Ransom, type Series, type Summary } from '../lib/data';
 import { $, calm, fill, h } from '../lib/dom';
 import { detail, dialog, groupName, row } from '../lib/events';
-import { ago, dayShort, lang, num, place, t, when } from '../lib/fmt';
+import { ago, dayShort, lang, num, roll, place, t, when } from '../lib/fmt';
 import { Stage, spot, type LayerId } from '../stage';
 import { file } from '../country';
 import { hideTip, showTip } from '../lib/charts';
 
-const hit = $('#hit')!, st = new Stage($<HTMLCanvasElement>('#gl')!, hit), side = $('#side')!, stream = $('#stream')!;
+const hit = $('#hit')!,
+  st = new Stage($<HTMLCanvasElement>('#gl')!, hit),
+  side = $('#side')!,
+  stream = $('#stream')!;
 document.body.classList.toggle('nogl', !st.globe.ok);
 if (!st.globe.ok) hit.replaceWith(h('p', { class: 'nogl-t' }, t('nogl')));
 let first = true;
@@ -16,14 +19,27 @@ try {
   sessionStorage.setItem('seen', '1');
 } catch {}
 st.open(first);
+document.querySelectorAll<HTMLElement>('.kpis b').forEach((b) => roll(b, calm));
 
-let S: Summary, E: Ev[] = [], SE: Series, R: Ransom;
+let S: Summary,
+  E: Ev[] = [],
+  SE: Series,
+  R: Ransom;
 const old = [...side.childNodes];
 
 // ── figures ──
 function figures(s: Summary) {
-  const k = s.kpi, set = (id: string, v: string | number) => { const b = $(`[data-k="${id}"]`); if (b && b.textContent !== String(v)) { b.textContent = String(v); if (!calm && b.dataset.live) b.animate([{ opacity: 0.2 }, { opacity: 1 }], 600); b.dataset.live = '1'; } };
-  for (const id of ['obs24', 'claims1', 'groups30', 'incidents30', 'kev30', 'critical7', 'ips'] as const) set(id, num(k[id]));
+  const k = s.kpi,
+    set = (id: string, v: string | number) => {
+      const b = $(`[data-k="${id}"]`);
+      if (b && b.textContent !== String(v)) {
+        b.textContent = String(v);
+        if (!calm && b.dataset.live) b.animate([{ opacity: 0.2 }, { opacity: 1 }], 600);
+        b.dataset.live = '1';
+      }
+    };
+  for (const id of ['obs24', 'claims1', 'groups30', 'incidents30', 'kev30', 'critical7', 'ips'] as const)
+    set(id, num(k[id]));
   if (s.top30[0]) set('top', place(s.top30[0][0]));
   // The first day after launch there are fewer than 24 hours of observations: say so rather than let it pass for a full day.
   const since = k.obsSince && Date.now() - Date.parse(k.obsSince) < 24 * 36e5;
@@ -43,24 +59,44 @@ const open = (e: Ev) => {
 /** Organisations first, then room for every other kind: critical flaws alone, dozens a day, would push everything else out. */
 const ROOM: Record<Ev['type'], number> = { ransom: 26, incident: 10, kev: 5, cve: 4, advisory: 6, report: 4 };
 function latest(l: Ev[]) {
-  const seen: Record<string, number> = {}, kept = l.filter((e) => (e.type !== 'ransom' || e.who) && (seen[e.type] = (seen[e.type] ?? 0) + 1) <= ROOM[e.type]);
-  const [who, what] = [kept.filter((e) => e.type === 'ransom' || e.type === 'incident'), kept.filter((e) => e.type !== 'ransom' && e.type !== 'incident')], out: Ev[] = [];
+  const seen: Record<string, number> = {},
+    kept = l.filter((e) => (e.type !== 'ransom' || e.who) && (seen[e.type] = (seen[e.type] ?? 0) + 1) <= ROOM[e.type]);
+  const [who, what] = [
+      kept.filter((e) => e.type === 'ransom' || e.type === 'incident'),
+      kept.filter((e) => e.type !== 'ransom' && e.type !== 'incident'),
+    ],
+    out: Ev[] = [];
   while (who.length || what.length) out.push(...who.splice(0, 2), ...what.splice(0, 1));
   return out;
 }
-const list = () => fill(stream, latest(E).map((e) => row(e, open)));
+const list = () =>
+  fill(
+    stream,
+    latest(E).map((e) => row(e, open)),
+  );
 // ── the name of the organisation, held above its country while the ring widens ──
 const flash = $('#flash')!;
 let held: { cc: string; at: number } | null = null;
 function tag(e: Ev) {
-  fill(flash, h('b', null, e.who!), h('span', null, `${place(e.cc!)} · ${e.type === 'ransom' ? t('claim_by', { g: groupName(e.g!) }) : t('ss_reported').toLowerCase()}`));
+  fill(
+    flash,
+    h('b', null, e.who!),
+    h(
+      'span',
+      null,
+      `${place(e.cc!)} · ${e.type === 'ransom' ? t('claim_by', { g: groupName(e.g!) }) : t('ss_reported').toLowerCase()}`,
+    ),
+  );
   flash.className = `flash ${e.type}`;
   held = { cc: e.cc!, at: performance.now() };
 }
 function follow(now: number) {
   if (!held) return;
-  const p = st.globe.project(spot.get(held.cc)!.p), age = now - held.at, on = age < 2000 && p.vis && !st.picked && !playing;
+  const p = st.globe.project(spot.get(held.cc)!.p),
+    age = now - held.at,
+    on = age < 2000 && p.vis && !st.picked && !playing;
   flash.classList.toggle('on', on);
+  flash.classList.toggle('flip', p.x > innerWidth - 260);
   if (on) flash.style.setProperty('translate', `${Math.round(p.x)}px ${Math.round(p.y)}px`);
   if (age > 2400) held = null;
 }
@@ -69,7 +105,11 @@ let echo = 0;
 setInterval(() => {
   if (document.hidden || playing || st.picked || calm) return;
   const l = E.filter((e) => e.cc && (e.type === 'ransom' || e.type === 'incident')).slice(0, 60);
-  if (l.length) { const e = l[echo++ % l.length]; st.ping(e.cc!, e.type === 'incident' ? 'incident' : 'ransom'); if (e.who) tag(e); }
+  if (l.length) {
+    const e = l[echo++ % l.length];
+    st.ping(e.cc!, e.type === 'incident' ? 'incident' : 'ransom');
+    if (e.who) tag(e);
+  }
 }, 2100);
 
 // ── country ──
@@ -81,37 +121,85 @@ function pick(cc: string | null, move = true) {
     side.replaceChildren(...old);
     return;
   }
-  side.replaceChildren(file(cc, { S, E, SE, R }, { close: () => { pick(null); hit.focus(); }, open }));
+  side.replaceChildren(
+    file(
+      cc,
+      { S, E, SE, R },
+      {
+        close: () => {
+          pick(null);
+          hit.focus();
+        },
+        open,
+      },
+    ),
+  );
   side.scrollTop = 0;
 }
 st.onpick = (cc) => S && SE && R && pick(cc === st.picked ? null : cc);
 st.onhover = (cc, x, y) => {
   if (!cc || !S) return hideTip();
   const p = S.countries[cc] ?? {};
-  showTip(x, y - 6, place(cc), [t('l_ransom'), num(p.rw30 ?? 0), '#e5484d'], [t('l_attack'), num(p.a ?? 0), '#1e9fd6'], [t('l_c2'), num(p.c2 ?? 0), '#8b6cf0'], [t('l_phish'), num(p.ph ?? 0), '#d9730d']);
+  showTip(
+    x,
+    y - 6,
+    place(cc),
+    [t('l_ransom'), num(p.rw30 ?? 0), '#e5484d'],
+    [t('l_attack'), num(p.a ?? 0), '#1e9fd6'],
+    [t('l_c2'), num(p.c2 ?? 0), '#8b6cf0'],
+    [t('l_phish'), num(p.ph ?? 0), '#d9730d'],
+  );
 };
 // ── controls ──
 document.querySelectorAll<HTMLInputElement>('.layers input').forEach((i) => {
   if (!i.disabled) st.on[i.value as LayerId] = i.checked;
   i.addEventListener('change', () => st.toggle(i.value as LayerId, i.checked));
 });
-document.querySelectorAll<HTMLElement>('[data-info]').forEach((b) => b.addEventListener('click', () => {
-  const id = b.dataset.info as LayerId | 'vuln', live = id === 'flow' && !$<HTMLInputElement>('[value="flow"]')!.disabled;
-  dialog(t(`l_${id}`), h('p', null, live ? t('l_flow_on') : t(`l_${id}_i`)), h('p', { class: 'go' }, h('a', { href: path(lang, 'method') }, t('t_method'))));
-}));
-document.querySelectorAll<HTMLElement>('[data-z]').forEach((b) => b.addEventListener('click', () => st.zoom(Number(b.dataset.z))));
-$('#home')!.addEventListener('click', () => { pick(null); st.world(); });
+document.querySelectorAll<HTMLElement>('[data-info]').forEach((b) =>
+  b.addEventListener('click', () => {
+    const id = b.dataset.info as LayerId | 'vuln',
+      live = id === 'flow' && !$<HTMLInputElement>('[value="flow"]')!.disabled;
+    dialog(
+      t(`l_${id}`),
+      h('p', null, live ? t('l_flow_on') : t(`l_${id}_i`)),
+      h('p', { class: 'go' }, h('a', { href: path(lang, 'method') }, t('t_method'))),
+    );
+  }),
+);
+document
+  .querySelectorAll<HTMLElement>('[data-z]')
+  .forEach((b) => b.addEventListener('click', () => st.zoom(Number(b.dataset.z))));
+$('#home')!.addEventListener('click', () => {
+  pick(null);
+  st.world();
+});
 const press = (b: HTMLElement, on: boolean) => b.setAttribute('aria-pressed', String(on));
 $('#spin')!.addEventListener('click', (e) => press(e.currentTarget as HTMLElement, (st.spin = !st.spin)));
 press($('#spin')!, st.spin);
-$('#photo')!.addEventListener('click', (e) => { st.globe.mono = st.globe.mono ? 0 : 1; press(e.currentTarget as HTMLElement, !st.globe.mono); st.touch(); });
+$('#photo')!.addEventListener('click', (e) => {
+  st.globe.mono = st.globe.mono ? 0 : 1;
+  press(e.currentTarget as HTMLElement, !st.globe.mono);
+  st.touch();
+});
 
 // ── replay of the year ──
-const scrub = $<HTMLInputElement>('#scrub')!, cv = $<HTMLCanvasElement>('#bars')!, day = $('#day')!, play = $('#play')!;
-let playing = false, sound = false, audio: AudioContext | null = null, lastStep = 0;
+const scrub = $<HTMLInputElement>('#scrub')!,
+  cv = $<HTMLCanvasElement>('#bars')!,
+  day = $('#day')!,
+  play = $('#play')!;
+let playing = false,
+  sound = false,
+  audio: AudioContext | null = null,
+  lastStep = 0;
 function drawBars() {
   if (!SE) return;
-  const w = cv.clientWidth, H = cv.clientHeight, k = Math.min(2, devicePixelRatio), x = cv.getContext('2d')!, m = Math.max(...SE.ransom), at = Number(scrub.value), step = w / SE.ransom.length;
+  const w = cv.clientWidth,
+    H = cv.clientHeight,
+    k = Math.min(2, devicePixelRatio),
+    x = cv.getContext('2d')!,
+    m = Math.max(...SE.ransom),
+    at = Number(scrub.value),
+    step = w / SE.ransom.length;
   if (!w) return;
   cv.width = w * k;
   cv.height = H * k;
@@ -128,7 +216,9 @@ function drawBars() {
 function note(k: number) {
   if (!sound) return;
   audio ??= new AudioContext();
-  const o = audio.createOscillator(), g = audio.createGain(), n = audio.currentTime;
+  const o = audio.createOscillator(),
+    g = audio.createGain(),
+    n = audio.currentTime;
   o.type = 'sine';
   o.frequency.value = 160 * 2 ** ([0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24][Math.min(10, Math.round(k * 10))] / 12);
   g.gain.setValueAtTime(0, n);
@@ -143,7 +233,9 @@ function seek(i: number, live = false) {
   st.replay(SE, live ? null : i);
   document.body.classList.toggle('past', !live);
   const d = SE.days[i];
-  day.textContent = live ? t('replay_s') : t('replay_day', { d: `${dayShort(d)} ${d.slice(0, 4)}`, n: num(SE.ransom[i]) });
+  day.textContent = live
+    ? t('replay_s')
+    : t('replay_day', { d: `${dayShort(d)} ${d.slice(0, 4)}`, n: num(SE.ransom[i]) });
   scrub.setAttribute('aria-valuetext', day.textContent);
   drawBars();
 }
@@ -155,19 +247,34 @@ function run(on: boolean) {
 }
 play.addEventListener('click', () => {
   if (!SE) return;
-  if (!playing && Number(scrub.value) >= SE.days.length - 1) { pick(null); st.world(); seek(0); }
+  if (!playing && Number(scrub.value) >= SE.days.length - 1) {
+    pick(null);
+    st.world();
+    seek(0);
+  }
   run(!playing);
 });
-scrub.addEventListener('input', () => SE && (run(false), seek(Number(scrub.value), Number(scrub.value) >= SE.days.length - 1)));
-$('#snd')!.addEventListener('click', (e) => { press(e.currentTarget as HTMLElement, (sound = !sound)); if (sound) note(0.5); });
+scrub.addEventListener(
+  'input',
+  () => SE && (run(false), seek(Number(scrub.value), Number(scrub.value) >= SE.days.length - 1)),
+);
+$('#snd')!.addEventListener('click', (e) => {
+  press(e.currentTarget as HTMLElement, (sound = !sound));
+  if (sound) note(0.5);
+});
 st.onframe = (now) => {
   follow(now);
   if (!playing || now - lastStep < (calm ? 260 : 105)) return;
   lastStep = now;
   const i = Number(scrub.value) + 1;
-  if (i >= SE.days.length) { run(false); return seek(SE.days.length - 1, true); }
+  if (i >= SE.days.length) {
+    run(false);
+    return seek(SE.days.length - 1, true);
+  }
   seek(i);
-  const top = Object.entries(SE.geo[SE.days[i]] ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 6);
+  const top = Object.entries(SE.geo[SE.days[i]] ?? {})
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6);
   top.forEach(([cc]) => st.ping(cc));
   note(SE.ransom[i] / Math.max(...SE.ransom));
 };
@@ -176,25 +283,87 @@ new ResizeObserver(drawBars).observe(cv);
 // ── the briefing: eight sentences, each one shown where it happens ──
 type Step = { text: string; go: () => void; href: string };
 const talk = $('#talk')!;
-let steps: Step[] = [], at = 0, timer = 0, voice = false;
+let steps: Step[] = [],
+  at = 0,
+  timer = 0,
+  voice = false;
 function script(groups: Group[], hl: Health): Step[] {
-  const k = S.kpi, l: Step[] = [], fly = (cc: string, z = 1.8) => () => { const c = spot.get(cc); if (c) { st.go(c.lat, c.lon, z); st.ping(cc); } }, best = (f: 'c2') => Object.entries(S.countries).sort((a, b) => (b[1][f] ?? 0) - (a[1][f] ?? 0))[0];
-  if (k.obs24 && Date.now() - Date.parse(k.obsSince!) > 20 * 36e5) l.push({ text: t('b_1', { n: num(k.obs24), l: t(`lv_${S.level ?? 'green'}`).toLowerCase() }), go: () => st.world(), href: path(lang, 'analytics') });
-  if (S.top30[0]) l.push({ text: t('b_2', { c: place(S.top30[0][0]), n: num(S.top30[0][1]), m: num(k.claims30) }), go: fly(S.top30[0][0]), href: path(lang, 'ransomware') });
+  const k = S.kpi,
+    l: Step[] = [],
+    fly =
+      (cc: string, z = 1.8) =>
+      () => {
+        const c = spot.get(cc);
+        if (c) {
+          st.go(c.lat, c.lon, z);
+          st.ping(cc);
+        }
+      },
+    best = (f: 'c2') => Object.entries(S.countries).sort((a, b) => (b[1][f] ?? 0) - (a[1][f] ?? 0))[0];
+  if (k.obs24 && Date.now() - Date.parse(k.obsSince!) > 20 * 36e5)
+    l.push({
+      text: t('b_1', { n: num(k.obs24), l: t(`lv_${S.level ?? 'green'}`).toLowerCase() }),
+      go: () => st.world(),
+      href: path(lang, 'analytics'),
+    });
+  if (S.top30[0])
+    l.push({
+      text: t('b_2', { c: place(S.top30[0][0]), n: num(S.top30[0][1]), m: num(k.claims30) }),
+      go: fly(S.top30[0][0]),
+      href: path(lang, 'ransomware'),
+    });
   const g = groups[0];
-  if (g?.cc[0]) l.push({ text: t('b_3', { g: groupName(g.g), n: num(g.n30), c: place(g.cc[0][0]) }), go: fly(g.cc[0][0] === S.top30[0]?.[0] && g.cc[1] ? g.cc[1][0] : g.cc[0][0], 1.5), href: path(lang, 'ransomware') });
+  if (g?.cc[0])
+    l.push({
+      text: t('b_3', { g: groupName(g.g), n: num(g.n30), c: place(g.cc[0][0]) }),
+      go: fly(g.cc[0][0] === S.top30[0]?.[0] && g.cc[1] ? g.cc[1][0] : g.cc[0][0], 1.5),
+      href: path(lang, 'ransomware'),
+    });
   const p = E.find((e) => e.type === 'incident' && e.cc && e.who);
-  if (p) l.push({ text: t('b_4', { d: ago(p.at), w: p.who!, c: place(p.cc!) }), go: fly(p.cc!, 2.6), href: path(lang, 'incidents') });
+  if (p)
+    l.push({
+      text: t('b_4', { d: ago(p.at), w: p.who!, c: place(p.cc!) }),
+      go: fly(p.cc!, 2.6),
+      href: path(lang, 'incidents'),
+    });
   const v = E.find((e) => e.type === 'kev');
-  if (v) l.push({ text: t('b_5', { v: v.title!.replace(' · ', ', '), d: ago(v.pub) }), go: () => st.world(), href: path(lang, 'vulns') });
+  if (v)
+    l.push({
+      text: t('b_5', { v: v.title!.replace(' · ', ', '), d: ago(v.pub) }),
+      go: () => st.world(),
+      href: path(lang, 'vulns'),
+    });
   const c = best('c2');
-  if (c?.[1].c2) l.push({ text: t('b_6', { c: place(c[0]), n: num(c[1].c2!), m: num(k.c2) }), go: fly(c[0]), href: path(lang, 'ioc') });
+  if (c?.[1].c2)
+    l.push({
+      text: t('b_6', { c: place(c[0]), n: num(c[1].c2!), m: num(k.c2) }),
+      go: fly(c[0]),
+      href: path(lang, 'ioc'),
+    });
   const f = S.flows.apt[0];
-  if (f) l.push({ text: t('b_7', { n: f[2], a: place(f[0]), b: place(f[1]) }), go: () => { const a = spot.get(f[0])!, b = spot.get(f[1])!; const m = [0, 1, 2].map((i) => a.p[i] + b.p[i]), q = Math.hypot(...m) || 1; st.go((Math.asin(m[2] / q) * 180) / Math.PI * 0.8, (Math.atan2(m[1], m[0]) * 180) / Math.PI, 0.95); }, href: path(lang, 'actors') });
-  l.push({ text: t('b_8', { n: hl.sources.filter((x) => x.status === 'ok').length }), go: () => st.world(), href: path(lang, 'sources') });
+  if (f)
+    l.push({
+      text: t('b_7', { n: f[2], a: place(f[0]), b: place(f[1]) }),
+      go: () => {
+        const a = spot.get(f[0])!,
+          b = spot.get(f[1])!;
+        const m = [0, 1, 2].map((i) => a.p[i] + b.p[i]),
+          q = Math.hypot(...m) || 1;
+        st.go(((Math.asin(m[2] / q) * 180) / Math.PI) * 0.8, (Math.atan2(m[1], m[0]) * 180) / Math.PI, 0.95);
+      },
+      href: path(lang, 'actors'),
+    });
+  l.push({
+    text: t('b_8', { n: hl.sources.filter((x) => x.status === 'ok').length }),
+    go: () => st.world(),
+    href: path(lang, 'sources'),
+  });
   return l;
 }
-const hush = () => { clearTimeout(timer); if ('speechSynthesis' in window) speechSynthesis.cancel(); };
+const hush = () => {
+  clearTimeout(timer);
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+};
 function end() {
   hush();
   talk.hidden = true;
@@ -207,9 +376,30 @@ function tell(i: number) {
   at = Math.max(0, i);
   const s = steps[at];
   s.go();
-  const b = (label: string, f: () => void, x: Record<string, unknown> = {}) => h('button', { type: 'button', class: 'mini', on: { click: f }, ...x }, label);
-  fill(talk, h('p', { class: 'n' }, `${at + 1} / ${steps.length}`), h('p', { class: 'say' }, s.text), h('div', { class: 'bar' }, h('i', { style: { 'animation-duration': `${hold(s)}ms` } })),
-    h('div', { class: 'btns' }, b(t('brief_prev'), () => tell(at - 1), { disabled: at === 0 }), b(t('brief_next'), () => tell(at + 1)), b(t('brief_voice'), () => { voice = !voice; tell(at); }, { 'aria-pressed': String(voice), hidden: !('speechSynthesis' in window) }), h('a', { href: s.href }, t('details')), b(t('close'), end)));
+  const b = (label: string, f: () => void, x: Record<string, unknown> = {}) =>
+    h('button', { type: 'button', class: 'mini', on: { click: f }, ...x }, label);
+  fill(
+    talk,
+    h('p', { class: 'n' }, `${at + 1} / ${steps.length}`),
+    h('p', { class: 'say' }, s.text),
+    h('div', { class: 'bar' }, h('i', { style: { 'animation-duration': `${hold(s)}ms` } })),
+    h(
+      'div',
+      { class: 'btns' },
+      b(t('brief_prev'), () => tell(at - 1), { disabled: at === 0 }),
+      b(t('brief_next'), () => tell(at + 1)),
+      b(
+        t('brief_voice'),
+        () => {
+          voice = !voice;
+          tell(at);
+        },
+        { 'aria-pressed': String(voice), hidden: !('speechSynthesis' in window) },
+      ),
+      h('a', { href: s.href }, t('details')),
+      b(t('close'), end),
+    ),
+  );
   const next = () => (timer = window.setTimeout(() => tell(at + 1), 500));
   if (voice) {
     const u = new SpeechSynthesisUtterance(s.text);
@@ -221,7 +411,10 @@ function tell(i: number) {
 const hold = (s: Step) => 2600 + s.text.length * 48;
 $('#brief')!.addEventListener('click', async () => {
   if (!S || !R) return;
-  if (SE) { run(false); seek(SE.days.length - 1, true); }
+  if (SE) {
+    run(false);
+    seek(SE.days.length - 1, true);
+  }
   pick(null);
   steps = script(R.groups, await load<Health>('health.json'));
   talk.hidden = false;
@@ -235,7 +428,15 @@ async function start() {
   try {
     [S, { events: E }] = await Promise.all([load<Summary>('summary.json'), load<{ events: Ev[] }>('events.json')]);
   } catch {
-    return fill(stream, h('li', { class: 'wait' }, t('failed'), h('button', { type: 'button', class: 'mini', on: { click: start } }, t('retry'))));
+    return fill(
+      stream,
+      h(
+        'li',
+        { class: 'wait' },
+        t('failed'),
+        h('button', { type: 'button', class: 'mini', on: { click: start } }, t('retry')),
+      ),
+    );
   }
   figures(S);
   st.data(S);
@@ -255,5 +456,6 @@ watch<Summary>('summary.json', async (s) => {
   figures(S);
   st.data(S);
   if (!st.picked) list();
-  for (const e of E.filter((x) => !before.has(x.id) && x.cc).slice(0, 12)) st.ping(e.cc!, e.type === 'incident' ? 'incident' : 'ransom');
+  for (const e of E.filter((x) => !before.has(x.id) && x.cc).slice(0, 12))
+    st.ping(e.cc!, e.type === 'incident' ? 'incident' : 'ransom');
 });

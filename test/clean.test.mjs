@@ -2,17 +2,35 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import test from 'node:test';
 import { country, cves, date, feed, indicator, ip4, link, text, untar } from '../pipeline/clean.mjs';
+import { host, organisation } from '../pipeline/connectors/crime.mjs';
 import { NOW } from './helpers.mjs';
 
 test('markup, control and direction-changing characters never survive', () => {
-  for (const s of ['<script>alert(1)</script>ok', '&lt;script&gt;alert(1)&lt;/script&gt;ok', '&amp;lt;img src=x onerror=1&amp;gt;ok', '<svg/onload=1>ok', 'o\u202ek\u0000', '&#60;b&#62;ok'])
+  for (const s of [
+    '<script>alert(1)</script>ok',
+    '&lt;script&gt;alert(1)&lt;/script&gt;ok',
+    '&amp;lt;img src=x onerror=1&amp;gt;ok',
+    '<svg/onload=1>ok',
+    'o\u202ek\u0000',
+    '&#60;b&#62;ok',
+  ])
     assert.doesNotMatch(text(s), /[<>\u0000-\u001f\u202a-\u202e]/, s);
   assert.equal(text('a'.repeat(500), 50).length <= 50, true);
   assert.equal(text(`see http://${'a2'.repeat(28)}.onion/x now`), 'see now');
   assert.equal(text({ toString: () => 'x' }), '');
 });
 test('only plain web links pass, never onion ones', () => {
-  for (const s of ['javascript:alert(1)', 'data:text/html,x', 'file:///etc/passwd', 'http://u:p@a.com/', 'http://abc.onion/x', '//a.com', 'https://a.com/' + 'x'.repeat(700), null]) assert.equal(link(s), '', String(s));
+  for (const s of [
+    'javascript:alert(1)',
+    'data:text/html,x',
+    'file:///etc/passwd',
+    'http://u:p@a.com/',
+    'http://abc.onion/x',
+    '//a.com',
+    'https://a.com/' + 'x'.repeat(700),
+    null,
+  ])
+    assert.equal(link(s), '', String(s));
   assert.equal(link('https://a.com/x'), 'https://a.com/x');
 });
 test('dates are real, and never in the future', () => {
@@ -20,7 +38,22 @@ test('dates are real, and never in the future', () => {
   for (const s of ['2027-06-01', 'hello', '1970-01-01', null, {}]) assert.equal(date(s, NOW), null);
 });
 test('private and reserved addresses are refused', () => {
-  for (const s of ['10.0.0.1', '127.0.0.1', '192.168.1.1', '172.16.0.1', '169.254.169.254', '100.64.0.1', '224.0.0.1', '0.0.0.0', '999.1.1.1', '1.1.1', '192.0.2.1', '198.51.100.7', '203.0.113.9']) assert.equal(ip4(s), '', s);
+  for (const s of [
+    '10.0.0.1',
+    '127.0.0.1',
+    '192.168.1.1',
+    '172.16.0.1',
+    '169.254.169.254',
+    '100.64.0.1',
+    '224.0.0.1',
+    '0.0.0.0',
+    '999.1.1.1',
+    '1.1.1',
+    '192.0.2.1',
+    '198.51.100.7',
+    '203.0.113.9',
+  ])
+    assert.equal(ip4(s), '', s);
   assert.equal(ip4('8.8.8.8'), '8.8.8.8');
 });
 test('every kind of indicator is recognised, armed or not', () => {
@@ -30,7 +63,8 @@ test('every kind of indicator is recognised, armed or not', () => {
   assert.deepEqual(k('1.2.3[.]4:443'), ['ip', '1.2.3.4']);
   assert.deepEqual(k('cve-2026-12345'), ['cve', 'CVE-2026-12345']);
   assert.deepEqual(k('D41D8CD98F00B204E9800998ECF8427E'), ['md5', 'd41d8cd98f00b204e9800998ecf8427e']);
-  for (const s of ['', '10.0.0.1', '<script>', "' OR 1=1", 'javascript:alert(1)', 'x'.repeat(3000), '../../etc/passwd']) assert.equal(indicator(s), null, s.slice(0, 30));
+  for (const s of ['', '10.0.0.1', '<script>', "' OR 1=1", 'javascript:alert(1)', 'x'.repeat(3000), '../../etc/passwd'])
+    assert.equal(indicator(s), null, s.slice(0, 30));
 });
 test('countries and CVE numbers follow their official form', () => {
   assert.equal(country('FR'), 'FR');
@@ -38,11 +72,47 @@ test('countries and CVE numbers follow their official form', () => {
   assert.deepEqual(cves('see CVE-2026-1234 and cve-2026-1234, not CVE-26-1'), ['CVE-2026-1234']);
 });
 test('an RSS bomb or an external entity does nothing', () => {
-  const x = '<!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd"><!ENTITY b "&a;&a;">]><rss><item><title>&a;&b;</title><link>https://a.com/</link></item></rss>';
+  const x =
+    '<!DOCTYPE x [<!ENTITY a SYSTEM "file:///etc/passwd"><!ENTITY b "&a;&a;">]><rss><item><title>&a;&b;</title><link>https://a.com/</link></item></rss>';
   assert.doesNotMatch(JSON.stringify(feed(x)), /root:/);
   assert.equal(feed('<item></item>'.repeat(5000)).length, 60);
 });
 test('an archive is read in memory, within limits', () => {
   assert.throws(() => [...untar(gzipSync(Buffer.alloc(5e6)), { max: 1e6 })]);
   assert.deepEqual([...untar(gzipSync(Buffer.alloc(1024)))], []);
+});
+test('no text can stall the collection: the time taken grows with the length, not with its square', () => {
+  const t = performance.now(),
+    n = 60000;
+  for (const s of [
+    'a',
+    '<',
+    '>',
+    '<script',
+    '</script',
+    '<style>',
+    '&amp;',
+    'a.',
+    '<a ',
+    '- ',
+    'Aa ',
+    'x.onion',
+    ' ',
+    '[.]',
+    '<![CDATA[',
+    '\u202e',
+  ]) {
+    const l = s.repeat(Math.ceil(n / s.length));
+    text(l);
+    link(l);
+    indicator(l);
+    date(l);
+    cves(l);
+    feed(l);
+    organisation({ victim: l, domain: l });
+    host(l);
+  }
+  for (const s of ['<item>', '<item ', '<item><title>', '</item>', '<item></item>', '<item><title></title>'])
+    feed(s.repeat(3e5));
+  assert.ok(performance.now() - t < 6000, `${Math.round(performance.now() - t)} ms`);
 });

@@ -1,13 +1,35 @@
 import { h, $, fill } from '../lib/dom';
 import { t } from '../lib/fmt';
 const app = $('#app')!;
-const pages = { incidents: () => import('./incidents'), ransomware: () => import('./ransomware'), vulns: () => import('./vulns'), actors: () => import('./actors'), ioc: () => import('./ioc'), analytics: () => import('./analytics'), sources: () => import('./sources'), ips: () => import('./ips'), country: () => import('./country') };
+const pages = {
+  incidents: () => import('./incidents'),
+  ransomware: () => import('./ransomware'),
+  vulns: () => import('./vulns'),
+  actors: () => import('./actors'),
+  ioc: () => import('./ioc'),
+  analytics: () => import('./analytics'),
+  sources: () => import('./sources'),
+  ips: () => import('./ips'),
+  country: () => import('./country'),
+};
 async function start() {
   try {
     await (await pages[app.dataset.page as keyof typeof pages]()).default(app);
   } catch (e) {
     console.error(e);
-    fill(app, h('div', { class: 'rows' }, h('div', { class: 'wait' }, t('failed'), h('button', { type: 'button', class: 'mini', on: { click: start } }, t('retry')))));
+    fill(
+      app,
+      h(
+        'div',
+        { class: 'rows' },
+        h(
+          'div',
+          { class: 'wait' },
+          t('failed'),
+          h('button', { type: 'button', class: 'mini', on: { click: start } }, t('retry')),
+        ),
+      ),
+    );
   }
 }
 void start();

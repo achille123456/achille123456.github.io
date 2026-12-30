@@ -5,7 +5,8 @@ export const SEVERITIES = ['critical', 'high', 'medium', 'low'];
 /** claimed: said by criminals · reported: by the press or a vendor · official: by a public body */
 export const STATUSES = ['claimed', 'reported', 'official'];
 const day = (s) => typeof s === 'string' && Number.isFinite(Date.parse(s));
-const str = (s, n) => typeof s === 'string' && s.length > 0 && s.length <= n && !/[<>\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(s);
+const str = (s, n) =>
+  typeof s === 'string' && s.length > 0 && s.length <= n && !/[<>\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(s);
 const url = (s) => str(s, 600) && /^https?:\/\//.test(s);
 export function problem(e) {
   if (!/^[a-z\d]{2,10}-[\da-f]{14}$/.test(e.id)) return 'id';

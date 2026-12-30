@@ -13,7 +13,8 @@ function put(el: Element, props: Props | null, kids: Child[]) {
   for (const [k, v] of Object.entries(props ?? {})) {
     if (v === null || v === undefined || v === false) continue;
     if (k === 'on') for (const [e, f] of Object.entries(v as object)) el.addEventListener(e, f as EventListener);
-    else if (k === 'style') for (const [p, x] of Object.entries(v as object)) (el as HTMLElement).style.setProperty(p, String(x));
+    else if (k === 'style')
+      for (const [p, x] of Object.entries(v as object)) (el as HTMLElement).style.setProperty(p, String(x));
     else if (k.startsWith('on') || k === 'srcdoc') throw new Error(`refused attribute ${k}`);
     else if (k === 'href' || k === 'src') el.setAttribute(k, safeUrl(v));
     else el.setAttribute(k, v === true ? '' : String(v));
@@ -25,10 +26,13 @@ function put(el: Element, props: Props | null, kids: Child[]) {
   kids.forEach(add);
   return el;
 }
-export const h = <K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props | null, ...kids: Child[]) => put(document.createElement(tag), props ?? null, kids) as HTMLElementTagNameMap[K];
-export const s = <K extends keyof SVGElementTagNameMap>(tag: K, props?: Props | null, ...kids: Child[]) => put(document.createElementNS(SVG, tag), props ?? null, kids) as SVGElementTagNameMap[K];
+export const h = <K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props | null, ...kids: Child[]) =>
+  put(document.createElement(tag), props ?? null, kids) as HTMLElementTagNameMap[K];
+export const s = <K extends keyof SVGElementTagNameMap>(tag: K, props?: Props | null, ...kids: Child[]) =>
+  put(document.createElementNS(SVG, tag), props ?? null, kids) as SVGElementTagNameMap[K];
 /** Outside link: never tells the other site where the reader came from, never gives it a handle on this page. */
-export const out = (href: string, ...kids: Child[]) => h('a', { href, target: '_blank', rel: 'noopener noreferrer nofollow', class: 'out' }, ...kids);
+export const out = (href: string, ...kids: Child[]) =>
+  h('a', { href, target: '_blank', rel: 'noopener noreferrer nofollow', class: 'out' }, ...kids);
 export const $ = <T extends Element = HTMLElement>(q: string, root: ParentNode = document) => root.querySelector<T>(q);
 export const fill = (el: Element, ...kids: Child[]) => {
   el.replaceChildren();
@@ -45,4 +49,16 @@ export function onWidth(el: Element, draw: (w: number) => void) {
     }
   }).observe(el);
 }
+/** Marks what comes into view, once: the style sheet plays its entrance then. */
+const eyes = new IntersectionObserver(
+  (l) =>
+    l.forEach((e) => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        eyes.unobserve(e.target);
+      }
+    }),
+  { rootMargin: '0px 0px -8% 0px' },
+);
+export const enter = <T extends Element>(el: T) => (eyes.observe(el), el);
 export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

@@ -60,12 +60,13 @@ const graph = [
       <button class="burger" type="button" aria-expanded="false" aria-controls="nav">{t('open')}</button>
       <nav id="nav" aria-label={t('menu')}>{MODULES.map((m) => <a href={path(lang, m)} aria-current={at === m ? 'page' : undefined}>{t(nameKey(m))}</a>)}</nav>
       <time class="clock" aria-label="UTC"></time>
-      {LANGS.filter((l) => l !== lang).map((l) => <a class="lang" href={to(l)} lang={l} hreflang={l} aria-label={NAMES[l]}>{l.toUpperCase()}</a>)}
+      {LANGS.filter((l) => l !== lang).map((l) => <a class="lang" href={to(l)} lang={l} hreflang={l} ><span class="sr">{NAMES[l]} </span>{l.toUpperCase()}</a>)}
     </header>
+    {!stage && <canvas id="sky" aria-hidden="true"></canvas>}
     <slot />
     <footer class="foot">
       <p class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><use href="/icon.svg#m" /></svg>Tellurion</p>
-      <nav aria-label={t('menu')}>{MODULES.map((m) => <a href={path(lang, m)}>{t(nameKey(m))}</a>)}</nav>
+      <nav aria-label={t('menu2')}>{MODULES.map((m) => <a href={path(lang, m)}>{t(nameKey(m))}</a>)}</nav>
       <p class="fine">CISA, NIST, FIRST, ANSSI, ransomware.live, blocklist.de, SANS ISC (CC BY-NC-SA 4.0), C2IntelFeeds (CC BY-NC-SA 4.0), Phishing.Database (MIT), IPsum, Cisco Talos, ESET, Palo Alto Unit 42, MISP Galaxy, MITRE ATT&amp;CK® (© The MITRE Corporation), NASA, Natural Earth, GeoNames (CC BY 4.0).</p>
     </footer>
     <script>import '../client/shell';</script>
