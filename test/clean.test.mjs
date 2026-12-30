@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
 import test from 'node:test';
 import { country, cves, date, feed, indicator, ip4, link, text, untar } from '../pipeline/clean.mjs';
-import { host, organisation } from '../pipeline/connectors/crime.mjs';
+import { claim, host, organisation } from '../pipeline/connectors/crime.mjs';
+import { readAttack } from '../pipeline/connectors/knowledge.mjs';
 import { NOW } from './helpers.mjs';
 
 test('markup, control and direction-changing characters never survive', () => {
@@ -115,4 +116,50 @@ test('no text can stall the collection: the time taken grows with the length, no
   for (const s of ['<item>', '<item ', '<item><title>', '</item>', '<item></item>', '<item><title></title>'])
     feed(s.repeat(3e5));
   assert.ok(performance.now() - t < 6000, `${Math.round(performance.now() - t)} ms`);
+});
+
+test('a compromised provider cannot slip code, addresses or traps into the strict fields', () => {
+  for (const x of [
+    'http://169.254.169.254/latest',
+    'http://192.168.1.1/',
+    'http://2130706433/',
+    'http://[::1]/',
+    'http://localhost:8080/',
+    'http://router.local/',
+    'http://intranet/',
+  ])
+    assert.equal(link(x), '', x);
+  assert.equal(link('https://www.cisa.gov/a'), 'https://www.cisa.gov/a');
+  assert.equal(host('169.254.169.254'), null);
+  assert.equal(host('https://www.acme.xn--p1ai/x'), 'acme.xn--p1ai');
+  const now = Date.parse('2026-12-30T12:00:00Z'),
+    v = {
+      victim: 'Acme',
+      group: 'Qilin',
+      discovered: '2026-12-30 10:00:00',
+      activity: 'Healthcare',
+      url: 'https://www.ransomware.live/id/a',
+    };
+  for (const x of ['javascript:alert(1)', '../../../etc/passwd', 'https://evil.example/', '${{ secrets.X }}']) {
+    assert.equal(claim({ ...v, group: x }, now), null, x);
+    assert.equal(claim({ ...v, activity: x }, now).sector, null, x);
+  }
+  assert.equal(claim({ ...v, group: 'ShadowByt3$' }, now).g, 'shadowbyt3$');
+  const g = {
+      type: 'intrusion-set',
+      id: 'g',
+      name: 'G',
+      external_references: [{ source_name: 'mitre-attack', external_id: 'G0001' }],
+    },
+    s = {
+      type: 'tool',
+      id: 's',
+      name: 'S',
+      external_references: [{ source_name: 'mitre-attack', external_id: 'S0001<img src=x>' }],
+    };
+  const a = readAttack(
+    { objects: [g, s, { type: 'relationship', relationship_type: 'uses', source_ref: 'g', target_ref: 's' }] },
+    now,
+  );
+  assert.deepEqual([a.groups[0].s, a.soft], [[], []]);
 });

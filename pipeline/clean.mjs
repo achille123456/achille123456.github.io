@@ -70,11 +70,16 @@ export function text(s, max = 200) {
     sp = cut.lastIndexOf(' ');
   return `${sp >= cut.length - 21 && sp > 0 ? cut.slice(0, sp) : cut}…`;
 }
-/** http(s) link without credentials, or ''. Onion addresses are never republished. */
+/**
+ * http(s) link without credentials, or ''. Onion addresses are never republished, nor links to a bare IP address or
+ * a local name: a compromised provider would use them to aim a visitor's browser at their own network.
+ */
 export function link(s) {
   try {
     const u = new URL(String(s).trim());
-    if (!/^https?:$/.test(u.protocol) || u.username || u.password || u.hostname.endsWith('.onion')) return '';
+    if (!/^https?:$/.test(u.protocol) || u.username || u.password || /\.onion\b/i.test(u.href)) return '';
+    if (!/\.[a-z][a-z\d-]*\.?$/i.test(u.hostname) || /\.(local|localhost|internal|lan|home|arpa)\.?$/i.test(u.hostname))
+      return '';
     return u.href.length > 600 ? '' : u.href;
   } catch {
     return '';

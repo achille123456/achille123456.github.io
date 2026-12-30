@@ -179,6 +179,12 @@ test('a list that suddenly shrinks is not believed at once', async () => {
   assert.match(state.health.big.err, /suspiciously short/);
   await go();
   assert.deepEqual([state.big.data, state.health.big.err], [[12], '']);
+  // A short list may shrink, but not vanish at once.
+  n = 3;
+  await go();
+  n = 0;
+  await go();
+  assert.deepEqual(state.big.data, [3]);
 });
 test('keys and addresses never reach a public error message', () => {
   const env = { CLOUDFLARE_RADAR_TOKEN: 'super-secret-token', NVD_API_KEY: 'another-secret' };

@@ -64,9 +64,10 @@ export async function collect(
         }),
       ]);
       if (!r?.data) throw new Error('no data');
-      // A list that suddenly loses most of its lines is more often cut or tampered with than right.
+      // A list that suddenly loses most of its lines, or all of them, is more often cut or tampered with than right.
       // The last good answer stays; if the source insists five times in a row, it is believed.
-      if (state[c.id] && h.n > 500 && r.n < h.n * 0.3 && (h.low ?? 0) < 5) {
+      const cut = h.n > 500 ? r.n < h.n * 0.3 : h.n > 0 && !r.n;
+      if (state[c.id] && cut && (h.low ?? 0) < 5) {
         h.low = (h.low ?? 0) + 1;
         throw new Error(`suspiciously short answer: ${r.n} instead of ${h.n}`);
       }

@@ -37,6 +37,10 @@ Ce qui n'existe pas ne peut pas être attaqué : ni compte, ni mot de passe, ni 
 | Moyenne | L'annonce d'un groupe, prise pour une victime, amenait une adresse `.onion` dans les données publiques | Annonces écartées, mots contenant `.onion` supprimés de tout texte | « public data holds no onion address » |
 | Moyenne | Noms de possibles particuliers et noms masqués publiés tels quels | Cachés, comptés sans être nommés | « masked names and possible private persons are not shown » |
 | Faible | Une réponse tronquée d'une source remplaçait la bonne | Refusée cinq fois de suite avant d'être crue | « a list that suddenly shrinks… » |
+| Faible | Une source piratée pouvait faire publier un lien vers une adresse IP ou un nom local, qui vise le réseau du visiteur s'il clique | Refusés, comme toute adresse contenant `.onion` | « a compromised provider cannot slip… » |
+| Faible | Des champs stricts (groupe, secteur, vecteur, identifiants MITRE) acceptaient n'importe quel texte. Aucun code ne s'exécutait, mais le site aurait affiché le message d'un pirate | Forme exacte exigée | même test |
+| Faible | Une petite liste vidée d'un coup était crue | Refusée cinq fois, comme les grandes | « a list that suddenly shrinks… » |
+| Faible | Le jeton d'écriture restait sur le disque pendant l'étape qui lit les sources | Donné à la seule étape qui enregistre | zizmor |
 | Faible | Lien vers une page inexistante pour certains territoires | Page créée pour chaque territoire présent | « no broken internal link » |
 | Accessibilité | Contrastes, ordre des titres, cibles trop petites, liens reconnaissables à la seule couleur | Corrigés | axe, sur chaque page, bureau et téléphone |
 
@@ -46,6 +50,8 @@ Ce qui n'existe pas ne peut pas être attaqué : ni compte, ni mot de passe, ni 
 | --- | --- | --- |
 | Unitaires, intégration, injections, redirections, clés, pannes, charge (10 fois le volume réel) | `npm test` | voir § 7 |
 | Chaque page, deux langues, deux tailles, axe, clavier, données hostiles, données absentes, sans WebGL | `npm run e2e` | voir § 7 |
+| Attaque du site dans un navigateur : textes remplacés par du code, mauvais types, clés et adresses piégées, avec et sans CSP | `npm run attack` | voir § 7 |
+| Tâches GitHub | zizmor, à la main | voir § 7 |
 | Analyse du code | CodeQL (`security-extended`), Semgrep | voir § 7 |
 | Secrets dans tout l'historique | Gitleaks | voir § 7 |
 | Dépendances | npm audit, signatures, Dependabot, SBOM CycloneDX | voir § 7 |
@@ -89,7 +95,11 @@ Relevés du 30 décembre 2026, sur les serveurs de GitHub (onglet **Actions → 
 
 | Contrôle | Résultat |
 | --- | --- |
-| Tests unitaires, intégration, sécurité, charge | 43 réussis sur 43 |
+| Tests unitaires, intégration, sécurité, charge | 44 réussis sur 44 |
+| Attaque du site (Chromium) | 10 essais sur 10 sans effet : aucun code exécuté, aucune requête vers l'extérieur, même la CSP retirée |
+| Sources piratées, simulées à la main : environ un texte sur sept piégé dans les vraies réponses de 21 sources (archives d'ESET, Talos et Unit 42 exclues) | Aucune balise ni lien exécutable publié. Des pièges restent dans des champs de texte libre (noms, titres, descriptions) et s'affichent comme du texte |
+| Serveurs hostiles, simulés à la main : redirection vers un réseau interne, réponse sans fin, bombe de décompression, JSON imbriqué 200 000 fois | Aucune donnée retenue, aucune redirection suivie, aucune clé dans les messages. Une réponse vide mais bien formée est acceptée au premier passage |
+| zizmor | 0 signalement au niveau normal, après correction de trois avis moyens |
 | Navigateurs réels | 10 parcours sur 10 dans Chromium, Firefox et WebKit (le moteur de Safari) |
 | CodeQL `security-extended` | 0 alerte (une, dans un fichier de test, corrigée) |
 | Semgrep | 0 alerte bloquante. En local, avec toutes les règles d'avertissement : 11 signalements examinés un par un, tous sans effet (entrées bornées et testées, gabarits d'outils internes) |

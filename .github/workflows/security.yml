@@ -67,7 +67,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
-      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright install --with-deps "$BROWSER"
+        env: { BROWSER: '${{ matrix.browser }}' }
       - run: |
           mkdir live
           if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar x -C live; fi
@@ -76,6 +77,8 @@ jobs:
       - run: npm test
       - run: npm run e2e
         env: { BROWSER: '${{ matrix.browser }}' }
+      - run: npm run attack
+        if: matrix.browser == 'chromium'
       # Attack simulation on a local copy: never on someone else's machine, not even on GitHub's.
       - name: ZAP
         if: matrix.browser == 'chromium'
