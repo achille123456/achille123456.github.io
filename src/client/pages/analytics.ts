@@ -1,6 +1,19 @@
 import { sector } from '../../i18n';
 import { bars, columns, figure, heat } from '../lib/charts';
-import { load, type Infra, type Knowledge, type News, type Ransom, type Series, type Summary } from '../lib/data';
+import {
+  load,
+  type Curve,
+  type Infra,
+  type Knowledge,
+  type News,
+  type Ransom,
+  type Series,
+  type Summary,
+  type Trends,
+  type Vuln,
+} from '../lib/data';
+import { product } from '../desk';
+import { saver } from '../lib/save';
 import { $, h } from '../lib/dom';
 import { groupName } from '../lib/events';
 import { year } from '../scenes';
@@ -9,13 +22,15 @@ import { subject, subjects } from './news';
 import { path } from '../../i18n';
 import { ago, day, dayShort, HUE, lang, month, num, place, SOURCE, t } from '../lib/fmt';
 export default async function (app: HTMLElement) {
-  const [S, R, D, I, K, N] = await Promise.all([
+  const [S, R, D, I, K, N, T, V] = await Promise.all([
     load<Summary>('summary.json'),
     load<Ransom>('ransomware.json'),
     load<Series>('series.json'),
     load<Infra>('infra.json'),
     load<Knowledge>('actors.json'),
     load<{ items: News[] }>('news.json'),
+    load<Trends>('trends.json'),
+    load<{ vulns: Vuln[] }>('vulns.json'),
   ]);
   // Two periods of 30 days, side by side.
   const sum = (y: number[], a: number, b?: number) => y.slice(a, b).reduce((n, x) => n + x, 0),
@@ -74,6 +89,85 @@ export default async function (app: HTMLElement) {
       .filter((x) => x[1])
       .sort((a, b) => b[1] - a[1]),
     tech = [...K.tech].sort((a, b) => b[3] - a[3]).slice(0, 12);
+  // ── by day, week or month: one curve per thing counted, never added together
+  const curves = h('div', { class: 'multi' });
+  const weeks = (y: number[]) => {
+      const n = Math.floor(y.length / 7),
+        off = y.length - n * 7;
+      return Array.from({ length: n }, (_, w) => sum(y, off + w * 7, off + w * 7 + 7));
+    },
+    starts = Array.from({ length: Math.floor(D.days.length / 7) }, (_, w) => D.days[(D.days.length % 7) + w * 7]);
+  const mon = (label: string, y: number[], color: string) =>
+    h(
+      'div',
+      null,
+      h('h3', null, h('i', { style: { '--c': color } }), label),
+      columns({
+        label,
+        color,
+        x: T.months,
+        y,
+        height: 130,
+        name: (i) => month(T.months[i], true),
+        tick: (i) => (i % 2 ? null : month(T.months[i])),
+        val: num,
+      }),
+    );
+  const wk = (label: string, y: number[], color: string) =>
+    h(
+      'div',
+      null,
+      h('h3', null, h('i', { style: { '--c': color } }), label),
+      columns({
+        label,
+        color,
+        x: starts,
+        y: weeks(y),
+        height: 130,
+        name: (i) => t('rp_from', { a: dayShort(starts[i]), b: day(D.days[(D.days.length % 7) + i * 7 + 6]) }),
+        tick: (i) => (i % 7 === 2 ? dayShort(starts[i]) : null),
+        val: num,
+      }),
+    );
+  const views = {
+    d: () => [
+      one(t('n_ransom'), D.ransom, HUE.ransom),
+      one(t('n_press'), D.press, HUE.incident),
+      one(t('n_kev'), D.kev, HUE.kev),
+    ],
+    w: () => [
+      wk(t('n_ransom'), D.ransom, HUE.ransom),
+      wk(t('n_press'), D.press, HUE.incident),
+      wk(t('n_kev'), D.kev, HUE.kev),
+    ],
+    m: () => [
+      mon(t('n_ransom'), T.claims, HUE.ransom),
+      mon(t('n_press'), T.press, HUE.incident),
+      mon(t('n_kev'), T.kev, HUE.kev),
+      mon(t('ot_months'), T.ics, HUE.ot),
+      mon(t('n_inv'), T.reports, HUE.c2),
+      mon(t('n_named'), T.named, HUE.attack),
+    ],
+  };
+  const seg = h('div', { class: 'seg', role: 'group', 'aria-label': t('f_period') });
+  const turn = (k: keyof typeof views) => {
+    curves.replaceChildren(...views[k]());
+    seg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.k === k)));
+  };
+  for (const k of ['d', 'w', 'm'] as const)
+    seg.append(h('button', { type: 'button', 'data-k': k, on: { click: () => turn(k) } }, t(`n_by_${k}`)));
+  turn('m');
+  const sects = T.sec
+      .filter((c): c is [string, number[]] => !!c[0])
+      .slice(0, 12)
+      .map((c: Curve) => ({ name: sector(lang, c[0]!), v: c[1] })),
+    byGroup = new Map<string, number>();
+  for (const a of K.actors) for (const c of a.v ?? []) byGroup.set(c, (byGroup.get(c) ?? 0) + 1);
+  const flaw = new Map(V.vulns.map((v) => [v.c, v])),
+    used = [...byGroup]
+      .filter(([c]) => flaw.has(c))
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 12);
   app.replaceChildren(
     h(
       'section',
@@ -94,22 +188,20 @@ export default async function (app: HTMLElement) {
       h(
         'div',
         { class: 'full' },
-        figure(
-          t('n_daily'),
-          t('n_daily_s'),
-          h(
-            'div',
-            { class: 'multi' },
-            one(t('n_ransom'), D.ransom, HUE.ransom),
-            one(t('n_press'), D.press, HUE.incident),
-            one(t('n_kev'), D.kev, HUE.kev),
-          ),
-          () => ({
-            head: [t('r_date'), t('n_ransom'), t('n_press'), t('n_kev')],
-            rows: D.days.map((d, i) => [day(d), D.ransom[i], D.press[i], D.kev[i]] as (string | number)[]).reverse(),
-          }),
-        ),
+        figure(t('n_daily'), t('n_daily_s'), h('div', null, seg, curves), () => ({
+          head: [t('r_date'), t('n_ransom'), t('n_press'), t('n_kev')],
+          rows: D.days.map((d, i) => [day(d), D.ransom[i], D.press[i], D.kev[i]] as (string | number)[]).reverse(),
+        })),
       ),
+      h(
+        'div',
+        { class: 'full' },
+        saver('days', () => ({
+          head: ['day', 'ransomware_claims', 'press_attacks', 'kev_additions'],
+          rows: D.days.map((d, i) => [d, D.ransom[i], D.press[i], D.kev[i]]),
+        })),
+      ),
+      h('div', { class: 'full' }, figure(t('n_secm'), 'ransomware.live', matrix(sects, t('n_secm')), mt(sects))),
       h('div', { class: 'full' }, figure(t('n_geo'), 'ransomware.live', matrix(geo, t('n_geo')), mt(geo))),
       h('div', { class: 'full' }, figure(t('n_groups'), 'ransomware.live', matrix(g10, t('n_groups')), mt(g10))),
       figure(
@@ -159,6 +251,24 @@ export default async function (app: HTMLElement) {
         'MITRE ATT&CK',
         bars({ rows: tech.map((x) => ({ name: `${x[0]} ${x[1]}`, v: x[3] })), color: HUE.c2, val: num }),
         () => ({ head: ['ATT&CK', t('r_groups')], rows: tech.map((x) => [`${x[0]} ${x[1]}`, x[3]]) }),
+      ),
+      figure(
+        t('n_used'),
+        t('n_used_s'),
+        bars({
+          rows: used.map(([c, v]) => ({
+            name: h(
+              'a',
+              { href: `${path(lang, 'vulns')}#${c}` },
+              h('span', { class: 'mono' }, c),
+              ` ${product(flaw.get(c)!)}`,
+            ),
+            v,
+          })),
+          color: HUE.kev,
+          val: num,
+        }),
+        () => ({ head: ['CVE', t('r_groups')], rows: used.map(([c, n]) => [`${c} ${product(flaw.get(c)!)}`, n]) }),
       ),
       figure(
         t('n_attack'),

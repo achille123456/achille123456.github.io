@@ -8,6 +8,7 @@ import {
   readMetasploit,
   readPackage,
   readSsvc,
+  warn,
 } from '../pipeline/connectors/threat.mjs';
 import { spoken } from '../pipeline/connectors/crime.mjs';
 import { build } from '../pipeline/build.mjs';
@@ -169,7 +170,7 @@ test('a sector read in a name is only given when the name is clear', () => {
 test('industrial, supply chain, regional and search files follow from the sources alone', () => {
   const a = { ...readCsaf(advisory(), NOW), v: '1' };
   const s = {
-    csaf: { at: NOW, data: { x: a } },
+    csaf: { at: NOW, data: { list: { x: a }, by: {} } },
     osv: {
       at: NOW,
       data: [{ id: 'MAL-2026-12', name: 'bad-pkg', eco: 'npm', at: ago(600), mod: ago(600), ver: 1, v: [], by: [] }],
@@ -218,4 +219,31 @@ test('industrial, supply chain, regional and search files follow from the source
     [none['ot.json'].adv.length, none['supply.json'].pk.length, none['find.json'].rows.length],
     [0, 0, 0],
   );
+});
+
+test('a harmless address quoted by a report never becomes an indicator', async () => {
+  const lists = await warn.run({
+    get: async (u) => ({
+      list: u.includes('dns-v4')
+        ? Array.from({ length: 1200 }, (_, i) => `9.${i >> 8}.${i & 255}.9`)
+        : u.includes('whats-my-ip')
+          ? ['.ipecho.net', EVIL]
+          : [],
+    }),
+  });
+  assert.ok(lists.data.name.includes('ipecho.net') && !lists.data.name.includes(EVIL));
+  const ioc = ['8.8.8.8', '9.0.7.9', 'ipecho.net', '45.155.205.233', 'bad-thing.example-evil.top'],
+    out = build(
+      {
+        warn: { at: ago(5), data: lists.data },
+        unit42: {
+          at: ago(5),
+          data: [{ id: 'unit42:x', title: 'X', at: ago(60), url: 'https://unit42.example/x', ttp: [], ioc }],
+        },
+      },
+      { now: NOW, bin, days: {} },
+    ),
+    kept = Object.values(out.ioc).flatMap((f) => Object.values(f));
+  assert.equal(kept.length, 2);
+  await assert.rejects(warn.run({ get: async () => ({ list: [] }) }), /truncated/);
 });

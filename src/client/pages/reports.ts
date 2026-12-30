@@ -5,6 +5,8 @@ import { $, fill, h, out } from '../lib/dom';
 import { groupName } from '../lib/events';
 import { ago, day, dayShort, HUE, lang, month, num, pct, place, t } from '../lib/fmt';
 import { pulse } from '../scenes';
+import { composer } from './compose';
+import { saver } from '../lib/save';
 const title = (r: Report) => (r.w ? t('rp_week', { n: Number(r.k.slice(-2)) }) : month(r.k, true));
 const span = (r: Report) => t('rp_from', { a: dayShort(r.from), b: day(r.to) });
 const delta = ([n, p]: [number, number]) =>
@@ -158,6 +160,18 @@ export default async function (app: HTMLElement) {
           )
         : null,
       h('p', { class: 'note' }, 'ransomware.live, CISA KEV, FIRST EPSS, MITRE ATT&CK. ', t('g_claims_s')),
+      saver(`period-${r.k}`, () => ({
+        head: ['measure', 'name', 'value', 'previous'],
+        rows: [
+          ['claims', '', ...r.claims],
+          ['press', '', ...r.press],
+          ['kev', '', ...r.kev],
+          ...r.groups.map(([a, b, c]) => ['group', a, b, c]),
+          ...r.cc.map(([a, b, c]) => ['country', a, b, c]),
+          ...r.sec.map(([a, b, c]) => ['sector', a, b, c]),
+        ],
+        json: [r],
+      })),
     );
     lit(list.indexOf(r));
   }
@@ -193,7 +207,12 @@ export default async function (app: HTMLElement) {
       list.filter((r) => !r.w),
     ),
   );
-  app.replaceChildren(h('div', { class: 'split' }, pick, page));
+  app.replaceChildren(
+    await composer(),
+    h('h2', { class: 'sec' }, t('cp_old')),
+    h('p', { class: 'note' }, t('cp_old_s')),
+    h('div', { class: 'split' }, pick, page),
+  );
   lit = pulse(
     list.map((r) => ({ n: r.claims[0], label: title(r), week: !!r.w })),
     (i) => show(list[i]),

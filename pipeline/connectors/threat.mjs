@@ -1,5 +1,5 @@
 /** Industrial systems, public exploits, malware families, malicious packages, and what Europe says is exploited. */
-import { cve, cves, date, link, list, text } from '../clean.mjs';
+import { cve, cves, date, indicator, link, list, text } from '../clean.mjs';
 
 const RAW = 'https://raw.githubusercontent.com';
 /** Runs a job on each item, a few at a time. A failed item is skipped: it will be asked for again next time. */
@@ -76,15 +76,21 @@ export const csaf = {
   hosts: ['raw.githubusercontent.com'],
   async run({ get, now, state }) {
     const base = `${RAW}/cisagov/CSAF/develop/csaf_files/OT/white/`,
-      rows = [
+      every = [
         ...(await get(`${base}changes.csv`, { as: 'text', max: 4e6 })).matchAll(
           /^"(\d{4}\/icsm?a-\d\d-\d{3}-\d\d\.json)","([^"]{10,40})"/gm,
         ),
-      ]
-        .filter(([, f]) => Number(f.slice(0, 4)) >= new Date(now).getUTCFullYear() - 1)
-        .slice(0, 420),
-      old = state.csaf?.data ?? {},
+      ],
+      rows = every.filter(([, f]) => Number(f.slice(0, 4)) >= new Date(now).getUTCFullYear() - 1).slice(0, 420),
+      old = state.csaf?.data?.list ?? {},
+      by = {},
       out = {};
+    // The number of an advisory holds its day (year, then day of the year): every month is counted, even what is not read yet.
+    for (const [, f] of every) {
+      const [, y, d] = f.match(/a-(\d\d)-(\d{3})-/),
+        m = new Date(Date.UTC(2000 + Number(y), 0, Number(d))).toISOString().slice(0, 7);
+      by[m] = (by[m] ?? 0) + 1;
+    }
     for (const [, f, mod] of rows) if (old[f]?.v === mod) out[f] = old[f];
     await each(rows.filter(([, f]) => !out[f]).slice(0, 180), async ([, f, mod]) => {
       const a = readCsaf(await get(base + f, { max: 12e6 }), now);
@@ -95,7 +101,7 @@ export const csaf = {
     for (const f of Object.keys(out)) if (!out[f]) delete out[f];
     const n = Object.keys(out).length;
     if (!n) throw new Error('no advisory read');
-    return { data: out, n };
+    return { data: { list: out, by }, n };
   },
 };
 
@@ -402,5 +408,57 @@ export const packages = {
       .slice(0, 1500);
     if (!items.length) throw new Error('no package read');
     return { data: items, n: items.length };
+  },
+};
+
+// ── addresses that reports quote and that harm nobody ─────────────────────
+const QUIET = {
+  ip: ['public-dns-v4', 'public-dns-v6'],
+  name: ['whats-my-ip', 'url-shortener', 'security-provider-blogpost', 'microsoft-office365'],
+  hash: ['common-ioc-false-positive'],
+};
+/** Well-known services that stay out even when the lists cannot be read. */
+export const ALWAYS = [
+  '8.8.8.8',
+  '8.8.4.4',
+  '1.1.1.1',
+  '1.0.0.1',
+  '9.9.9.9',
+  '149.112.112.112',
+  '208.67.222.222',
+  '208.67.220.220',
+  '114.114.114.114',
+  '223.5.5.5',
+  'dns.google',
+  'one.one.one.one',
+  'storage.googleapis.com',
+  'api.ipify.org',
+  'ipinfo.io',
+  'login.microsoftonline.com',
+];
+export const harmless = (d) => new Set([...ALWAYS, ...(d?.ip ?? []), ...(d?.name ?? []), ...(d?.hash ?? [])]);
+export const warn = {
+  id: 'warn',
+  name: 'MISP warning lists',
+  kind: 'check',
+  parent: 'misp',
+  home: 'https://github.com/MISP/misp-warninglists',
+  licence: 'CC0 1.0',
+  every: 10080,
+  hosts: ['raw.githubusercontent.com'],
+  async run({ get }) {
+    const data = {};
+    for (const [k, names] of Object.entries(QUIET)) {
+      data[k] = [];
+      for (const n of names)
+        for (const x of (await get(`${RAW}/MISP/misp-warninglists/main/lists/${n}/list.json`, { max: 6e6 })).list ??
+          []) {
+          const v = indicator(String(x).replace(/^\./, ''));
+          if (v) data[k].push(v.value);
+        }
+    }
+    const n = data.ip.length + data.name.length + data.hash.length;
+    if (data.ip.length < 1000) throw new Error('list looks truncated');
+    return { data, n };
   },
 };

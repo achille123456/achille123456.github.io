@@ -1601,26 +1601,26 @@ svg {
   font-weight: 600;
 }
 .state::before {
-  content: '●';
-  color: #37c185;
+  content: '';
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--s, var(--dim));
+  align-self: center;
 }
-.state.degraded::before,
-.state.stale::before {
-  content: '▲';
-  color: #f3d250;
+.state.s-late::before,
+.state.s-stale::before {
+  border-radius: 2px;
 }
-.state.error::before {
-  content: '✕';
-  color: #ff6b6f;
+.state.s-down::before {
+  border-radius: 0;
+  rotate: 45deg;
 }
-.state.off::before,
-.state.refused::before {
-  content: '○';
-  color: var(--dim);
-}
-.state.off,
-.state.refused {
-  color: var(--soft);
+.state.s-key::before,
+.state.s-out::before {
+  background: none;
+  border: 2px solid var(--s);
 }
 .prose {
   max-width: 78ch;
@@ -2367,7 +2367,13 @@ details summary {
   .pick,
   #sky,
   .report .btn,
-  .report .mini {
+  .report .mini,
+  .near,
+  .save,
+  .compose > :not(.made),
+  body:has(.made .report) .split,
+  body:has(.made .report) #app > :not(.compose),
+  .tip {
     display: none !important;
   }
   html,
@@ -3015,4 +3021,75 @@ details summary {
 .many .rows + .note,
 .res .note {
   margin-top: 10px;
+}
+/* ── states of the sources ── */
+.states {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 10px;
+  margin-block: 6px 22px;
+}
+.states button {
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  width: 100%;
+  height: 100%;
+  padding: 13px 15px;
+  text-align: start;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-top: 3px solid var(--s);
+  border-radius: var(--r);
+}
+.states button:hover {
+  border-color: var(--s);
+}
+.states b {
+  font-size: 24px;
+  line-height: 1.2;
+}
+.states span {
+  font-weight: 560;
+  font-size: 14px;
+}
+.states small {
+  font-size: 12.5px;
+  color: var(--dim);
+  line-height: 1.4;
+}
+/* ── report made to measure ── */
+.compose .filters {
+  margin-top: 14px;
+}
+.compose .filters .btn {
+  align-self: end;
+}
+.made .report {
+  margin-block: 18px;
+}
+.part h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+.part h3 span {
+  font-variant-numeric: tabular-nums;
+}
+.big {
+  font-size: 20px !important;
+  margin-top: 10px;
+}
+.dots {
+  display: grid;
+  gap: 8px;
+  padding-inline-start: 18px;
+  list-style: disc;
+  color: var(--soft);
+}
+.multi + .multi,
+.seg + .multi {
+  margin-top: 16px;
 }

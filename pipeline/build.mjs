@@ -8,6 +8,7 @@ import { BASE, confidence } from './score.mjs';
 import { SERVICES } from './connectors/network.mjs';
 import { spoken } from './connectors/crime.mjs';
 import { CONNECTORS } from './connectors/index.mjs';
+import { ALWAYS, harmless } from './connectors/threat.mjs';
 import { PRESS, subjects } from './connectors/press.mjs';
 import { africa, campaigns, finder, industrial, malware, matrix, places, PLAIN, supply, trends } from './modules.mjs';
 import { eventPriority, priority } from './priority.mjs';
@@ -125,9 +126,14 @@ export function build(state, { now, bin, net, days = {} }) {
     block = data('blocklist') ?? {},
     shield = data('dshield') ?? { ips: [], ports: [], level: null },
     radar = data('radar'),
-    reports = ['talos', 'unit42', 'eset', 'otx'].flatMap((s) => (data(s) ?? []).map((r) => ({ ...r, src: s }))),
+    fine = harmless(data('warn')),
+    // An address that a report merely quotes, such as a public DNS server, is not an indicator.
+    reports = ['talos', 'unit42', 'eset', 'otx'].flatMap((s) =>
+      (data(s) ?? []).map((r) => ({ ...r, src: s, ioc: (r.ioc ?? []).filter((v) => !fine.has(v)) })),
+    ),
     ics = data('attackics') ?? { groups: [], tech: [], soft: [], camps: [], tactics: [], assets: [] },
-    adv = Object.values(data('csaf') ?? {}),
+    adv = Object.values(data('csaf')?.list ?? {}),
+    advAll = data('csaf')?.by ?? {},
     packs = data('osv') ?? [],
     ssvc = data('ssvc') ?? {},
     euvd = data('euvd') ?? {},
@@ -451,6 +457,7 @@ export function build(state, { now, bin, net, days = {} }) {
   const table = new Map(),
     BIT = { blocklist: 1, dshield: 2, c2intel: 4, feodo: 4, phishdb: 8, ipsum: 16 };
   const put = (store, value, rec) => {
+    if (ALWAYS.includes(value)) return;
     if ((ip4(value) || ip6(value)) && !['talos', 'unit42', 'eset', 'otx'].includes(rec[0]))
       (table.get(value) ?? table.set(value, []).get(value)).push(rec);
     const k = sha(value).slice(0, 14);
@@ -904,7 +911,7 @@ export function build(state, { now, bin, net, days = {} }) {
   for (const e of events) if (e.act) e.act = e.act.length ? e.act.map((a) => [a, nameBy.get(a) ?? a]) : undefined;
   for (const c of claims) if (INDUSTRY.has(c.sector) && c.pub > ago(30)) add(c.cc, 'ot30');
   const C = campaigns({ att, ics, reports: reports.map((r) => ({ ...r, act: mentioned(r.title) })), now }),
-    O = industrial({ adv, claims, press, ics, vulns, now, sectorOf }),
+    O = industrial({ advAll, adv, claims, press, ics, vulns, now, sectorOf }),
     S = supply({ packs, vulns, actors, att, news, now }),
     P = places({ claims, actors, news, press, vulns, now });
   for (const [c, p] of Object.entries(P)) if (p.vx) add(c, 'vx', p.vx.length);
@@ -1013,6 +1020,7 @@ export function build(state, { now, bin, net, days = {} }) {
       'trends.json': {
         at: summary.at,
         ...trends({
+          advAll,
           claims,
           kev,
           press,

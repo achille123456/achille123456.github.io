@@ -197,7 +197,7 @@ export function matrix(att, ics, actors) {
 }
 
 // ── industrial systems ────────────────────────────────────────────────────
-export function industrial({ adv, claims, press, ics, vulns, now, sectorOf }) {
+export function industrial({ advAll, adv, claims, press, ics, vulns, now, sectorOf }) {
   const iso = (d) => new Date(now - d * DAY).toISOString(),
     flaw = new Map(vulns.map((v) => [v.c, v])),
     list = [...adv]
@@ -221,7 +221,7 @@ export function industrial({ adv, claims, press, ics, vulns, now, sectorOf }) {
   return {
     adv: list,
     months,
-    advBy: months.map((m) => list.filter((a) => a.at.startsWith(m)).length),
+    advBy: months.map((m) => advAll[m] ?? 0),
     claimsBy: months.map((m) => mine.filter((c) => c.pub.startsWith(m)).length),
     vendors: top(tally(list.map((a) => a.vendor)), 14),
     sectors: top(tally(list.flatMap((a) => a.sectors)), 16),
@@ -360,7 +360,7 @@ export function africa({ claims, press, news, months, countries, windows }) {
 }
 
 // ── through time ──────────────────────────────────────────────────────────
-export function trends({ claims, kev, press, months, adv, reports, packs }) {
+export function trends({ advAll, claims, kev, press, months, adv, reports, packs }) {
   const per = (l, at) => {
     const m = tally(l.map((x) => at(x)?.slice(0, 7)));
     return months.map((k) => m.get(k) ?? 0);
@@ -382,7 +382,7 @@ export function trends({ claims, kev, press, months, adv, reports, packs }) {
       kev.filter((v) => v.ransom),
       (v) => v.added,
     ),
-    ics: per(adv, (a) => a.at),
+    ics: months.map((m) => advAll[m] ?? 0),
     reports: per(reports, (r) => r.at),
     named: per(
       reports.filter((r) => r.act?.length),

@@ -13,7 +13,9 @@ export const csv = (head: string[], rows: Cell[][]) =>
   `\ufeff${[head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
 export function save(name: string, type: string, text: string) {
   const url = URL.createObjectURL(new Blob([text], { type })),
-    a = h('a', { href: url, download: name });
+    a = h('a', { download: name }) as HTMLAnchorElement;
+  // The shared helper refuses every address but http(s), and must go on doing so: this one was made two lines above.
+  a.href = url;
   document.body.append(a);
   a.click();
   a.remove();

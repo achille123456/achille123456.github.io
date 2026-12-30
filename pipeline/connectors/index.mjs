@@ -4,7 +4,7 @@ import { blocklist, c2, dshield, feodo, ipsum, phishing, radar, tweetfeed } from
 import { eset, talos, unit42 } from './research.mjs';
 import { PRESS } from './press.mjs';
 import { attack, attackics, misp } from './knowledge.mjs';
-import { csaf, euvd, exploitdb, families, metasploit, packages, ssvc } from './threat.mjs';
+import { csaf, euvd, exploitdb, families, metasploit, packages, ssvc, warn } from './threat.mjs';
 import { abuseipdb, bazaar, blogs, otx, refused, threatfox, urlhaus } from './ready.mjs';
 export const CONNECTORS = [
   blocklist,
@@ -37,6 +37,7 @@ export const CONNECTORS = [
   ssvc,
   euvd,
   packages,
+  warn,
   radar,
   threatfox,
   urlhaus,
