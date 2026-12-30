@@ -123,6 +123,7 @@ export function columns(o: {
         ? `M${x} ${H - B}V${y + q}Q${x} ${y} ${x + q} ${y}H${x + bw - q}Q${x + bw} ${y} ${x + bw} ${y + q}V${H - B}Z`
         : '';
     };
+    let said = -99; // position of the last date written: the next one must not touch it
     const mark = s('rect', { class: 'cur', y: 6, height: H - B - 6, width: Math.max(step, 2), visibility: 'hidden' });
     const svg = s(
       'svg',
@@ -138,8 +139,10 @@ export function columns(o: {
       mark,
       s('path', { d: o.y.map((_, i) => bar(i)).join(''), fill: o.color }),
       o.x.map((_, i) => {
-        const k = o.tick(i);
-        return k
+        const k = o.tick(i),
+          fits = i * step - said >= 58;
+        if (k && fits) said = i * step;
+        return k && fits
           ? s(
               'text',
               {

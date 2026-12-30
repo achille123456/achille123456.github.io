@@ -19,6 +19,9 @@ const PAGES = [
   '/ioc-search/',
   '/analytics/',
   '/sources/',
+  '/news/',
+  '/reports/',
+  '/algeria/',
   '/country/france/',
 ];
 const XSS = [
@@ -135,6 +138,88 @@ for (const [name, change] of Object.entries(MODES))
       // Proof that the attack did reach the page, as harmless text.
       if (name === 'appended') assert.ok(shown > 100, `attacks shown: ${shown}`);
     });
+// The world pages read outside feeds in the browser: here every one of them has been taken over.
+test('world pages with poisoned feeds: nothing runs, no booby-trapped link, no foreign frame', async () => {
+  const quake = (i) => ({
+      id: bad(),
+      properties: {
+        mag: 5 + (i % 3),
+        time: Date.now() - i * 6e5,
+        place: bad(),
+        url: 'javascript:pwn(20)',
+        title: bad(),
+      },
+      geometry: { coordinates: [(i * 37) % 180, (i * 17) % 80, 10] },
+    }),
+    FEEDS = {
+      'earthquake.usgs.gov': { features: Array.from({ length: 40 }, (_, i) => quake(i)) },
+      'eonet.gsfc.nasa.gov': {
+        events: ['wildfires', 'severeStorms', 'volcanoes'].map((id, i) => ({
+          id: bad(),
+          title: bad(),
+          categories: [{ id }],
+          sources: [{ url: 'javascript:pwn(21)' }],
+          geometry: [
+            { type: 'Point', date: new Date().toISOString(), coordinates: [i * 20, 20], magnitudeUnit: bad() },
+          ],
+        })),
+      },
+    };
+  const all = [];
+  for (const bypassCSP of [false, true])
+    for (const path of [
+      '/world/',
+      '/world-news-map/',
+      '/live-earthquake-map/',
+      '/live-wildfire-map/',
+      '/live-flight-map/',
+    ]) {
+      const c = await b.newContext({ viewport: { width: 1300, height: 800 }, bypassCSP }),
+        p = await c.newPage();
+      await p.exposeFunction('pwn', (i) => all.push(`${path} code ran: ${i}`));
+      p.on('dialog', (d) => (all.push(`${path} dialog`), d.dismiss()));
+      await p.route('**/*', async (r) => {
+        const u = new URL(r.request().url());
+        if (FEEDS[u.hostname])
+          return r.fulfill({ json: FEEDS[u.hostname], headers: { 'access-control-allow-origin': '*' } });
+        if (u.hostname !== 'localhost') return r.abort();
+        if (!u.pathname.startsWith('/data/world/')) return r.continue();
+        const x = await (await r.fetch()).json();
+        const keep = (v, k) =>
+          k === 'cc' || k === 'kind' ? v : k === 'url' ? 'javascript:pwn(22)' : typeof v === 'string' ? v + bad() : v;
+        return r.fulfill({
+          json: walk(
+            /news/.test(u.pathname)
+              ? { ...x, items: x.items.map((n, i) => (i % 2 ? n : { ...n, title: n.title + bad() })) }
+              : x,
+            /news/.test(u.pathname) ? (v) => v : keep,
+          ),
+        });
+      });
+      await p.goto(ROOT + path);
+      await p.waitForTimeout(2500);
+      await p
+        .locator('.feed .row')
+        .first()
+        .click({ timeout: 800, force: true, modifiers: [] })
+        .catch(() => {});
+      await p.waitForTimeout(400);
+      all.push(
+        ...(await p.evaluate(() => [
+          ...[...document.querySelectorAll('a[href]')]
+            .filter((a) => !/^(https?:|\/|#)/i.test(a.getAttribute('href')))
+            .map((a) => `link: ${a.getAttribute('href').slice(0, 60)}`),
+          ...[...document.querySelectorAll('iframe')]
+            .filter((f) => !f.src.startsWith('https://www.youtube-nocookie.com/embed/'))
+            .map((f) => `frame: ${f.src}`),
+          ...(document.querySelector('img[src="x"], object, embed, base') ? ['markup injected'] : []),
+        ])),
+      );
+      if (path === '/world-news-map/') assert.match(await p.locator('.feed').innerText(), /pwn\(/);
+      await c.close();
+    }
+  assert.deepEqual([...new Set(all)], []);
+});
 test('booby-trapped addresses: query and fragment stay text', async () => {
   const all = [];
   const urls = [

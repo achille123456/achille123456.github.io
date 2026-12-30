@@ -11,6 +11,8 @@ const built = existsSync('dist/index.html'),
   all = built ? files('dist') : [],
   html = all.filter((f) => f.endsWith('.html')).map((f) => [f, readFileSync(f, 'utf8')]),
   js = all.filter((f) => /\/a\/.*\.js$/.test(f)).map((f) => [f, readFileSync(f, 'utf8')]);
+/** The world pages show cameras and read public feeds in the browser: theirs is a wider policy, named host by host. */
+const world = (s) => /Content-Security-Policy" content="[^"]*frame-src/.test(s);
 const it = (n, f) => test(n, { skip: !built && 'not built' }, f);
 
 it('every page carries the strict policy, before anything else it loads', () => {
@@ -25,15 +27,21 @@ it('every page carries the strict policy, before anything else it loads', () => 
     ])
       assert.ok(p.replaceAll('&#39;', "'").includes(d), `${f}: ${d}`);
     assert.doesNotMatch(p, /unsafe-inline|unsafe-eval|\*/, f);
+    if (world(s)) assert.match(p, /frame-src https:\/\/www\.youtube-nocookie\.com;/, f);
+    else assert.doesNotMatch(p.replace(/connect-src[^;]*/, ''), /https?:/, f);
     assert.ok(s.indexOf('Content-Security-Policy') < s.search(/<(script|link|style)\b/), f);
   }
 });
 it('no inline script, no inline style, no event attribute, nothing from elsewhere', () => {
   for (const [f, s] of html) {
     for (const m of s.matchAll(/<script\b([^>]*)>/gi))
-      assert.ok(/src="\/a\//.test(m[1]) || /application\/ld\+json/.test(m[1]), `${f}: ${m[0]}`);
+      assert.ok(/src="\/a\//.test(m[1]) || /application\/(ld\+)?json/.test(m[1]), `${f}: ${m[0]}`);
     assert.doesNotMatch(s, /<style\b|\sstyle="|\son[a-z]+="|<iframe|<object|<embed/i, f);
-    assert.doesNotMatch(s, /<(?:script|img|link rel="(?:stylesheet|preload)")[^>]+(?:src|href)="(?:https?:)?\/\//, f);
+    assert.doesNotMatch(
+      world(s) ? s.replace(/<img src="https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/hqdefault_live\.jpg"/g, '') : s,
+      /<(?:script|img|link rel="(?:stylesheet|preload)")[^>]+(?:src|href)="(?:https?:)?\/\//,
+      f,
+    );
   }
 });
 it('structured data is valid and cannot close its own tag', () => {
@@ -64,7 +72,7 @@ it('public data holds no onion address', () => {
 it('titles, descriptions, canonical links and languages are in order', () => {
   const seen = new Set();
   for (const [f, s] of html) {
-    if (f.endsWith('404.html')) continue;
+    if (f.endsWith('404.html') || f.startsWith('dist/embed/')) continue;
     const t = s.match(/<title>([^<]+)/)[1],
       c = s.match(/rel="canonical" href="([^"]+)/)[1];
     assert.ok(!seen.has(t), `${f}: title used twice, ${t}`);

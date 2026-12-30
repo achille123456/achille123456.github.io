@@ -32,7 +32,7 @@ export const article = (n: News, open: (n: News) => void) =>
       h('time', { datetime: n.at, title: when(n.at) }, ago(n.at)),
       n.lang !== lang ? h('span', { class: 'lng' }, n.lang.toUpperCase()) : null,
     ),
-    h('h3', null, out(n.url, n.title)),
+    h('h2', null, out(n.url, n.title)),
     h(
       'p',
       { class: 'chips' },

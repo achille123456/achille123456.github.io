@@ -3,7 +3,7 @@ import { play as roll, type Player } from './video';
 import type { Sat } from './sats';
 import capitals from '../data/capitals.mjs';
 import { RAD, vec, km, wrap, subsolar, solarHour, type City, type V3 } from '../lib/geo';
-import { URLS, at, getJSON, parseEonet, parseKp, parseQuakes, type Ev, type Snapshot } from './lib/feeds';
+import { URLS, at, getJSON, parseCopy, parseEonet, parseKp, parseQuakes, type Ev, type Snapshot } from './lib/feeds';
 import { HUE, ICON, LAYERS, type Layer } from './lib/icons';
 import { words, type Voice } from './lib/text';
 import { fill, type Lang } from './i18n/meta';
@@ -633,7 +633,13 @@ function boot(root: HTMLElement) {
     try {
       const j = await getJSON(live('flights'), 40000);
       if (!Array.isArray(j?.planes) || Date.now() - j.at > OLD) return;
-      S.planes = j.planes.filter((p: Craft) => Array.isArray(p) && [1, 2, 3, 4, 5].every((i) => Number.isFinite(p[i])));
+      S.planes = j.planes.filter(
+        (p: Craft) =>
+          Array.isArray(p) &&
+          typeof p[0] === 'string' &&
+          typeof p[6] === 'string' &&
+          [1, 2, 3, 4, 5].every((i) => Number.isFinite(p[i])),
+      );
       globe.setPlanes(
         S.planes.map((p) => [p[1], p[2], p[4], p[5], p[7]] as Plane),
         j.at,
@@ -1431,6 +1437,23 @@ function boot(root: HTMLElement) {
   };
   const tvs = [...TV.filter((c) => c.tag === lang), ...TV.filter((c) => c.tag !== lang)],
     reel = (t: 'cam' | 'tv') => (t === 'tv' ? tvs : [...CAMS, SPACE[2]]);
+  function poster(box: HTMLElement, c: Cam) {
+    const b = el('button', 'start', el('i'), el('span', '', `${E.watch}: ${c.name}`));
+    b.type = 'button';
+    b.addEventListener('click', () => {
+      patrol(false);
+      tune(c, true);
+    });
+    const kids: HTMLElement[] = [b];
+    if (c.k === 'cam') {
+      const i = new Image();
+      i.alt = '';
+      i.src = `https://i.ytimg.com/vi/${c.ref}/hqdefault_live.jpg`;
+      kids.unshift(i);
+    }
+    box.classList.add('on');
+    box.replaceChildren(...kids);
+  }
   function tune(c: Cam, byHand = false) {
     tuned.cam = c;
     tuned.tab = c.k === 'tv' ? 'tv' : 'cam';
@@ -1442,7 +1465,9 @@ function boot(root: HTMLElement) {
       b.setAttribute('aria-pressed', String(b.dataset.tab === tuned.tab));
     tuned.p?.stop();
     tuned.p = null;
-    if (!mon.offsetWidth || (innerWidth < 900 && !byHand)) return;
+    if (!mon.offsetWidth) return;
+    // On a phone, nothing plays (or costs data) before it is asked for.
+    if (innerWidth < 900 && !byHand) return poster(mon.querySelector<HTMLElement>('.screen')!, c);
     let tries = 0;
     tuned.p = roll(mon.querySelector('.screen')!, c, {
       title: c.name,
@@ -2002,7 +2027,15 @@ function boot(root: HTMLElement) {
         }
     }
     if (Array.isArray(j?.items) && j.items.length) {
-      S.news = j.items.filter((n) => n && typeof n.title === 'string' && Number.isFinite(n.t) && web(n.url));
+      S.news = j.items.filter(
+        (n) =>
+          n &&
+          typeof n.title === 'string' &&
+          typeof n.src === 'string' &&
+          Number.isFinite(n.t) &&
+          web(n.url) &&
+          (n.cc === null || Object.hasOwn(CAP, n.cc)),
+      );
       S.newsAt = j.at;
     }
     refresh();
@@ -2068,6 +2101,7 @@ function boot(root: HTMLElement) {
         .catch(() => screens());
     const snap: Promise<Snapshot | null> = getJSON(live('snapshot'))
       .catch(() => getJSON(`${HERE}/snapshot.json`))
+      .then(parseCopy)
       .catch(() => null);
     await Promise.all([pull('quakes'), pull('events'), pull('kp'), pullNews()]);
     const s = await snap;

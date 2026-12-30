@@ -77,12 +77,12 @@ export default async function (app: HTMLElement) {
               D.claims.map((c) =>
                 h(
                   'li',
-                  null,
+                  { class: 'claim' },
                   h(
                     'span',
                     null,
                     h('strong', null, c.v ?? t('r_masked')),
-                    c.d ? ` ${c.d}` : '',
+                    c.d && c.d !== c.v ? ` ${c.d}` : '',
                     h(
                       'small',
                       { class: 'note' },

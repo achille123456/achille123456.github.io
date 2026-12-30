@@ -2,7 +2,7 @@
 
 Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est public sur la page **Sources** du site et dans `v1/health.json`.
 
-## Connectées, sans clé (21)
+## Connectées, sans clé (37)
 
 | Source | Apporte | Licence ou conditions | Relevée toutes les | Hôtes autorisés |
 | --- | --- | --- | --- | --- |
@@ -19,6 +19,7 @@ Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'éta
 | [CISA](https://www.cisa.gov/news-events/cybersecurity-advisories) | advisory | Public domain (US) | 1 h | www.cisa.gov |
 | [SANS ISC (diaries)](https://isc.sans.edu/) | advisory | CC BY-NC-SA 4.0 | 2 h | isc.sans.edu |
 | [C2IntelFeeds](https://github.com/drb-ra/C2IntelFeeds) | c2 | CC BY-NC-SA 4.0 | 6 h | raw.githubusercontent.com |
+| [abuse.ch Feodo Tracker](https://feodotracker.abuse.ch/) | c2 | CC0 1.0 | 1 h | feodotracker.abuse.ch |
 | [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) | phishing | MIT | 12 h | raw.githubusercontent.com |
 | [IPsum](https://github.com/stamparm/ipsum) | reputation | Unlicense | 24 h | raw.githubusercontent.com |
 | [TweetFeed](https://github.com/0xDanielLopez/TweetFeed) | ioc | CC0 1.0 | 30 min | raw.githubusercontent.com |
@@ -27,6 +28,21 @@ Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'éta
 | [ESET Research](https://github.com/eset/malware-ioc) | report | BSD 2-Clause | 12 h | codeload.github.com |
 | [MITRE ATT&CK](https://attack.mitre.org/) | actor | ATT&CK Terms of Use, © The MITRE Corporation | 7 j | raw.githubusercontent.com |
 | [MISP Galaxy](https://github.com/MISP/misp-galaxy) | actor | CC0 1.0 | 7 j | raw.githubusercontent.com |
+| [CERT-EU](https://cert.europa.eu/) | advisory | Title and link only | 2 h | cert.europa.eu |
+| [The Hacker News](https://thehackernews.com/) | news | Title and link only | 30 min | feeds.feedburner.com, thehackernews.com |
+| [BleepingComputer](https://www.bleepingcomputer.com/) | news | Title and link only | 30 min | www.bleepingcomputer.com, bleepingcomputer.com |
+| [Krebs on Security](https://krebsonsecurity.com/) | news | Title and link only | 30 min | krebsonsecurity.com |
+| [SecurityWeek](https://www.securityweek.com/) | news | Title and link only | 30 min | www.securityweek.com, securityweek.com |
+| [The Record](https://therecord.media/) | news | Title and link only | 30 min | therecord.media |
+| [Dark Reading](https://www.darkreading.com/) | news | Title and link only | 30 min | www.darkreading.com, darkreading.com |
+| [CyberScoop](https://cyberscoop.com/) | news | Title and link only | 30 min | cyberscoop.com |
+| [ZATAZ](https://www.zataz.com/) | news | Title and link only | 30 min | www.zataz.com, zataz.com |
+| [NCSC (UK)](https://www.ncsc.gov.uk/) | news | Title and link only | 2 h | www.ncsc.gov.uk, ncsc.gov.uk |
+| [CERT-EU (threat intelligence)](https://cert.europa.eu/) | news | Title and link only | 4 h | cert.europa.eu |
+| [Microsoft Security](https://www.microsoft.com/en-us/security/blog/) | news | Title and link only | 2 h | www.microsoft.com, microsoft.com |
+| [Cisco Talos (blog)](https://blog.talosintelligence.com/) | news | Title and link only | 2 h | blog.talosintelligence.com, talosintelligence.com |
+| [Unit 42 (blog)](https://unit42.paloaltonetworks.com/) | news | Title and link only | 2 h | unit42.paloaltonetworks.com, paloaltonetworks.com |
+| [Securelist (Kaspersky)](https://securelist.com/) | news | Title and link only | 2 h | securelist.com |
 
 ## Prêtes, en attente d'une clé gratuite (5)
 
@@ -40,14 +56,12 @@ Rien n'est lu et rien n'est affiché comme connecté tant que la clé n'existe p
 | [abuse.ch MalwareBazaar](https://abuse.ch/) | ioc | abuse.ch terms (fair use, non-commercial) | 1 h | mb-api.abuse.ch |
 | [AlienVault OTX](https://otx.alienvault.com/) | report | OTX terms of use | 2 h | otx.alienvault.com |
 
-## Écrites, jamais essayées contre le vrai service (4)
+## Écrites, jamais essayées contre le vrai service (2)
 
 Éteintes par défaut. La variable `EXTRA_FEEDS=1` les allume ; la page Sources dit alors si elles répondent.
 
 | Source | Apporte | Licence ou conditions | Relevée toutes les | Hôtes autorisés |
 | --- | --- | --- | --- | --- |
-| [CERT-EU](https://cert.europa.eu/) | advisory | Title and link only | 2 h | cert.europa.eu |
-| [Microsoft Security](https://www.microsoft.com/en-us/security/blog/) | advisory | Title and link only | 2 h | www.microsoft.com |
 | [Google Threat Intelligence](https://cloud.google.com/blog/topics/threat-intelligence) | advisory | Title and link only | 2 h | cloudblog.withgoogle.com, cloud.google.com |
 | [FortiGuard Labs](https://www.fortiguard.com/) | advisory | Title and link only | 2 h | www.fortiguard.com, fortiguard.fortinet.com |
 

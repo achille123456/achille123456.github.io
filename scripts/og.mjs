@@ -6,28 +6,30 @@ import { serve } from './serve.mjs';
 
 const TEXT = {
   en: [
-    'The world under attack, as it is really observed',
-    'Ransomware claims, malicious IPs, exploited flaws, state-linked groups. Every source named.',
+    'Global Cyber Intelligence Center',
+    'Ransomware, malicious IPs, exploited flaws, threat actors. Real data, every source named.',
+    'Algerian project',
   ],
   fr: [
-    'Le monde attaqué, tel qu’on l’observe vraiment',
-    'Rançongiciels, IP malveillantes, failles exploitées, groupes liés à des États. Chaque source est citée.',
+    'Global Cyber Intelligence Center',
+    'Rançongiciels, IP malveillantes, failles exploitées, groupes de menace. Données réelles, sources citées.',
+    'Projet algérien',
   ],
 };
 const s = await serve(4399),
   b = await chromium.launch();
 await mkdir('public/og', { recursive: true });
-for (const [lang, [title, sub]] of Object.entries(TEXT)) {
+for (const [lang, [title, sub, from]] of Object.entries(TEXT)) {
   const c = await b.newContext({ viewport: { width: 1200, height: 630 }, bypassCSP: true }),
     p = await c.newPage();
   await p.goto(`http://localhost:4399/${lang === 'fr' ? 'fr/' : ''}`);
   await p.addStyleTag({
-    content: `.top,.left,.right,.ctrl,.dock,.flash,.below,footer{display:none!important}.stage,#gl,#hit{position:fixed!important;inset:0!important;width:1200px!important;height:630px!important;max-width:none!important}#hit{--pad-l:560px!important;--pad-r:0px!important;--pad-t:20px!important;--pad-b:20px!important}
-  .og{position:fixed;inset:0;z-index:99;padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between;color:#e8eefc;background:linear-gradient(90deg,#04060d 26%,#04060dcc 46%,#04060d00 66%)}
-  .og b{display:flex;align-items:center;gap:18px;font-size:40px;font-stretch:118%;font-weight:660}.og strong{font-size:62px;line-height:1.06;font-stretch:118%;font-weight:660;letter-spacing:-.025em;max-width:660px;text-wrap:balance}.og span{font-size:24px;line-height:1.35;color:#b7c4dd;max-width:560px}`,
+    content: `.top,.rail,.tabs,.skip,.where,.left,.right,.ctrl,.dock,.flash,.below,footer{display:none!important}body{display:block!important}.stage,#gl,#hit{position:fixed!important;inset:0!important;width:1200px!important;height:630px!important;max-width:none!important}#hit{--pad-l:560px!important;--pad-r:0px!important;--pad-t:20px!important;--pad-b:20px!important}
+  .og{position:fixed;inset:0;z-index:99;padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between;color:#e8eefc;background:linear-gradient(90deg,#07090d 26%,#07090dcc 46%,#07090d00 66%)}
+  .og b{display:flex;align-items:center;gap:18px;font-size:40px;font-weight:660}.og strong{font-size:62px;line-height:1.06;font-weight:660;letter-spacing:-.025em;max-width:660px;text-wrap:balance}.og em{display:flex;align-items:center;gap:18px;font-style:normal;font-size:24px;font-weight:600}.og em img{border-radius:5px}.og span{font-size:24px;line-height:1.35;color:#b7c4dd;max-width:560px}`,
   });
   await p.evaluate(
-    ([title, sub]) => {
+    ([title, sub, from]) => {
       const o = document.createElement('div'),
         add = (t, x) => {
           const e = document.createElement(t);
@@ -41,10 +43,14 @@ for (const [lang, [title, sub]] of Object.entries(TEXT)) {
       o.firstChild.prepend(logo);
       add('strong', title);
       add('span', sub);
+      add('em', from);
+      const flag = new Image(66, 44);
+      flag.src = '/flag-dz.svg';
+      o.lastChild.prepend(flag);
       document.body.append(o);
       dispatchEvent(new Event('resize'));
     },
-    [title, sub],
+    [title, sub, from],
   );
   await p.waitForTimeout(9000);
   await writeFile(

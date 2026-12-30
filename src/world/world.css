@@ -302,7 +302,7 @@
   min-block-size: 29px;
   font-size: 14.5px;
   color: var(--soft);
-  opacity: 0.62;
+  opacity: 0.8;
   transition: opacity 0.2s;
 }
 .layers button:hover,
@@ -393,6 +393,33 @@
 .wall .screen::after,
 .screen:has(.disc)::after {
   display: none;
+}
+.start {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.start i {
+  inline-size: 60px;
+  block-size: 60px;
+  border-radius: 50%;
+  background: #07090dcc;
+  border: 1px solid var(--edge);
+  display: grid;
+  place-items: center;
+}
+.start i::before {
+  content: '';
+  border: 10px solid transparent;
+  border-inline: 16px solid var(--ink);
+  border-inline-end: 0;
+  margin-inline-start: 5px;
+}
+.start span {
+  position: absolute;
+  clip-path: inset(50%);
 }
 .wall [data-k='tv'] .cap b {
   display: none;

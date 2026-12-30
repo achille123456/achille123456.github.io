@@ -470,7 +470,7 @@ const T = {
   p_lead: ['One report per week and per month, worked out from the data on this site and compared with the period before. Print it or save it as a PDF.', 'Un rapport par semaine et par mois, calculé à partir des données du site et comparé à la période précédente. Vous pouvez l’imprimer ou l’enregistrer en PDF.'],
   t_algeria: ['Algeria: cyber threats, malicious IPs and ransomware', 'Algérie : cybermenaces, IP malveillantes et rançongiciels'],
   d_algeria: ['What open sources say about Algeria: organisations named by ransomware groups, reported addresses by operator, news, and who to call after an attack.', 'Ce que les sources ouvertes disent de l’Algérie : organisations citées par des rançongiciels, adresses signalées par opérateur, actualités, et qui contacter après une attaque.'],
-  g_lead: ['The site is made by an Algerian, so Algeria has its own page: what open sources publish about the country, and who to contact after an attack.', 'Ce site est fait par un Algérien, alors l’Algérie a sa page : ce que les sources ouvertes publient sur le pays, et qui contacter après une attaque.'],
+  g_lead: ['Tellurion is an Algerian project, so the country has its own page: what open sources publish about the country, and who to contact after an attack.', 'Tellurion est un projet algérien, le pays a donc sa page : ce que les sources ouvertes publient sur le pays, et qui contacter après une attaque.'],
   g_note: ['The flag in {n} points of light. Drag to turn.', 'Le drapeau en {n} points de lumière. Glissez pour tourner.'],
   g_flag: ['Flag', 'Drapeau'],
   g_claims: ['Organisations named by ransomware groups', 'Organisations citées par des groupes de rançongiciel'],

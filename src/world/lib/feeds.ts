@@ -78,6 +78,46 @@ export function parseQuakes(j: any): Ev[] {
   return out.sort((a, b) => b.t - a.t).slice(0, MOST);
 }
 
+/** The copy kept with the pages is checked again: a file read from the network is never trusted for its shape. */
+export function parseCopy(j: any): Snapshot {
+  const ok = (kinds: string[]) => (e: any) =>
+    kinds.includes(e.kind) &&
+    num(e.t) &&
+    num(e.lat) &&
+    num(e.lon) &&
+    Math.abs(e.lat) <= 90 &&
+    Math.abs(e.lon) <= 180 &&
+    (e.kind !== 'quake' || num(e.mag));
+  const clean = (e: any): Ev => {
+    const track = rows(e.track).filter((p) => Array.isArray(p) && num(p[0]) && num(p[1]) && num(p[2]));
+    return {
+      id: String(e.id).slice(0, 80),
+      kind: e.kind,
+      t: e.t,
+      lat: e.lat,
+      lon: e.lon,
+      title: String(e.title ?? '').slice(0, 200),
+      url: web(e.url),
+      mag: num(e.mag) ? Math.min(10, e.mag) : undefined,
+      depth: num(e.depth) ? e.depth : undefined,
+      tsunami: e.tsunami === true,
+      size: num(e.size) ? e.size : undefined,
+      unit: typeof e.unit === 'string' ? e.unit.slice(0, 12) : undefined,
+      ...(track.length > 1 && { track }),
+    };
+  };
+  return {
+    at: num(j?.at) ? j.at : null,
+    quakes: rows(j?.quakes)
+      .filter(ok(['quake']))
+      .map(clean),
+    events: rows(j?.events)
+      .filter(ok(['fire', 'storm', 'volcano']))
+      .map(clean),
+    kp: rows(j?.kp).filter((k) => num(k.t) && num(k.v)),
+  };
+}
+
 const KIND: Record<string, Kind> = { wildfires: 'fire', severeStorms: 'storm', volcanoes: 'volcano' };
 export function parseEonet(j: any): Ev[] {
   const out: Ev[] = [];

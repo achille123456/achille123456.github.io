@@ -51,7 +51,7 @@ const code = `<iframe src="${abs(`/embed/${lang}/`)}" title="Tellurion" width="1
   {!at && (
     <div class="paper">
       <section class="wrap"><h2>{d.sec.why}</h2><dl class="whys">{d.sec.whys.map(([a, b]) => <div><dt>{a}</dt><dd>{b}</dd></div>)}</dl></section>
-      <section class="wrap duo"><div class="prose"><h2>{d.sec.embed}</h2><p>{d.sec.embedText}</p></div><div class="embed-code"><pre tabindex="0"><code>{code}</code></pre><button type="button" data-copy={code} data-done={d.ui.copied}>{d.sec.copy}</button></div></section>
+      <section class="wrap duo"><div class="prose"><h2>{d.sec.embed}</h2><p>{d.sec.embedText}</p></div><div class="embed-code"><pre tabindex="0"><code>{code}</code></pre><button type="button" data-copy data-done={d.ui.copied}>{d.sec.copy}</button></div></section>
       <section class="wrap duo"><h2>{d.sec.faq}</h2><div class="faq">{d.faq.map(([q, a]) => <details><summary>{q}</summary><p>{a}</p></details>)}</div></section>
     </div>
   )}
@@ -61,7 +61,7 @@ const code = `<iframe src="${abs(`/embed/${lang}/`)}" title="Tellurion" width="1
     b.addEventListener('click', async () => {
       const was = b.textContent;
       try {
-        await navigator.clipboard.writeText(b.dataset.copy!);
+        await navigator.clipboard.writeText(document.querySelector('.embed-code code')!.textContent!);
         b.textContent = b.dataset.done!;
         setTimeout(() => (b.textContent = was), 2500);
       } catch {

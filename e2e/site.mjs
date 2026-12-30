@@ -1,6 +1,6 @@
 /**
  * The built site in a real browser: every page, both languages, desktop and phone, accessibility (axe),
- * keyboard, hostile data, missing data, no WebGL. BROWSER=chromium|firefox|webkit. Run "npm run build" first.
+ * keyboard, hostile data, missing data, no WebGL. BROWSER=chromium|firefox|webkit|msedge. Run "npm run build" first.
  */
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
@@ -10,7 +10,7 @@ import * as pw from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 const NAME = process.env.BROWSER ?? 'chromium',
-  PORT = 4400 + ['chromium', 'firefox', 'webkit'].indexOf(NAME),
+  PORT = 4400 + ['chromium', 'firefox', 'webkit', 'msedge'].indexOf(NAME),
   URL0 = `http://localhost:${PORT}`;
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const under = (d) =>
@@ -24,13 +24,15 @@ const PAGES = [
   '/fr/',
   ...under('/fr/'),
   '/fr/pays/france/',
+  '/world/sources/',
+  '/embed/fr/',
 ];
 const DESK = { width: 1440, height: 900 },
   PHONE = { width: 390, height: 844 };
 let web, server;
 before(async () => {
   server = await serve(PORT);
-  web = await pw[NAME].launch();
+  web = await (NAME === 'msedge' ? pw.chromium.launch({ channel: 'msedge' }) : pw[NAME].launch());
 });
 after(async () => {
   await web?.close();
@@ -58,6 +60,11 @@ async function open(path, { size = DESK, data = {}, down = false, wait = 1200, .
       body: data[f] ? JSON.stringify(data[f](JSON.parse(s))) : s,
     });
   });
+  // The world pages also read outside feeds and cameras. Here they must cope without them.
+  await p.route(
+    (u) => u.hostname !== 'localhost' && u.protocol.startsWith('http'),
+    (r) => (/\/v1\//.test(r.request().url()) ? r.fallback() : r.abort()),
+  );
   await p.goto(URL0 + path);
   await p.waitForTimeout(wait);
   return { p, c, log };
@@ -81,7 +88,13 @@ for (const [name, size] of [
     each(PAGES, async (path) => {
       const { p, c, log } = await open(path, { size });
       try {
-        assert.deepEqual(log, []);
+        const world = await p.locator('body.wd').count();
+        assert.deepEqual(
+          log.filter(
+            (l) => !(world && /Failed to load resource|Cross-Origin Request Blocked|due to access control/.test(l)),
+          ),
+          [],
+        );
         assert.ok(
           (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0,
           'wider than the screen',

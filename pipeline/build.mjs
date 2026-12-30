@@ -1,5 +1,6 @@
 /** Turns what the connectors stored into the public files. Pure: same input, same output, no network. */
 import { id, ip4, ip6, sha } from './clean.mjs';
+import { ofDomain } from './countries.mjs';
 import { networks } from './networks.mjs';
 import { reports as periods } from './reports.mjs';
 import { problem } from './schema.mjs';
@@ -81,6 +82,8 @@ export function build(state, { now, bin, net, days = {} }) {
     seenAt = (k) => new Date(state[k]?.at ?? now).toISOString();
   const claims = Object.values(data('rlive')?.months ?? {})
       .flat()
+      // Months read long ago get today's rule: the national domain wins over the country typed in the list.
+      .map((c) => ({ ...c, cc: ofDomain(c.d ?? '') ?? c.cc }))
       .sort((a, b) => (a.pub < b.pub ? 1 : -1)),
     press = data('rpress')?.items ?? [],
     kev = data('kev') ?? [],

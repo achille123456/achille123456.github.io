@@ -103,6 +103,16 @@ test('the list of victims keeps everyone, and says when a name is withheld', () 
   assert.equal(v.length, 3);
   assert.deepEqual(v.map((r) => r[4]).sort(), ['Org 1', 'Org 3', null].sort());
 });
+test('the national domain of a victim corrects the country, even for months read long ago', () => {
+  const s = state();
+  s.rlive.data.months['2026-10'] = [
+    C(7, { pub: '2026-10-09T01:00:00.000Z', cc: 'DZ', d: 'office.cl' }),
+    C(8, { pub: '2026-10-09T02:00:00.000Z', cc: 'DZ', d: 'office.com' }),
+  ];
+  const rows = build(s, { now: NOW, bin, days: {} }).files['victims/2026-10.json'];
+  assert.match(JSON.stringify(rows), /office\.cl","CL"/);
+  assert.match(JSON.stringify(rows), /office\.com","DZ"/);
+});
 test('no arc without two published ends, none from a country to itself', () => {
   const f = build(state(), { now: NOW, bin }).files['summary.json'].flows;
   assert.deepEqual(

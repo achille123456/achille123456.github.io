@@ -804,6 +804,13 @@ svg {
 .rank button {
   color: var(--ink);
 }
+.claim small {
+  display: block;
+}
+.claim b {
+  white-space: nowrap;
+  font-weight: 500;
+}
 /* ── pages ── */
 .intro {
   padding: 44px 0 26px;
@@ -1035,6 +1042,12 @@ svg {
   justify-content: space-between;
   align-items: start;
   margin-bottom: 14px;
+}
+.fig figcaption > div {
+  flex: 1;
+}
+.fig figcaption > button {
+  flex: none;
 }
 .fig figcaption p {
   font-size: 13px;
@@ -1916,9 +1929,9 @@ body:not(.ops) {
   max-width: 74ch;
   font-size: 13px;
   color: #c3cee4;
-  text-shadow:
-    0 0 10px var(--void),
-    0 0 4px var(--void);
+  padding: 6px 14px;
+  border-radius: var(--r2);
+  background: #07090db8;
 }
 .modes {
   display: flex;
@@ -2177,11 +2190,11 @@ details summary {
   margin-inline-start: auto;
   font-size: 11px;
 }
-.art h3 {
+.art h2 {
   font-size: 15.5px;
   line-height: 1.38;
 }
-.art h3 a {
+.art h2 a {
   color: var(--ink);
 }
 .art .chips {
@@ -2413,5 +2426,8 @@ details summary {
     translate: none;
     order: 0;
     align-self: flex-start;
+  }
+  #win {
+    order: 2;
   }
 }

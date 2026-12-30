@@ -37,7 +37,7 @@ const brief = snap.at ? W.brief(snap, cities, now, news[0]?.title, topic) : [];
   {!embed && (
     <div class="deck">
       <p class="lock" hidden><b></b><span></span></p>
-      <div class="strip">{[0, 1, 2, 3, 4].map(() => <button type="button" class="slot"><span class="screen"></span><span class="cap"><b dir="auto"></b><small></small></span></button>)}</div>
+      <div class="strip">{[1, 2, 3, 4, 5].map((i) => <button type="button" class="slot"><span class="screen"></span><span class="cap"><b dir="auto">{E.cam} {i}</b><small></small></span></button>)}</div>
     </div>
   )}
   <div class="side">

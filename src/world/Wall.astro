@@ -17,7 +17,7 @@ const all = lots.flatMap(([g, l]) => l.map((c, i) => ({ g, c, o: (i + 0.5) / l.l
     <div class="pick" role="group" aria-label={E.wall}>{(['all', 'city', 'wild', 'tv', 'road', 'space'] as const).map((g) => <button type="button" data-g={g} aria-pressed={g === 'all' ? 'true' : 'false'}>{E[g]}</button>)}</div>
   </header>
   <ul>{all.map(({ g, c }) => (
-    <li data-g={g}><button type="button" data-cam={uid(c)} data-k={c.k} aria-label={`${E.watch}: ${c.name}`}>
+    <li data-g={g}><button type="button" data-cam={uid(c)} data-k={c.k}>
       <span class="screen">{c.k === 'cam' ? <img src={`https://i.ytimg.com/vi/${c.ref}/hqdefault_live.jpg`} alt="" loading="lazy" decoding="async" width="480" height="360" data-yt={c.ref} /> : c.k === 'tv' && <em>{c.name}</em>}</span>
       <span class="cap"><b dir="auto">{c.name}</b><small>{[c.cc && W.country(c.cc), E[FORM[c.k]]].filter(Boolean).join(' · ')}</small></span>
     </button></li>))}</ul>
