@@ -29,13 +29,14 @@ Le diagnostic a été fait avant toute modification, sur le code, sur les donné
 | Cinq états de source, dont un seul pour « ne répond plus » | Santé peu lisible | Sept états calculés d'après la dernière réponse |
 | Aucun export STIX, CSV sur une seule page | Pas d'usage professionnel | CSV et JSON partout, STIX 2.1 là où il a un sens |
 | Le DNS de Google (`8.8.8.8`) signalé avec 88 de confiance, car cité dans un rapport | Risque de blocage à tort | Listes d'alerte de MISP : 23 citations écartées |
-| Aucune exécution planifiée par GitHub ce jour-là | Données figées sans intervention | Voir la page Sources : l'âge des données est toujours affiché |
+| Aucune exécution planifiée par GitHub ce jour-là | Données figées sans intervention | Chaque collecte lance la suivante tant que le calendrier de GitHub ne répond pas ; l'âge des données est toujours affiché |
+| Une collecte entière échouait quand la forme d'une donnée gardée changeait | Mise à jour bloquée | La source est relue aussitôt quand son connecteur change de forme |
 
 ## 3. Ce qui a été construit
 
 | Demande | Résultat |
 | --- | --- |
-| Accueil | Huit chiffres avec période, source, heure et définition ; globe à dix couches ; fil d'événements filtrable ; à corriger d'abord ; incidents confirmés ; Afrique et Maghreb ; état des sources |
+| Accueil | Cinq chiffres avec période, source, définition, évolution et courbe de 30 jours ; planisphère animé ou globe à dix couches ; alertes récentes filtrables ; tendances, secteurs, groupes, derniers rapports ; à corriger d'abord ; incidents confirmés ; Afrique et Maghreb ; état des sources |
 | Incidents | Confirmé, rapporté, revendiqué et officiel séparés ; filtres par secteur, pays, gravité, confiance, priorité ; techniques et indicateurs liés |
 | Rançongiciels | 7, 30 et 90 jours, comparaison de quatre groupes, fiche par groupe |
 | Vulnérabilités | Priorité P1 à P4 avec ses raisons, versions, vecteur, EPSS, KEV, liste européenne, exploit public, correctif, délai CISA |
@@ -61,4 +62,5 @@ Le diagnostic a été fait avant toute modification, sur le code, sur les donné
 - Le secteur lu dans un nom peut être faux ; il est signalé comme tel.
 - SOCRadar, GreyNoise et VirusTotal ne sont pas connectés : contrat ou clé payante. ThreatFox, URLhaus, MalwareBazaar, OTX, AbuseIPDB et Cloudflare Radar sont prêts et attendent une clé gratuite.
 - L'historique des adresses attaquantes commence avec la collecte de ce site.
-- GitHub n'assure pas l'heure de ses tâches planifiées.
+- GitHub n'assure pas l'heure de ses tâches planifiées. Le relais entre collectes s'arrête si GitHub Actions s'arrête.
+- La courbe des IP malveillantes commence le jour où le site a commencé à les compter.

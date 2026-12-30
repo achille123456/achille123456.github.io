@@ -6,7 +6,7 @@ Projet algérien 🇩🇿. Plateforme publique de renseignement sur les menaces 
 
 | Rubrique | Contenu |
 | --- | --- |
-| Vue globale | Chiffres du jour avec leur définition, globe à dix couches, fil d'événements, briefing ; Afrique et Maghreb ; Algérie ; Monde |
+| Vue globale | Cinq chiffres avec leur courbe sur 30 jours et leur définition, planisphère animé qui devient globe, dix couches, alertes récentes, tendances, secteurs, groupes, rapports, briefing ; Afrique et Maghreb ; Algérie ; Monde |
 | Cyberattaques | Incidents des 45 derniers jours, systèmes industriels (OT/ICS), chaîne d'approvisionnement |
 | Ransomwares | Revendications, groupes, comparaison, tendances à 7, 30 et 90 jours |
 | Vulnérabilités | KEV, liste européenne, CVSS, EPSS, exploits publics, versions, correctifs, priorité P1 à P4 |
@@ -35,7 +35,9 @@ Navigateur  ←  CDN  ←  API en lecture seule (branche live, v1/*.json)  ←�
 | `pipeline/build.mjs`, `modules.mjs` | Fusion, corrélation, fichiers publics |
 | `pipeline/score.mjs`, `priority.mjs`, `state.mjs` | Confiance, priorité, état des sources |
 | `src/client/lib/save.ts`, `stix.ts` | Exports CSV, JSON et STIX 2.1 |
-| `src/client/globe.ts`, `stage.ts` | Moteur du globe |
+| `src/client/globe.ts`, `stage.ts` | Moteur de la carte et du globe |
+| `src/client/board.ts`, `lib/charts.ts` | Panneaux de l'accueil, graphiques |
+| `src/client/settings.ts` | Réglages : animations, carte ou globe (gardés dans le navigateur) |
 | `src/client/scene.ts`, `shapes.ts`, `scenes.ts` | Moteur des scènes 3D et mise en espace des données |
 | `src/client/pages/` | Une page, un module |
 | `src/world/`, `pipeline/world/` | Rubrique Monde, avec sa propre politique de sécurité |
@@ -98,7 +100,7 @@ git fetch origin live-backup && git push --force origin FETCH_HEAD:refs/heads/li
 
 **Ajouter une clé** : dépôt → Settings → Secrets and variables → Actions → New repository secret, avec un nom de `.env.example`. La source s'allume à la collecte suivante. Pour changer une clé : la révoquer chez le fournisseur, puis remplacer le secret.
 
-**Limites de l'offre gratuite** : GitHub retarde parfois les tâches planifiées de plusieurs minutes, les suspend après 60 jours sans activité (un e-mail prévient) et conseille moins de 100 Go de trafic par mois. Usage non commercial, comme plusieurs licences de données.
+**Limites de l'offre gratuite** : GitHub retarde parfois les tâches planifiées, ou ne les lance pas du tout. Chaque collecte vérifie donc que le calendrier fonctionne ; sinon elle lance elle-même la suivante, environ dix minutes après, et la reconstruction du site toutes les trois heures. GitHub suspend aussi les tâches après 60 jours sans activité (un e-mail prévient) et conseille moins de 100 Go de trafic par mois. Usage non commercial, comme plusieurs licences de données.
 
 ## Règles
 
