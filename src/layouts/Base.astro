@@ -4,6 +4,7 @@ import '../styles/site.css';
 import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
 import { D, HREFLANG, LANGS, LOCALE, NAMES, TOPICS, home, path, type Lang, type Topic } from '../i18n';
 import { ld } from '../lib/server';
+import { policy } from '../lib/policy';
 interface Props { lang: Lang; title: string; desc: string; at?: Topic | 'about'; bare?: boolean; data?: unknown[] }
 const { lang, title, desc, at, bare, data = [] } = Astro.props;
 const d = D[lang], abs = (p: string) => new URL(p, Astro.site).href, url = abs(path(lang, at));
@@ -17,6 +18,8 @@ const graph = [
 <html lang={HREFLANG[lang]}>
   <head>
     <meta charset="utf-8" />
+    {policy && <meta http-equiv="Content-Security-Policy" content={policy} />}
+    {policy && <meta name="referrer" content="strict-origin-when-cross-origin" />}
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{title}</title>
     <meta name="description" content={desc} />
