@@ -27,32 +27,32 @@ jobs:
         if: steps.pause.outputs.on
         with: { path: pause/maintenance }
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: "!steps.pause.outputs.on"
+        if: '!steps.pause.outputs.on'
         with: { ref: source, persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        if: "!steps.pause.outputs.on"
+        if: '!steps.pause.outputs.on'
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
-        if: "!steps.pause.outputs.on"
+        if: '!steps.pause.outputs.on'
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
       - name: Data
-        if: "!steps.pause.outputs.on"
+        if: '!steps.pause.outputs.on'
         run: |
           mkdir live
           if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar x -C live; fi
-          if [ ! -f live/v1/news.json ]; then node pipeline/run.mjs live; fi
+          if [ ! -f live/v1/first.json ]; then node pipeline/run.mjs live; fi
           if [ ! -f live/world/snapshot.json ]; then node pipeline/world.mjs live; fi
       # Satellite image of the day and road cameras; yesterday's files are used when a source is down.
       - run: node scripts/planet.mjs
-        if: "!steps.pause.outputs.on"
+        if: '!steps.pause.outputs.on'
         continue-on-error: true
       - run: SITE_URL="https://${GITHUB_REPOSITORY#*/}" npm run build
-        if: "!steps.pause.outputs.on"
+        if: '!steps.pause.outputs.on'
       # After the build: these tests also read the pages that are about to go out.
       - run: npm test
-        if: "!steps.pause.outputs.on"
+        if: '!steps.pause.outputs.on'
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        if: "!steps.pause.outputs.on"
+        if: '!steps.pause.outputs.on'
         with: { path: dist }
   # Apart, so that the job that runs packages from the internet cannot publish anything by itself.
   deploy:
