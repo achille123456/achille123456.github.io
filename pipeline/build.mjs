@@ -1,0 +1,247 @@
+/** Turns what the connectors stored into the public files. Pure: same input, same output, no network. */
+import codes from '../src/data/ip-codes.mjs';
+import { id, sha } from './clean.mjs';
+import { ISO } from './countries.mjs';
+import { problem } from './schema.mjs';
+import { BASE } from './score.mjs';
+import { SERVICES } from './connectors/network.mjs';
+
+const DAY = 864e5,
+  dayOf = (t) => new Date(t).toISOString().slice(0, 10),
+  iso = (h) => new Date(h * 36e5).toISOString();
+export function locator(bin) {
+  const v = new DataView(bin.buffer, bin.byteOffset, bin.byteLength),
+    n = v.getUint32(0, true);
+  return (ip) => {
+    const q = ip.split('.').reduce((a, x) => a * 256 + Number(x), 0);
+    let lo = 0,
+      hi = n - 1;
+    while (lo < hi) {
+      const m = (lo + hi + 1) >> 1;
+      if (v.getUint32(4 + m * 4, true) <= q) lo = m;
+      else hi = m - 1;
+    }
+    const c = codes[v.getUint8(4 + n * 4 + lo)] ?? '';
+    return ISO.has(c) ? c : null;
+  };
+}
+const top = (m, n) => [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).slice(0, n);
+const tally = (l) => {
+  const m = new Map();
+  for (const x of l) if (x) m.set(x, (m.get(x) ?? 0) + 1);
+  return m;
+};
+const flat = (s) => String(s).toLowerCase().replace(/[^a-z\d]/g, '');
+
+export function build(state, { now, bin, days = {} }) {
+  const data = (k) => state[k]?.data ?? null,
+    where = locator(bin),
+    today = dayOf(now),
+    ago = (d) => new Date(now - d * DAY).toISOString(),
+    seenAt = (k) => new Date(state[k]?.at ?? now).toISOString();
+  const claims = Object.values(data('rlive')?.months ?? {}).flat().sort((a, b) => (a.pub < b.pub ? 1 : -1)),
+    press = data('rpress')?.items ?? [],
+    kev = data('kev') ?? [],
+    crit = data('nvd')?.items ?? [],
+    kevCvss = data('nvdkev') ?? {},
+    epss = data('epss')?.scores ?? {},
+    att = data('attack') ?? { groups: [], tech: [], soft: [], camps: [], tactics: [] },
+    misp = data('misp') ?? [],
+    c2 = data('c2intel') ?? { items: [], first: {} },
+    phish = data('phishdb') ?? { items: [], first: {} },
+    block = data('blocklist') ?? {},
+    shield = data('dshield') ?? { ips: [], ports: [], level: null },
+    radar = data('radar'),
+    reports = ['talos', 'unit42', 'eset', 'otx'].flatMap((s) => (data(s) ?? []).map((r) => ({ ...r, src: s })));
+
+  // ── correlation ─────────────────────────────────────────────────────────
+  const inPress = new Map(press.filter((p) => p.k).map((p) => [p.k, p]));
+  const byAlias = new Map();
+  for (const g of att.groups) for (const a of [g.name, ...g.alias]) if (flat(a).length > 3) byAlias.set(flat(a), g.id);
+  const softByName = new Map(att.soft.flatMap((s) => [s.name, ...s.alt].map((a) => [flat(a), s.id])));
+  const attOf = (name) => byAlias.get(flat(name)) ?? null;
+  // A whole word of the title that is a known group name: no guess on short or common words.
+  const longAlias = [...new Set(att.groups.flatMap((g) => [g.name, ...g.alias].filter((a) => a.length > 4 || /\d/.test(a)).map((a) => `${a}\t${g.id}`)))].map((x) => x.split('\t'));
+  const mentioned = (t) => {
+    const s = ` ${t.toLowerCase().replace(/[^a-z\d]+/g, ' ')} `;
+    return [...new Set(longAlias.filter(([a]) => s.includes(` ${a.toLowerCase().replace(/[^a-z\d]+/g, ' ')} `)).map((x) => x[1]))].slice(0, 5);
+  };
+  const advisories = ['certfr', 'cisa', 'certeu', 'msrc', 'gti', 'fortiguard'].flatMap((s) => (data(s) ?? []).map((a) => ({ ...a, src: s })));
+  const advOf = new Map();
+  for (const a of advisories) for (const c of a.cves) advOf.set(c, [...(advOf.get(c) ?? []), [a.src, a.title, a.url]].slice(0, 6));
+
+  // ── events ──────────────────────────────────────────────────────────────
+  const raw = [],
+    since = ago(45);
+  for (const c of claims)
+    if (c.pub > since) {
+      const p = c.k && inPress.get(c.k),
+        near = p && Math.abs(Date.parse(p.at) - Date.parse(c.at)) < 45 * DAY;
+      raw.push({ id: c.id, type: 'ransom', src: 'rlive', at: c.at, pub: c.pub, seen: seenAt('rlive'), cc: c.cc, loc: 'victim', sev: 'medium', status: 'claimed', conf: BASE.rlive + (near || c.press ? 25 : 0), url: c.url || 'https://www.ransomware.live/', g: c.g, sector: c.sector, press: c.press ?? (near ? p.url : null), rel: near ? [p.id] : undefined });
+    }
+  for (const p of press) if (p.at > since) raw.push({ id: p.id, type: 'incident', src: 'rpress', at: p.at, pub: p.pub, seen: seenAt('rpress'), cc: p.cc, loc: 'victim', sev: 'high', status: 'reported', conf: BASE.rpress, url: p.url, title: p.title, who: p.victim, via: p.via });
+  for (const v of kev) if (v.added > since.slice(0, 10)) raw.push({ id: id('kev', v.cve), type: 'kev', src: 'kev', at: `${v.added}T12:00:00.000Z`, day: 1, pub: `${v.added}T12:00:00.000Z`, seen: seenAt('kev'), cc: null, sev: 'critical', status: 'official', conf: BASE.kev, url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', title: `${v.cve} · ${v.vendor} ${v.product}`, cve: [v.cve], ransom: v.ransom || undefined });
+  const inKev = new Set(kev.map((v) => v.cve));
+  for (const v of crit) if (!inKev.has(v.cve) && v.pub && v.cvss >= 9) raw.push({ id: id('cve', v.cve), type: 'cve', src: 'nvd', at: v.pub, pub: v.pub, seen: seenAt('nvd'), cc: null, sev: 'high', status: 'official', conf: BASE.nvd, url: `https://nvd.nist.gov/vuln/detail/${v.cve}`, title: `${v.cve}${v.vendor || v.product ? ` · ${[v.vendor, v.product].filter(Boolean).join(' ')}` : ''}`, cve: [v.cve], cvss: v.cvss });
+  for (const a of advisories) if (a.at > since) raw.push({ id: a.id, type: 'advisory', src: a.src, at: a.at, pub: a.at, seen: seenAt(a.src), cc: null, sev: a.sev, status: 'official', conf: BASE[a.src] ?? 80, url: a.url, title: a.title, sum: a.sum || undefined, cve: a.cves.length ? a.cves : undefined });
+  for (const r of reports) if (r.at > since) raw.push({ id: id('rep', r.id), type: 'report', src: r.src, at: r.at, day: 1, pub: r.at, seen: seenAt(r.src), cc: null, sev: 'medium', status: 'reported', conf: BASE[r.src], url: r.url, title: r.title, n: r.ioc.length, act: mentioned(r.title) });
+  let dropped = 0;
+  const once = new Set(),
+    events = [];
+  for (const e of raw.sort((a, b) => (a.pub < b.pub ? 1 : a.pub > b.pub ? -1 : a.id < b.id ? -1 : 1))) {
+    if (Date.parse(e.pub) > now) e.pub = new Date(now).toISOString();
+    if (Date.parse(e.at) > now) e.at = e.pub;
+    const bad = problem(e);
+    if (bad || once.has(e.id)) {
+      if (bad) dropped++;
+      continue;
+    }
+    once.add(e.id);
+    events.push(e);
+  }
+
+  // ── indicators ──────────────────────────────────────────────────────────
+  const slow = new Map(), fast = new Map(), inSources = new Map();
+  const put = (store, value, rec) => {
+    const k = sha(value).slice(0, 14);
+    (store.get(k) ?? store.set(k, []).get(k)).push(rec);
+    if (!['ipsum'].includes(rec[0])) (inSources.get(k) ?? inSources.set(k, new Set()).get(k)).add(rec[0]);
+  };
+  const h = (x) => (x ? iso(x).slice(0, 13) + 'Z' : null);
+  const cc = {}, at = (c) => (cc[c] ??= {}), add = (c, k, n = 1) => { if (c) at(c)[k] = (at(c)[k] ?? 0) + n; };
+  const nowH = Math.floor(now / 36e5), services = Object.fromEntries(SERVICES.map((s) => [s, 0])), todayBy = {}, startH = Math.floor(Date.parse(today) / 36e5);
+  let obs24 = 0, new24 = 0, known = Infinity;
+  for (const [ip, [mask, first, last]] of Object.entries(block)) {
+    const c = where(ip);
+    put(fast, ip, ['blocklist', SERVICES.filter((_, i) => mask & (1 << i)).join(','), h(first), h(last), c]);
+    if (last > nowH - 24) {
+      obs24++;
+      add(c, 'a');
+      SERVICES.forEach((s, i) => mask & (1 << i) && services[s]++);
+    }
+    if (last >= startH && c) todayBy[c] = (todayBy[c] ?? 0) + 1;
+    known = Math.min(known, first);
+  }
+  for (const [ip, n] of shield.ips) {
+    const c = where(ip);
+    add(c, 'd', n);
+    put(slow, ip, ['dshield', String(n), null, seenAt('dshield').slice(0, 10), c]);
+  }
+  const c2day = state.c2intel?.at ? dayOf(state.c2intel.at) : today;
+  const infraC2 = c2.items.map((x) => {
+    const c = x.k === 'ip' ? where(x.v) : null;
+    add(c, 'c2');
+    if (c2.first[x.v] > nowH - 24) new24++;
+    put(slow, x.v, ['c2intel', x.tool, h(c2.first[x.v]), c2day, c]);
+    return { v: x.v, k: x.k, tool: x.tool, port: x.port, cc: c, first: h(c2.first[x.v]), soft: softByName.get(flat(x.tool)) ?? null };
+  });
+  for (const ip of phish.items) {
+    const c = where(ip);
+    add(c, 'ph');
+    if (phish.first[ip] > nowH - 24) new24++;
+    put(slow, ip, ['phishdb', '', h(phish.first[ip]), dayOf(state.phishdb.at), c]);
+  }
+  for (const [ip, n] of Object.entries(data('ipsum')?.ips ?? {})) put(slow, ip, ['ipsum', String(n), null, (data('ipsum').at ?? seenAt('ipsum')).slice(0, 10), where(ip)]);
+  for (const r of reports) {
+    for (const v of r.ioc) put(slow, v, [r.src, r.id, r.at?.slice(0, 10) ?? null, null, null]);
+    if (r.at > ago(1)) new24 += r.ioc.length;
+  }
+  for (const s of ['threatfox', 'urlhaus', 'bazaar'])
+    for (const x of data(s) ?? []) {
+      const c = x.ip ? where(x.ip) : null;
+      put(slow, x.x, [s, x.tag, x.at.slice(0, 13) + 'Z', x.at.slice(0, 10), c]);
+      if (x.at > ago(1)) new24++;
+      if (x.c2) add(c, 'c2');
+    }
+  const pairs = new Map();
+  for (const s of inSources.values()) if (s.size > 1) { const l = [...s].sort(); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) pairs.set(`${l[i]} ${l[j]}`, (pairs.get(`${l[i]} ${l[j]}`) ?? 0) + 1); }
+  const shards = (m) => {
+    const out = Array.from({ length: 256 }, () => ({}));
+    for (const k of [...m.keys()].sort()) out[parseInt(k.slice(0, 2), 16)][k.slice(2)] = m.get(k);
+    return out;
+  };
+
+  // ── countries, history ──────────────────────────────────────────────────
+  for (const c of claims) {
+    add(c.cc, 'rw365');
+    if (c.pub > ago(30)) add(c.cc, 'rw30');
+  }
+  for (const p of press) { add(p.cc, 'inc365'); if (p.at > ago(30)) add(p.cc, 'inc30'); }
+  const flows = new Map();
+  for (const m of misp)
+    if (m.from)
+      for (const t of m.to) {
+        if (t === m.from) continue;
+        const k = `${m.from}${t}`, f = flows.get(k) ?? flows.set(k, []).get(k);
+        f.push(m.name);
+      }
+  for (const m of misp) { for (const t of m.to) add(t, 'apt'); if (m.from) add(m.from, 'from'); }
+  if (Object.keys(todayBy).length) days = { ...days, [today]: todayBy };
+  days = Object.fromEntries(Object.entries(days).sort().slice(-400));
+  const cal = Array.from({ length: 365 }, (_, i) => dayOf(now - (364 - i) * DAY)), slot = new Map(cal.map((d, i) => [d, i])), zero = () => new Array(365).fill(0);
+  const sRansom = zero(), sKev = zero(), sPress = zero(), geo = {};
+  for (const c of claims) {
+    const i = slot.get(c.pub.slice(0, 10));
+    if (i === undefined) continue;
+    sRansom[i]++;
+    if (c.cc) (geo[cal[i]] ??= {})[c.cc] = ((geo[cal[i]] ??= {})[c.cc] ?? 0) + 1;
+  }
+  for (const v of kev) if (slot.has(v.added)) sKev[slot.get(v.added)]++;
+  for (const p of press) if (slot.has(p.at.slice(0, 10))) sPress[slot.get(p.at.slice(0, 10))]++;
+  const months = [...new Set(claims.map((c) => c.pub.slice(0, 7)))].sort().slice(-12);
+
+  // ── ransomware ──────────────────────────────────────────────────────────
+  const info = new Map((data('rgroups') ?? []).map((g) => [g.g, g])), byG = new Map();
+  for (const c of claims) (byG.get(c.g) ?? byG.set(c.g, []).get(c.g)).push(c);
+  const groups = [...byG].map(([g, l]) => ({
+    g, n: l.length, n30: l.filter((c) => c.pub > ago(30)).length, last: l[0].pub, cc: top(tally(l.map((c) => c.cc)), 6), sec: top(tally(l.map((c) => c.sector)), 5), m: months.map((m) => l.filter((c) => c.pub.startsWith(m)).length),
+    what: info.get(g)?.what || undefined, url: info.get(g)?.url || undefined, ttp: info.get(g)?.ttp?.length ? info.get(g).ttp : undefined, att: attOf(g) ?? undefined,
+  })).sort((a, b) => b.n30 - a.n30 || b.n - a.n);
+  const l30 = claims.filter((c) => c.pub > ago(30)), p30 = claims.filter((c) => c.pub <= ago(30) && c.pub > ago(60));
+  const ransomware = {
+    months, groups, tracked: info.size, d1: claims.filter((c) => c.pub > ago(1)).length, d7: claims.filter((c) => c.pub > ago(7)).length, d30: l30.length, p30: p30.length, total: claims.length, press: l30.filter((c) => c.press || (c.k && inPress.has(c.k))).length,
+    cc30: top(tally(l30.map((c) => c.cc)), 60), cc365: top(tally(claims.map((c) => c.cc)), 80), sec30: top(tally(l30.map((c) => c.sector)), 20), sec365: top(tally(claims.map((c) => c.sector)), 20),
+    noCountry30: l30.filter((c) => !c.cc).length, noSector30: l30.filter((c) => !c.sector).length,
+  };
+
+  // ── vulnerabilities ─────────────────────────────────────────────────────
+  const old = ago(365).slice(0, 10), critBy = new Map(crit.map((v) => [v.cve, v]));
+  const vulns = kev.map((v) => {
+    const k = kevCvss[v.cve] ?? [], n = critBy.get(v.cve);
+    return { c: v.cve, k: 1, ve: v.vendor, p: v.product, n: v.name, w: v.added > old ? v.what : v.what.slice(0, 200), a: v.added, d: v.due, r: v.ransom ? 1 : undefined, s: n?.cvss ?? k[0] ?? null, sv: n?.v ?? k[1] ?? null, av: n?.vector ?? k[2] ?? null, cwe: n?.cwe ?? k[3] ?? [], pub: n?.pub?.slice(0, 10) ?? k[4] ?? null, e: epss[v.cve]?.[0] ?? null, q: epss[v.cve]?.[1] ?? null, u: v.refs, adv: advOf.get(v.cve) };
+  });
+  for (const v of crit) if (!inKev.has(v.cve)) vulns.push({ c: v.cve, ve: v.vendor, p: v.product, w: v.what, s: v.cvss, sv: v.v, av: v.vector, cwe: v.cwe, pub: v.pub?.slice(0, 10), e: epss[v.cve]?.[0] ?? null, q: epss[v.cve]?.[1] ?? null, u: v.refs, adv: advOf.get(v.cve) });
+
+  // ── actors ──────────────────────────────────────────────────────────────
+  const mBy = new Map();
+  for (const m of misp) for (const a of [m.name, ...m.alias]) { const g = byAlias.get(flat(a)) ?? (/^G\d{4}$/.test(a) ? a : null); if (g) { (mBy.get(g) ?? mBy.set(g, []).get(g)).push(m); m.att = g; break; } }
+  const actors = att.groups.map((g) => {
+    const m = (mBy.get(g.id) ?? []).sort((a, b) => b.to.length - a.to.length), r = m.find((x) => x.from);
+    return { id: g.id, name: g.name, alias: g.alias, what: g.what, mod: g.mod, url: g.url, t: [...new Set(g.t)], s: [...new Set(g.s)], c: g.c, from: r?.from ?? null, conf: r?.conf ?? null, to: [...new Set(m.flatMap((x) => x.to))], type: m.find((x) => x.type)?.type ?? null, sectors: m[0]?.sectors ?? [], refs: r?.refs ?? m[0]?.refs ?? [] };
+  });
+  for (const m of misp) if (!m.att && (m.from || m.to.length)) actors.push({ id: `M-${sha(m.name).slice(0, 8)}`, name: m.name, alias: m.alias.slice(0, 14), what: m.what.slice(0, 320), from: m.from, conf: m.conf, to: m.to, type: m.type, sectors: m.sectors, refs: m.refs, url: 'https://github.com/MISP/misp-galaxy', t: [], s: [], c: [] });
+  const use = tally(actors.flatMap((a) => a.t));
+  const knowledge = {
+    actors, soft: att.soft.map((s) => [s.id, s.name, s.kind === 'tool' ? 1 : 0]), camps: att.camps.map((c) => ({ ...c, t: [...new Set(c.t)], s: [...new Set(c.s)] })), tactics: att.tactics.map((t) => [t.id, t.name]), tech: att.tech.map((t) => [t.id, t.name, t.tac, use.get(t.id) ?? 0]),
+    reports: reports.map((r) => ({ id: r.id, src: r.src, title: r.title, at: r.at?.slice(0, 10) ?? null, url: r.url, n: r.ioc.length, t: r.ttp?.length ? r.ttp : undefined, act: mentioned(r.title) })).sort((a, b) => ((a.at ?? '') < (b.at ?? '') ? 1 : -1)),
+  };
+
+  const crit7 = vulns.filter((v) => v.s >= 9 && v.pub >= ago(7).slice(0, 10)).length, kev30 = kev.filter((v) => v.added >= ago(30).slice(0, 10)).length;
+  const actors30 = groups.filter((g) => g.n30).length;
+  const summary = {
+    at: new Date(now).toISOString(), level: shield.level,
+    kpi: {
+      obs24, obsSince: Number.isFinite(known) ? iso(known) : null, services, new24, critical7: crit7, published14: data('nvd')?.published14 ?? null, claims1: ransomware.d1, claims7: ransomware.d7, claims30: ransomware.d30, claimsPrev30: ransomware.p30, groups30: actors30,
+      incidents30: press.filter((p) => p.at > ago(30)).length, kev30, kev: kev.length, kevRansom: kev.filter((v) => v.ransom).length, c2: c2.items.length, phishing: phish.items.length, actors: att.groups.length, attributed: misp.filter((m) => m.from).length, reports: reports.length, indicators: slow.size + [...fast.keys()].filter((k) => !slow.has(k)).length, critEpss: vulns.filter((v) => v.k && v.e >= 0.5).length,
+    },
+    countries: cc, ports: shield.ports, top30: ransomware.cc30.slice(0, 8), sectors30: ransomware.sec30.slice(0, 8),
+    flows: { apt: [...flows].map(([k, g]) => [k.slice(0, 2), k.slice(2), g.length, g.slice(0, 6)]).sort((a, b) => b[2] - a[2]), web: radar?.web ?? null, ddos: radar?.ddos ?? null, ddosTarget: radar?.target ?? null },
+  };
+  return {
+    files: {
+      'summary.json': summary, 'events.json': { at: summary.at, events }, 'series.json': { days: cal, ransom: sRansom, kev: sKev, press: sPress, geo, attack: days }, 'ransomware.json': ransomware, 'vulns.json': { at: summary.at, epss: data('epss')?.day ?? null, vulns },
+      'actors.json': knowledge, 'infra.json': { c2: infraC2.sort((a, b) => ((a.first ?? '') < (b.first ?? '') ? 1 : -1)), top: shield.ips.slice(0, 100).map(([v, n, t]) => ({ v, n, t, cc: where(v) })), overlap: [...pairs].map(([k, n]) => [...k.split(' '), n]).sort((a, b) => b[2] - a[2]) },
+    },
+    ioc: shards(slow), seen: shards(fast), days, stats: { events: events.length, dropped, indicators: summary.kpi.indicators },
+  };
+}

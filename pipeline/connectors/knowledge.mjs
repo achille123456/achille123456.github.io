@@ -1,0 +1,56 @@
+/** Reference knowledge on groups: MITRE ATT&CK (behaviour) and MISP galaxy (published attributions). */
+import { country, date, link, list, text } from '../clean.mjs';
+import { named } from '../countries.mjs';
+
+const md = (s, n) => text(String(s ?? '').replace(/\(Citation:[^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/`/g, ''), n);
+export function readAttack(json, now) {
+  const o = list(json?.objects, 200000).filter((x) => !x.revoked && !x.x_mitre_deprecated),
+    ext = (x) => list(x.external_references).find((r) => r.source_name === 'mitre-attack') ?? {},
+    by = new Map(o.map((x) => [x.id, x])),
+    of = (t) => o.filter((x) => x.type === t),
+    groups = new Map(), tech = new Map(), camp = new Map(), soft = new Map();
+  for (const t of of('attack-pattern')) tech.set(t.id, { id: ext(t).external_id, name: text(t.name, 90), tac: list(t.kill_chain_phases).map((k) => text(k.phase_name, 30)) });
+  for (const s of [...of('malware'), ...of('tool')]) soft.set(s.id, { id: ext(s).external_id, name: text(s.name, 60), alt: (s.x_mitre_aliases ?? []).map((a) => text(a, 40)).slice(0, 8), kind: s.type });
+  for (const g of of('intrusion-set')) groups.set(g.id, { id: ext(g).external_id, name: text(g.name, 60), alias: (g.aliases ?? []).map((a) => text(a, 50)).filter((a) => a !== g.name).slice(0, 14), what: md(g.description, 600), mod: date(g.modified, now)?.slice(0, 10), url: link(ext(g).url), t: [], s: [], c: [] });
+  for (const c of of('campaign')) camp.set(c.id, { id: ext(c).external_id, name: text(c.name, 90), what: md(c.description, 420), from: date(c.first_seen, now)?.slice(0, 7), to: date(c.last_seen, now)?.slice(0, 7), url: link(ext(c).url), g: [], t: [], s: [] });
+  for (const r of of('relationship')) {
+    const a = r.source_ref, b = r.target_ref, src = groups.get(a) ?? camp.get(a);
+    if (!by.has(a) || !by.has(b)) continue;
+    if (r.relationship_type === 'uses' && src) {
+      if (tech.has(b)) src.t.push(tech.get(b).id);
+      if (soft.has(b)) src.s.push(soft.get(b).id);
+    }
+    if (r.relationship_type === 'attributed-to' && camp.has(a) && groups.has(b)) camp.get(a).g.push(groups.get(b).id), groups.get(b).c.push(camp.get(a).id);
+  }
+  const ok = (x) => /^[A-Z]{1,2}\d{4}(\.\d{3})?$/.test(x.id);
+  return {
+    tactics: of('x-mitre-tactic').map((t) => ({ id: text(t.x_mitre_shortname, 30), name: text(t.name, 40), n: ext(t).external_id })).sort((a, b) => String(a.n).localeCompare(b.n)),
+    tech: [...tech.values()].filter(ok), soft: [...soft.values()].filter(ok), groups: [...groups.values()].filter(ok), camps: [...camp.values()].filter(ok),
+  };
+}
+export const attack = {
+  id: 'attack', name: 'MITRE ATT&CK', kind: 'actor', home: 'https://attack.mitre.org/', licence: 'ATT&CK Terms of Use, © The MITRE Corporation', every: 10080, hosts: ['raw.githubusercontent.com'],
+  async run({ get, now }) {
+    const d = readAttack(await get('https://raw.githubusercontent.com/mitre-attack/attack-stix-data/master/enterprise-attack/enterprise-attack.json', { max: 120e6, ms: 80e3 }), now);
+    if (d.groups.length < 50) throw new Error('catalogue looks truncated');
+    return { data: d, n: d.groups.length };
+  },
+};
+export function readMisp(json) {
+  return list(json?.values, 5000).map((v) => {
+    const m = v.meta ?? {}, arr = (x) => (Array.isArray(x) ? x : x ? [x] : []);
+    return {
+      name: text(v.value, 60), alias: arr(m.synonyms).map((a) => text(a, 50)).slice(0, 40), from: country(m.country) ?? named(m['cfr-suspected-state-sponsor']), state: !!m['cfr-suspected-state-sponsor'],
+      conf: Number(m['attribution-confidence']) || null, to: [...new Set(arr(m['cfr-suspected-victims']).map(named).filter(Boolean))], what: md(v.description, 500), type: text(arr(m['cfr-type-of-incident'])[0], 40) || null,
+      sectors: arr(m['cfr-target-category']).map((s) => text(s, 40)).slice(0, 6), refs: arr(m.refs).map(link).filter(Boolean).slice(0, 4),
+    };
+  }).filter((x) => x.name);
+}
+export const misp = {
+  id: 'misp', name: 'MISP Galaxy', kind: 'actor', home: 'https://github.com/MISP/misp-galaxy', licence: 'CC0 1.0', every: 10080, hosts: ['raw.githubusercontent.com'],
+  async run({ get }) {
+    const d = readMisp(await get('https://raw.githubusercontent.com/MISP/misp-galaxy/main/clusters/threat-actor.json', { max: 12e6 }));
+    if (d.length < 200) throw new Error('catalogue looks truncated');
+    return { data: d, n: d.length };
+  },
+};
