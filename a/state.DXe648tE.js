@@ -1,0 +1,1 @@
+var e=[`on`,`link`,`late`,`stale`,`down`,`key`,`out`];function t(e,t=Date.now()){if(e.status===`refused`)return e.api?`key`:`out`;if(e.status===`off`)return`key`;if(!e.ok)return`down`;let n=(t-Date.parse(e.ok))/6e4,r=Math.max(e.every??60,30);return n>Math.max(6*r,1440)?`stale`:/0{5}$/.test(e.runs??``)?`down`:n>2*r+60?`late`:e.err?`link`:`on`}export{t as n,e as t};
