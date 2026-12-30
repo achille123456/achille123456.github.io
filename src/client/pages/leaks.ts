@@ -917,7 +917,6 @@ export default async function (app: HTMLElement) {
     st = null;
     theatre.querySelector('.plan')!.replaceChildren(h('p', { class: 'empty' }, t('nogl')));
   } else {
-    st.on.apt = false;
     st.onpick = (cc) => f.set('c', cc && cc !== st!.picked && D.d365.cc.some((x) => x[0] === cc) ? cc : '');
     st.onhover = (cc, x, y) => {
       if (!cc) return hideTip();

@@ -287,6 +287,14 @@ test('a group: activity in time, claims told as claims, servers never attributed
   assert.deepEqual(log, []);
   await c.close();
 });
+test('no page has a section on groups tied to a State', async () => {
+  for (const path of ['/fr/', '/fr/afrique-maghreb/', '/fr/actualites/', '/fr/algerie/']) {
+    const { p, c, log } = await open(path);
+    assert.doesNotMatch(await p.locator('body').innerText(), /liés à (des|un) États?/i, path);
+    assert.deepEqual(log, [], path);
+    await c.close();
+  }
+});
 test('filters narrow the list and stay in the address', async () => {
   const { p, c } = await open('/incidents/'),
     sel = p.locator('main select');

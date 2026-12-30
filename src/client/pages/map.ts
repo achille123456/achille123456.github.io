@@ -487,19 +487,6 @@ function script(groups: Group[]): Step[] {
       go: fly(c[0]),
       href: path(lang, 'ioc'),
     });
-  const f = S.flows.apt[0];
-  if (f)
-    l.push({
-      text: t('b_7', { n: f[2], a: place(f[0]), b: place(f[1]) }),
-      go: () => {
-        const a = spot.get(f[0])!,
-          b = spot.get(f[1])!;
-        const m = [0, 1, 2].map((i) => a.p[i] + b.p[i]),
-          q = Math.hypot(...m) || 1;
-        st.go(((Math.asin(m[2] / q) * 180) / Math.PI) * 0.8, (Math.atan2(m[1], m[0]) * 180) / Math.PI, 0.95);
-      },
-      href: path(lang, 'actors'),
-    });
   return l;
 }
 const hush = () => {

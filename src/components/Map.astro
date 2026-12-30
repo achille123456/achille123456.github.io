@@ -21,7 +21,7 @@ const MORE: [string, Module, string][] = [
   ['camps30', 'campaigns', n(k?.camps30)],
   ['sector', 'analytics', S?.sectors30[0] ? sector(lang, S.sectors30[0][0]) : '–'],
 ];
-const LAYERS = [['ransom', 1], ['attack', 1], ['c2', 1], ['phish', 0], ['apt', 1], ['press', 0], ['vuln', 0], ['ot', 0], ['scan', 0], ['flow', 0]] as const;
+const LAYERS = [['ransom', 1], ['attack', 1], ['c2', 1], ['phish', 0], ['press', 0], ['vuln', 0], ['ot', 0], ['scan', 0], ['flow', 0]] as const;
 const WIN = [['h1', 'p_h1'], ['d1', 'p_1'], ['d7', 'p_7'], ['d30', 'p_30']] as const;
 const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
   ['trend', ICONS.studies, 'b_trend', 'b_trend_s', 'analytics'],
@@ -84,7 +84,7 @@ const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
         <div><h2>{t('r_sectors')}</h2><ol class="rank">{(S?.sectors30 ?? []).map(([s, v]) => <li><span>{sector(lang, s)}</span><b>{num(lang, v)}</b></li>)}</ol></div>
       </div>
       <h2>{t('how')}</h2>
-      <dl class="legend">{(['ransom', 'attack', 'c2', 'phish', 'apt', 'press', 'vuln', 'ot', 'scan'] as const).map((id) => <div class={id}><dt><i></i>{t(`l_${id}`)}</dt><dd>{t(`l_${id}_i`)}</dd></div>)}</dl>
+      <dl class="legend">{(['ransom', 'attack', 'c2', 'phish', 'press', 'vuln', 'ot', 'scan'] as const).map((id) => <div class={id}><dt><i></i>{t(`l_${id}`)}</dt><dd>{t(`l_${id}_i`)}</dd></div>)}</dl>
     </section>
   </main>
   <script>import '../client/pages/map';</script>

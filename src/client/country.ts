@@ -35,7 +35,6 @@ export function stats(cc: string, S: Summary) {
     f(p.c2, t('c_c2'), 'c2', rank(S, cc, 'c2')),
     f(p.ph, t('c_ph'), 'phish'),
     f(p.apt, t('c_apt'), 'apt'),
-    f(p.from, t('c_from'), 'apt'),
     f(p.vx, t('c_vx'), 'kev'),
     f(p.ot30, t('c_ot'), 'ot'),
   );

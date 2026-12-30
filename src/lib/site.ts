@@ -21,7 +21,7 @@ export const urlOf = (l: Lang, cc: string) => countryPath(l, slugOf(nameOf(l, cc
 /** Countries and territories about which there is something to say, including those too small for the map. */
 export const known = [...new Set([...CODES, ...Object.keys(summary?.countries ?? {})])].filter((cc) => {
   const p = summary?.countries[cc];
-  return p && (p.rw365 || p.inc365 || p.a || p.c2 || p.apt || p.from);
+  return p && (p.rw365 || p.inc365 || p.a || p.c2 || p.apt);
 });
 /** JSON-LD is data, but it sits in a script tag: nothing in it may close that tag. */
 export const ld = (x: unknown) =>

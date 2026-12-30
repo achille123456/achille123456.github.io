@@ -21,7 +21,7 @@ export default async function (app: HTMLElement) {
     of = (c: string) => D.table.find((r) => r[0] === c) ?? ([c, 0, 0, 0, 0, 0, 0, 0] as Africa['table'][number]),
     maghreb = D.zones.maghreb.map(of);
   const card = (r: Africa['table'][number]) => {
-    const [c, m1, y1, inc, a, c2, ph, g] = r,
+    const [c, m1, y1, inc, a, c2, ph] = r,
       p = P[c] ?? {};
     return h(
       'li',
@@ -37,7 +37,6 @@ export default async function (app: HTMLElement) {
             [inc, 'l_press'],
             [a, 'c_a'],
             [c2 + ph, 'af_infra'],
-            [g, 'l_apt'],
           ] as [number, Key][]
         ).map(([n, k]) => h('div', null, h('dt', null, t(k)), h('dd', null, num(n)))),
       ),
@@ -240,7 +239,6 @@ export default async function (app: HTMLElement) {
       [t('l_press'), 'r'],
       [t('c_a'), 'r'],
       [t('af_infra'), 'r'],
-      [t('l_apt'), 'r'],
     ])(
       D.table
         .toSorted((a, b) => b[2] - a[2])
@@ -250,12 +248,12 @@ export default async function (app: HTMLElement) {
             null,
             h('td', null, h('a', { href: placeUrl(r[0]) }, place(r[0]))),
             h('td', null, zn(zone[r[0]])),
-            [r[1], r[2], r[3], r[4], r[5] + r[6], r[7]].map((n, i) =>
+            [r[1], r[2], r[3], r[4], r[5] + r[6]].map((n, i) =>
               h(
                 'td',
                 {
                   class: 'r',
-                  'data-h': `${[t('c_30'), t('c_claims12'), t('l_press'), t('c_a'), t('af_infra'), t('l_apt')][i]}:`,
+                  'data-h': `${[t('c_30'), t('c_claims12'), t('l_press'), t('c_a'), t('af_infra')][i]}:`,
                 },
                 num(n),
               ),

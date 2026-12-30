@@ -5,7 +5,7 @@ import { calm, resized } from './lib/dom';
 import { fall, Globe, rise, type Column } from './globe';
 import { COUNTRIES, spot } from './spots';
 
-export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'scan' | 'press' | 'apt' | 'flow' | 'vuln' | 'ot';
+export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'scan' | 'press' | 'flow' | 'vuln' | 'ot';
 export { COUNTRIES, spot };
 const rgb = (hex: string): V3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as V3;
 const CYAN = rgb('#34d68a'),
@@ -31,7 +31,6 @@ export class Stage {
     phish: false,
     scan: false,
     press: false,
-    apt: true,
     flow: false,
     vuln: false,
     ot: false,
@@ -227,14 +226,6 @@ export class Stage {
     if (this.past) cols.length = 0;
     g.setColumns(cols);
     const arcs = [];
-    if (this.on.apt && !this.past) {
-      const l = this.picked
-        ? s.flows.apt.filter((f) => f[0] === this.picked || f[1] === this.picked)
-        : s.flows.apt.slice(0, g.flat ? 32 : 46);
-      const m = Math.max(...l.map((f) => f[2]), 1);
-      for (const [a, b, n] of l)
-        if (spot.has(a) && spot.has(b)) arcs.push({ a: spot.get(a)!.p, b: spot.get(b)!.p, w: n / m, c: ICE });
-    }
     if (this.on.flow && !this.past)
       for (const [a, b, n] of [...(s.flows.web ?? []), ...(s.flows.ddos ?? [])].slice(0, 70))
         if (a !== b && spot.has(a) && spot.has(b))

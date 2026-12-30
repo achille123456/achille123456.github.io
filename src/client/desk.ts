@@ -92,7 +92,6 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], open: (e: Ev) =
             h('th', { scope: 'col' }, t('f_country')),
             h('th', { scope: 'col' }, t('c_claims12')),
             h('th', { scope: 'col' }, t('l_press')),
-            h('th', { scope: 'col' }, t('l_apt')),
           ),
         ),
         h(
@@ -111,7 +110,6 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], open: (e: Ev) =
               ),
               h('td', null, num(p.rw365 ?? 0)),
               h('td', null, num(p.inc365 ?? 0)),
-              h('td', null, num(p.apt ?? 0)),
             );
           }),
         ),
