@@ -22,8 +22,8 @@ for (const [lang, [title, sub]] of Object.entries(TEXT)) {
     p = await c.newPage();
   await p.goto(`http://localhost:4399/${lang === 'fr' ? 'fr/' : ''}`);
   await p.addStyleTag({
-    content: `.top,.left,.right,.ctrl,.dock,.flash,.below,footer{display:none!important}.stage,#gl,#hit{position:fixed!important;inset:0!important;width:1200px!important;height:630px!important;max-width:none!important}#gl{left:310px!important}
-  .og{position:fixed;inset:0;z-index:99;padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between;color:#e8eefc;background:linear-gradient(90deg,#04060d 26%,#04060dcc 46%,#04060d00 68%)}
+    content: `.top,.left,.right,.ctrl,.dock,.flash,.below,footer{display:none!important}.stage,#gl,#hit{position:fixed!important;inset:0!important;width:1200px!important;height:630px!important;max-width:none!important}#hit{--pad-l:560px!important;--pad-r:0px!important;--pad-t:20px!important;--pad-b:20px!important}
+  .og{position:fixed;inset:0;z-index:99;padding:56px 64px;display:flex;flex-direction:column;justify-content:space-between;color:#e8eefc;background:linear-gradient(90deg,#04060d 26%,#04060dcc 46%,#04060d00 66%)}
   .og b{display:flex;align-items:center;gap:18px;font-size:40px;font-stretch:118%;font-weight:660}.og strong{font-size:62px;line-height:1.06;font-stretch:118%;font-weight:660;letter-spacing:-.025em;max-width:660px;text-wrap:balance}.og span{font-size:24px;line-height:1.35;color:#b7c4dd;max-width:560px}`,
   });
   await p.evaluate(
