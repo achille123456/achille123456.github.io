@@ -1,4 +1,4 @@
-/** Reads the public data: first the live copy, then the one published with the site. Checked again while the page stays open. */
+/** Reads the data files: the live copy first, then the one published with the site. */
 const LIVE = (import.meta.env.PUBLIC_LIVE as string | undefined) ?? '';
 const ORIGINS = [LIVE && `${LIVE}/v1`, '/v1'].filter(Boolean) as string[];
 const kept = new Map<string, Promise<unknown>>();
@@ -50,7 +50,7 @@ export function watch<T extends { at: string }>(file: string, then: (x: T) => vo
 export type CC = string;
 export interface Ev {
   id: string;
-  type: 'ransom' | 'incident' | 'kev' | 'cve' | 'advisory' | 'report';
+  type: 'ransom' | 'incident' | 'kev' | 'cve' | 'advisory' | 'report' | 'c2';
   src: string;
   at: string;
   day?: 1;
@@ -58,7 +58,7 @@ export interface Ev {
   seen: string;
   cc: CC | null;
   sev: 'critical' | 'high' | 'medium' | 'low';
-  status: 'claimed' | 'reported' | 'official';
+  status: 'claimed' | 'reported' | 'official' | 'observed';
   conf: number;
   url: string;
   title?: string;
@@ -75,8 +75,21 @@ export interface Ev {
   sum?: string;
   n?: number;
   act?: string[];
+  ip?: string;
+  port?: number | null;
+  as?: [number, string] | null;
+}
+export type Win = 'h1' | 'd1' | 'd7' | 'd30';
+interface Count {
+  rw?: number;
+  inc?: number;
+  a?: number;
+  c2?: number;
+  ph?: number;
+  nw?: number;
 }
 export interface Place {
+  sc?: number;
   a?: number;
   d?: number;
   c2?: number;
@@ -111,10 +124,13 @@ export interface Summary {
     | 'attributed'
     | 'reports'
     | 'indicators'
-    | 'critEpss',
+    | 'critEpss'
+    | 'news24'
+    | 'news7',
     number
   > & { obsSince: string | null; published14: number | null; services: Record<string, number> };
   countries: Record<CC, Place>;
+  windows: Record<Win, { cc: Record<CC, Count>; all: Count & { rwAll?: number } }>;
   shards?: number[];
   ports: { port: number; n: number; src: number; dst: number }[];
   top30: [CC, number][];
@@ -177,6 +193,9 @@ export interface Vuln {
   q: number | null;
   u: string[];
   adv?: [string, string, string][];
+  /** Last modified, and whether a patch is listed. */
+  m?: string | null;
+  fx?: 1;
 }
 export interface Actor {
   id: string;
@@ -194,6 +213,8 @@ export interface Actor {
   sectors: string[];
   refs: string[];
   mod?: string;
+  v?: string[];
+  mot?: [string, 1?];
 }
 export interface Camp {
   id: string;
@@ -236,6 +257,17 @@ export interface Infra {
   }[];
   top: { v: string; n: number; t: number; cc: CC | null }[];
   overlap: [string, string, number][];
+  nets: Net[];
+}
+export interface Net {
+  as: number;
+  name: string;
+  n: number;
+  at: number;
+  c2: number;
+  ph: number;
+  sc?: number;
+  cc?: CC | null;
 }
 export interface Source {
   id: string;
@@ -275,5 +307,59 @@ export type Claim = [
   string | null,
   string | null,
 ];
-/** One address: value, country, sources (bits), activities, number of public lists, last seen, confidence. */
-export type Ip = [string, CC | null, number, string, number, string | null, number];
+/** One address: value, country, sources (bits), activities, number of public lists, last seen, confidence, operator. */
+export type Ip = [string, CC | null, number, string, number, string | null, number, number | null];
+export interface News {
+  id: string;
+  src: string;
+  title: string;
+  url: string;
+  at: string;
+  lang: 'en' | 'fr';
+  cat: string[];
+  cc: CC | null;
+  cves?: string[];
+  also: [string, string][];
+}
+export interface Period {
+  /** 2026-W52 or 2026-12 */
+  k: string;
+  w: 0 | 1;
+  from: string;
+  to: string;
+  open?: 1;
+  claims: [number, number];
+  press: [number, number];
+  kev: [number, number];
+  news: number;
+  busy?: [string, number];
+  groups: [string, number, number][];
+  active: number;
+  fresh: string[];
+  cc: [CC, number, number][];
+  sec: [string, number, number][];
+  tech: [string, number][];
+  flaws: [string, string, number | null][];
+  told: [string, string, string, CC | null][];
+}
+export interface Dz {
+  at: string;
+  claims: {
+    id: string;
+    pub: string;
+    at: string;
+    g: string;
+    v: string | null;
+    d: string | null;
+    s: string | null;
+    url: string;
+  }[];
+  press: { title: string; url: string; at: string }[];
+  news: News[];
+  ips: [...Ip, string | null][];
+  total: number;
+  ops: Net[];
+  c2: Infra['c2'];
+  actors: { name: string; from: CC | null; conf: number | null; what: string; ref: string | null }[];
+  around: [CC, number, number, number][];
+}

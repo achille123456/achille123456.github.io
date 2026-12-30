@@ -4,7 +4,9 @@ import { dialog, facts } from '../lib/events';
 import { day, lang, num, place, SOURCE, t } from '../lib/fmt';
 import { web } from '../scenes';
 import { filters, fold } from '../lib/table';
-import { path } from '../../i18n';
+import { path, type Key } from '../../i18n';
+/** How sure the attribution is, from the figure MISP gives. */
+const level = (a: Actor) => (!a.from ? null : a.conf === null || a.conf < 50 ? 'low' : a.conf >= 100 ? 'ok' : 'mid');
 const cut = (x: string, n: number) => (x.length > n ? `${x.slice(0, n - 1)}…` : x);
 export default async function (app: HTMLElement) {
   const K = await load<Knowledge>('actors.json'),
@@ -50,7 +52,7 @@ export default async function (app: HTMLElement) {
       s('path', {
         d: `M${x1} ${y1}C${(x1 + x2) / 2} ${y1} ${(x1 + x2) / 2} ${y2} ${x2} ${y2}`,
         fill: 'none',
-        stroke: '#a9c4ff',
+        stroke: '#b4c8e6',
         'stroke-opacity': 0.32,
         class: c,
       });
@@ -76,7 +78,7 @@ export default async function (app: HTMLElement) {
               },
             }
           : {},
-        s('circle', { cx: x, cy: y, r, fill: fillc, stroke: '#0a1020', 'stroke-width': 2 }),
+        s('circle', { cx: x, cy: y, r, fill: fillc, stroke: '#0e131b', 'stroke-width': 2 }),
         s(
           'text',
           {
@@ -118,6 +120,7 @@ export default async function (app: HTMLElement) {
       a.alias.length ? h('p', { class: 'note' }, `${t('a_alias')} ${a.alias.join(', ')}`) : null,
       h('p', { class: 'what' }, a.what),
       facts([
+        [t('a_mot'), a.mot && `${t(`a_mot_${a.mot[0]}` as Key)}${a.mot[1] ? ` (${t('a_m_read')})` : ''}`],
         [
           t('a_from'),
           a.from
@@ -128,6 +131,15 @@ export default async function (app: HTMLElement) {
                 a.conf !== null ? h('small', { class: 'note' }, ` · ${t('a_conf', { n: a.conf })}`) : null,
               )
             : t('a_unknown'),
+        ],
+        [
+          t('a_level'),
+          level(a) &&
+            h(
+              'span',
+              { class: `lvl ${level(a)}` },
+              t(level(a) === 'ok' ? 'a_l_ok' : level(a) === 'mid' ? 'a_l_mid' : 'a_l_low'),
+            ),
         ],
         [t('a_to'), a.to.map(place).join(', ')],
         [t('r_sectors'), a.sectors.join(', ')],
@@ -156,6 +168,14 @@ export default async function (app: HTMLElement) {
             null,
             h('h3', null, `${t('a_tools')} (${a.s.length})`),
             chips(a.s.slice(0, 40).map((x) => h('span', null, soft.get(x) ?? x))),
+          )
+        : null,
+      a.v?.length
+        ? h(
+            'section',
+            null,
+            h('h3', null, `${t('a_cve')} (${a.v.length})`),
+            chips(a.v.slice(0, 40).map((x) => h('a', { href: `${path(lang, 'ioc')}#${x}` }, x))),
           )
         : null,
       a.c.length
@@ -252,6 +272,26 @@ export default async function (app: HTMLElement) {
       { id: 'from', label: t('a_from'), options: [['', t('allf')], ...opt(from)] },
       { id: 'to', label: t('a_to'), options: [['', t('allf')], ...opt(to)] },
       {
+        id: 'm',
+        label: t('a_mot'),
+        options: [
+          ['', t('allf')],
+          ...['espionage', 'money', 'disruption', 'cause', 'influence'].map(
+            (x) => [x, t(`a_mot_${x}` as Key)] as [string, string],
+          ),
+        ],
+      },
+      {
+        id: 'lv',
+        label: t('a_level'),
+        options: [
+          ['', t('allf')],
+          ['ok', t('a_s_ok')],
+          ['mid', t('a_s_mid')],
+          ['low', t('a_s_low')],
+        ],
+      },
+      {
         id: 'k',
         label: t('v_set'),
         value: 'a',
@@ -267,7 +307,7 @@ export default async function (app: HTMLElement) {
     K.actors.map((a) => [
       a,
       fold(
-        `${a.name} ${a.alias.join(' ')} ${a.t.join(' ')} ${a.t.map((x) => tech.get(x)?.[1]).join(' ')} ${a.s.map((x) => soft.get(x)).join(' ')} ${a.from ? place(a.from) : ''}`,
+        `${a.name} ${a.alias.join(' ')} ${a.t.join(' ')} ${a.t.map((x) => tech.get(x)?.[1]).join(' ')} ${a.s.map((x) => soft.get(x)).join(' ')} ${a.from ? place(a.from) : ''} ${a.v?.join(' ') ?? ''}`,
       ),
     ]),
   );
@@ -276,7 +316,9 @@ export default async function (app: HTMLElement) {
       l = K.actors
         .filter(
           (a) =>
-            (!v.k || q || a.t.length) &&
+            (!v.k || q || v.m || v.lv || a.t.length) &&
+            (!v.m || a.mot?.[0] === v.m) &&
+            (!v.lv || level(a) === v.lv) &&
             (!v.from || a.from === v.from) &&
             (!v.to || a.to.includes(v.to)) &&
             (!q || text.get(a)!.includes(q)),

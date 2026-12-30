@@ -60,7 +60,7 @@ async function image(layer, time, whole = false) {
 
 export async function buildEarth(log = console.log) {
   const day = new Date(Date.now() - 30 * 36e5).toISOString().slice(0, 10),
-    META = 'src/data/earth.json';
+    META = 'src/world/data/earth.json';
   try {
     if (!existsSync('public/data/night.webp'))
       await sharp(await image('VIIRS_Black_Marble', '2016-01-01'), { raw: { width: W, height: H, channels: 3 } })

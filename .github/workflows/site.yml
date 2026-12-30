@@ -28,6 +28,10 @@ jobs:
           mkdir live
           if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar x -C live; fi
           if [ ! -f live/v1/summary.json ]; then node pipeline/run.mjs live; fi
+          if [ ! -f live/world/snapshot.json ]; then node pipeline/world.mjs live; fi
+      # Satellite image of the day and road cameras; yesterday's files are used when a source is down.
+      - run: node scripts/planet.mjs
+        continue-on-error: true
       - run: SITE_URL="https://${GITHUB_REPOSITORY#*/}" npm run build
       # After the build: these tests also read the pages that are about to go out.
       - run: npm test

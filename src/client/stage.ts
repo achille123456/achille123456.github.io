@@ -1,17 +1,18 @@
-/** The globe as an instrument: camera, gestures, layers, clock. It knows nothing of panels or lists. */
+/** The globe with its camera, gestures and layers. */
 import { RAD, subsolar, vec, wrap, type City, type V3 } from '../lib/geo';
-import type { Series, Summary } from './lib/data';
+import type { Place, Series, Summary, Win } from './lib/data';
 import { calm, resized } from './lib/dom';
 import { Globe, type Column } from './globe';
 import { COUNTRIES, spot } from './spots';
 
-export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'press' | 'apt' | 'flow';
+export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'scan' | 'press' | 'apt' | 'flow';
 export { COUNTRIES, spot };
 const rgb = (hex: string): V3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as V3;
 const CYAN = rgb('#2bb4ee'),
   RED = rgb('#ff3b45'),
   VIOLET = rgb('#9b7dff'),
   ORANGE = rgb('#ff8a1f'),
+  YELLOW = rgb('#f2cf3a'),
   PINK = rgb('#ff5cc0'),
   ICE = rgb('#dcecff'),
   BLUE = rgb('#3f8cff');
@@ -24,6 +25,7 @@ export class Stage {
     attack: true,
     c2: true,
     phish: false,
+    scan: false,
     press: false,
     apt: true,
     flow: false,
@@ -34,6 +36,8 @@ export class Stage {
   onpick: (cc: string | null) => void = () => {};
   onhover: (cc: string | null, x: number, y: number) => void = () => {};
   onframe: (now: number) => void = () => {};
+  /** Period shown by the layers that have a date. */
+  win: Win = 'd30';
   /** Set while replaying: claims per country around the shown day. */
   private past: Record<string, number> | null = null;
   private sum: Summary | null = null;
@@ -62,7 +66,9 @@ export class Stage {
     this.globe = new Globe(cv);
     const g = this.globe;
     g.mono = 1;
-    g.view = { lat: 24, lon: -18, zoom: 1 };
+    g.flag = spot.get('DZ')!.i;
+    g.view = { lat: 26, lon: 4, zoom: 1 };
+    this.stir = performance.now() + 6000;
     resized(hit, () => this.size());
     this.size();
     new IntersectionObserver(([e]) => (this.shown = e.isIntersecting)).observe(hit);
@@ -90,7 +96,7 @@ export class Stage {
     if (!net?.saveData && innerWidth * devicePixelRatio > 1100)
       await g.load('uEarth', '/data/earth.webp').then(soon, () => {});
   }
-  /** The eye opens once per visit. */
+  /** Once per visit the planet comes in from afar and stops above Algeria. */
   open(first: boolean) {
     if (!this.globe.ok || calm || !first) return;
     this.globe.open = 0;
@@ -131,19 +137,23 @@ export class Stage {
     const cs = Object.entries(s.countries),
       g = this.globe;
     const cols: Column[] = [];
-    // Three kinds of column may stand in one country: side by side, never on top of each other.
+    // Several kinds of column can stand in one country: side by side.
     const row = (
       [
-        ['attack', 'a', CYAN, -1],
-        ['c2', 'c2', VIOLET, 0],
-        ['phish', 'ph', ORANGE, 1],
+        ['attack', 'a', CYAN],
+        ['c2', 'c2', VIOLET],
+        ['phish', 'ph', ORANGE],
+        ['scan', 'sc', YELLOW],
       ] as const
     ).filter(([l]) => this.on[l]);
-    for (const [, k, c, off] of row) {
-      const top = Math.max(...cs.map(([, p]) => p[k] ?? 0), 1);
+    for (const [j, [, k, c]] of row.entries()) {
+      const off = j - (row.length - 1) / 2,
+        // Addresses are only kept for a day by their source: longer periods show that day.
+        val = (cc: string, p: Place) => (k === 'a' && this.win === 'h1' ? s.windows.h1.cc[cc]?.a : p[k]) ?? 0,
+        top = Math.max(...cs.map(([cc, p]) => val(cc, p)), 1);
       for (const [cc, p] of cs) {
         const at = spot.get(cc),
-          n = p[k];
+          n = val(cc, p);
         if (at && n)
           cols.push({
             p: vec(at.lat, at.lon + (row.length > 1 ? off * Math.min(2.2, 0.35 + at.size * 0.16) : 0)),
@@ -175,13 +185,13 @@ export class Stage {
     const s = this.sum,
       l = [...this.sinks];
     if (s && this.on.press && !this.past)
-      for (const [cc, p] of Object.entries(s.countries)) {
+      for (const [cc, p] of Object.entries(s.windows[this.win].cc)) {
         const at = spot.get(cc);
-        if (at && p.inc30)
+        if (at && p.inc)
           l.push({
             p: at.p,
             c: PINK,
-            r: 0.035 + 0.02 * Math.min(4, Math.sqrt(p.inc30)),
+            r: 0.035 + 0.02 * Math.min(4, Math.sqrt(p.inc)),
             at: -((at.i * 0.618) % 1) - 0.001,
           });
       }
@@ -195,7 +205,7 @@ export class Stage {
       s = this.sum,
       src = this.past;
     p.fill(0);
-    const val = (cc: string) => (src ? (src[cc] ?? 0) : this.on.ransom ? (s?.countries[cc]?.rw30 ?? 0) : 0);
+    const val = (cc: string) => (src ? (src[cc] ?? 0) : this.on.ransom ? (s?.windows[this.win].cc[cc]?.rw ?? 0) : 0);
     let top = 1;
     for (const [cc] of COUNTRIES) top = Math.max(top, val(cc));
     if (src) top = Math.max(top, 6);
@@ -254,6 +264,10 @@ export class Stage {
     v.zoom = Math.max(0.8, Math.min(12, v.zoom * k));
     this.stir = performance.now();
     this.touch();
+  }
+  period(w: Win) {
+    this.win = w;
+    this.build();
   }
   world() {
     this.go(20, this.globe.view.lon, 1);
@@ -397,7 +411,7 @@ export class Stage {
     if (!this.shown || document.hidden) return;
     if (this.opening) {
       this.t0 ||= now;
-      const k = Math.min(1, Math.max(0, (now - this.t0 - 250) / 1500));
+      const k = Math.min(1, Math.max(0, (now - this.t0 - 100) / 900));
       g.open = ease(k);
       if (k === 1) this.opening = false;
       this.touch();

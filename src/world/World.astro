@@ -1,7 +1,7 @@
 ---
 // Static tables: the same facts as the globe, readable without JavaScript.
 import { D, fill, type Lang, type Topic } from './i18n';
-import { at, rank } from './lib/feeds';
+import { at } from './lib/feeds';
 import { cities, headlines, snap } from './lib/server';
 import { voice, words } from './lib/text';
 interface Props { lang: Lang; show: 'news' | Topic }
@@ -12,17 +12,14 @@ const news = headlines(lang).slice(0, 24);
 const quakes = [...snap.quakes].sort((a, b) => b.mag! - a.mag!).slice(0, 15);
 const evs = snap.events.filter((e) => e.kind === show).slice(0, 25);
 const KP = [66.5, 64.5, 62.4, 60.4, 58.3, 56.3, 54.2, 52.2, 50.1, 48.1], kp = snap.kp.at(-1)?.v;
-const cy = snap.cyber, C = d.cyber, sides = cy ? (['from', 'to'] as const).map((s) => ({ h: s === 'from' ? C.frm : C.to, base: cy.pairs.length ? C.basisP : s === 'from' ? fill(C.basisS, { n: W.n(cy.origins.reduce((a, o) => a + o.n, 0)) }) : C.basisV, l: rank(cy, s).slice(0, 12) })).filter((s) => s.l.length) : [];
-const any = show === 'cyber' ? sides.length : show === 'news' ? news.length : show === 'quake' ? quakes.length : show === 'aurora' ? 1 : evs.length;
+const any = show === 'news' ? news.length : show === 'quake' ? quakes.length : show === 'aurora' ? 1 : evs.length;
 ---
 {!['iss', 'cams', 'flights'].includes(show) && (
   <div class="world">
     {show === 'news' && <ol class="heads">{news.map((n) => <li><a href={n.url} target="_blank" rel="noopener nofollow">{n.title}</a><span>{[n.cc && W.country(n.cc), n.src].filter(Boolean).join(' · ')} · <time datetime={new Date(n.t).toISOString()}>{when(n.t)}</time></span></li>)}</ol>}
-    {show === 'cyber' && sides.map((s) => <section class="rank"><h2>{s.h}</h2><ol>{s.l.map((r) => <li><span>{W.country(r.cc)}</span><b>{W.n(Math.max(1, r.share))} %</b><i style={`inline-size:${(r.share / s.l[0].share) * 100}%`}></i></li>)}</ol><p class="fine">{s.base}</p></section>)}
-    {show === 'cyber' && <p class="fine note">{C.note}</p>}
-    {show === 'quake' && !!quakes.length && <table><thead><tr><th>{d.ui.magnitude}</th><th>{T.where}</th><th>{d.ui.depth}</th><th>{T.when}</th></tr></thead><tbody>{quakes.map((q) => <tr><td class="big">{W.mag(q.mag!)}</td><td><a href={q.url} rel="noopener nofollow" target="_blank">{W.cap(W.where(cities, q.lat, q.lon))}</a></td><td>{q.depth == null ? '' : `${W.n(q.depth)} km`}</td><td><time datetime={new Date(q.t).toISOString()}>{when(q.t)}</time></td></tr>)}</tbody></table>}
-    {['fire', 'storm', 'volcano'].includes(show) && !!evs.length && <table><thead><tr><th>{T.what}</th><th>{T.where}</th><th>{d.ui.started}</th></tr></thead><tbody>{evs.map((e) => { const p = at(e, now) ?? e; return <tr><td>{e.url ? <a href={e.url} rel="noopener nofollow" target="_blank">{e.title.replace(/\s*\d{6,}$/, '')}</a> : e.title}</td><td>{W.cap(W.where(cities, p.lat, p.lon))}</td><td><time datetime={new Date(p.t).toISOString()}>{when(p.t)}</time></td></tr>; })}</tbody></table>}
-    {show === 'aurora' && <table class="kp"><thead><tr><th>{T.kp}</th><th>{T.kpLat}</th></tr></thead><tbody>{KP.map((l, i) => <tr aria-current={kp != null && Math.round(kp) === i ? 'true' : undefined}><td class="big">{i}</td><td><span style={`inline-size:${((70 - l) / 22) * 100}%`}></span>{W.mag(l)}°</td></tr>)}</tbody></table>}
+    {show === 'quake' && !!quakes.length && <table><thead><tr><th scope="col">{d.ui.magnitude}</th><th scope="col">{T.where}</th><th scope="col">{d.ui.depth}</th><th scope="col">{T.when}</th></tr></thead><tbody>{quakes.map((q) => <tr><td class="big">{W.mag(q.mag!)}</td><td><a href={q.url} rel="noopener nofollow" target="_blank">{W.cap(W.where(cities, q.lat, q.lon))}</a></td><td>{q.depth == null ? '' : `${W.n(q.depth)} km`}</td><td><time datetime={new Date(q.t).toISOString()}>{when(q.t)}</time></td></tr>)}</tbody></table>}
+    {['fire', 'storm', 'volcano'].includes(show) && !!evs.length && <table><thead><tr><th scope="col">{T.what}</th><th scope="col">{T.where}</th><th scope="col">{d.ui.started}</th></tr></thead><tbody>{evs.map((e) => { const p = at(e, now) ?? e; return <tr><td>{e.url ? <a href={e.url} rel="noopener nofollow" target="_blank">{e.title.replace(/\s*\d{6,}$/, '')}</a> : e.title}</td><td>{W.cap(W.where(cities, p.lat, p.lon))}</td><td><time datetime={new Date(p.t).toISOString()}>{when(p.t)}</time></td></tr>; })}</tbody></table>}
+    {show === 'aurora' && <table class="kp"><thead><tr><th scope="col">{T.kp}</th><th scope="col">{T.kpLat}</th></tr></thead><tbody>{KP.map((l, i) => <tr aria-current={kp != null && Math.round(kp) === i ? 'true' : undefined}><td class="big">{i}</td><td><svg viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><rect width={Math.round(((70 - l) / 22) * 100)} height="10" /></svg>{W.mag(l)}°</td></tr>)}</tbody></table>}
     {any ? now > 0 && show !== 'aurora' && <p class="fine">{fill(T.at, { time: when(now) })}</p> : <p class="fine">{T.none}</p>}
   </div>
 )}

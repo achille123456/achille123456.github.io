@@ -1,7 +1,7 @@
-import { sector } from '../../i18n';
+import { path, sector } from '../../i18n';
 import type { Ev } from './data';
 import { h, out } from './dom';
-import { ago, cap, lang, place, SOURCE, t, when } from './fmt';
+import { ago, cap, defang, lang, place, SOURCE, t, when } from './fmt';
 
 export const groupName = (g: string) => (g === g.toLowerCase() ? cap(g) : g);
 export const headline = (e: Ev) =>
@@ -67,12 +67,21 @@ export function dialog(title: string, ...kids: (Node | string | null | false | u
   return box;
 }
 export function detail(e: Ev) {
+  const links = [
+    out(e.url, t('k_original')),
+    e.press ? out(e.press, t('k_press')) : null,
+    e.via ? out(e.via, 'ransomware.live') : null,
+    ...(e.cve ?? []).slice(0, 4).map((c) => out(`https://nvd.nist.gov/vuln/detail/${c}`, `NVD ${c}`)),
+  ];
   dialog(
     headline(e),
     h('p', { class: 'tags' }, typeTag(e), sevTag(e)),
     h('p', { class: `verdict ${e.status}` }, t(`st_${e.status}`)),
     e.sum && h('p', null, e.sum),
     facts([
+      [t('k_ip'), e.ip && h('code', null, defang(e.ip), e.port ? `:${e.port}` : '')],
+      [t('k_as'), e.as && `${e.as[1]} (AS${e.as[0]})`],
+      [t('k_host'), e.type === 'c2' && (e.cc ? place(e.cc) : t('k_none'))],
       [t('k_group'), e.g && groupName(e.g)],
       [t('k_sector'), e.sector && sector(lang, e.sector)],
       [t('k_who'), e.who ?? (e.type === 'ransom' && t('k_nameless'))],
@@ -90,12 +99,13 @@ export function detail(e: Ev) {
     ]),
     e.type === 'report' && e.n ? h('p', null, t('k_iocs', { n: e.n })) : null,
     e.type === 'ransom' && h('p', { class: 'note' }, t('k_named')),
+    e.type === 'c2' && h('p', { class: 'note' }, t('k_host_n')),
+    h('h3', null, t('k_refs')),
     h(
       'p',
       { class: 'go' },
-      out(e.url, t('k_original')),
-      e.press ? out(e.press, t('k_press')) : null,
-      e.via ? out(e.via, 'ransomware.live') : null,
+      links as Node[],
+      e.ip ? h('a', { href: `${path(lang, 'ioc')}#${e.ip}` }, t('k_check')) : null,
     ),
   );
 }

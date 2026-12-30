@@ -1,10 +1,12 @@
 ---
-import Logo from '../components/Logo.astro';
-import '@fontsource-variable/archivo/wdth.css';
+import Shell from '../components/Shell.astro';
+import Foot from '../components/Foot.astro';
+import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
+import '../styles/shell.css';
 import '../styles/site.css';
-import archivo from '@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2?url';
-import { LANGS, MODULES, NAMES, dict, home, nameKey, path, type Lang, type Module } from '../i18n';
+import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
+import { LANGS, dict, path, type Lang, type Module } from '../i18n';
 import { policy } from '../lib/policy';
 import { ld } from '../lib/site';
 interface Props { lang: Lang; title: string; desc: string; at?: Module; alt?: Record<Lang, string>; stage?: boolean; data?: unknown[]; lost?: boolean }
@@ -12,8 +14,8 @@ const { lang, title, desc, at, alt, stage, data = [], lost } = Astro.props;
 const t = dict(lang), abs = (p: string) => new URL(p, Astro.site).href;
 const to = (l: Lang) => alt?.[l] ?? path(l, at), url = abs(to(lang));
 const graph = [
-  { '@type': 'WebSite', '@id': abs('/#site'), name: 'Tellurion', alternateName: dict('en')('brand'), url: abs('/'), inLanguage: LANGS, publisher: { '@id': abs('/#org') } },
-  { '@type': 'Organization', '@id': abs('/#org'), name: 'Tellurion', url: abs('/'), logo: abs('/icon-512.png') },
+  { '@type': 'WebSite', '@id': abs('/#site'), name: 'Tellurion', alternateName: 'Global Cyber Intelligence Center', url: abs('/'), inLanguage: LANGS, publisher: { '@id': abs('/#org') } },
+  { '@type': 'Organization', '@id': abs('/#org'), name: 'Tellurion', url: abs('/'), logo: abs('/icon-512.png'), foundingLocation: { '@type': 'Country', name: 'Algeria' } },
   ...data,
 ];
 ---
@@ -46,30 +48,19 @@ const graph = [
         <script is:inline type="application/ld+json" set:html={ld({ '@context': 'https://schema.org', '@graph': graph })} />
       </Fragment>
     )}
-    <meta name="theme-color" content="#04060d" />
+    <meta name="theme-color" content="#07090d" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <link rel="icon" href="/icon-192.png" sizes="192x192" type="image/png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
-    <link rel="preload" href={archivo} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
     {stage && <link rel="preload" href="/data/earth-s.webp" as="fetch" crossorigin />}
   </head>
   <body class:list={[lang, { ops: stage }]}>
-    <a class="skip" href="#main">{t('skip')}</a>
-    <header class="top">
-      <a class="brand" href={home(lang)}><Logo /><span>Tellurion<small>{t('brand')}</small></span></a>
-      <button class="burger" type="button" aria-expanded="false" aria-controls="nav">{t('open')}</button>
-      <nav id="nav" aria-label={t('menu')}>{MODULES.map((m) => <a href={path(lang, m)} aria-current={at === m ? 'page' : undefined}>{t(nameKey(m))}</a>)}</nav>
-      <time class="clock" aria-label="UTC"></time>
-      {LANGS.filter((l) => l !== lang).map((l) => <a class="lang" href={to(l)} lang={l} hreflang={l} ><span class="sr">{NAMES[l]} </span>{l.toUpperCase()}</a>)}
-    </header>
+    <Shell {lang} {at} to={{ en: to('en'), fr: to('fr') }} />
     {!stage && <canvas id="sky" aria-hidden="true"></canvas>}
     <slot />
-    <footer class="foot">
-      <p class="brand"><img src="/icon.svg" width="30" height="30" alt="" />Tellurion</p>
-      <nav aria-label={t('menu2')}>{MODULES.map((m) => <a href={path(lang, m)}>{t(nameKey(m))}</a>)}</nav>
-      <p class="fine">CISA, NIST, FIRST, ANSSI, ransomware.live, blocklist.de, SANS ISC (CC BY-NC-SA 4.0), C2IntelFeeds (CC BY-NC-SA 4.0), Phishing.Database (MIT), IPsum, Cisco Talos, ESET, Palo Alto Unit 42, MISP Galaxy, MITRE ATT&amp;CK® (© The MITRE Corporation), NASA, Natural Earth, GeoNames (CC BY 4.0).</p>
-    </footer>
+    <Foot {lang} fine="CISA, NIST, FIRST, ANSSI, CERT-EU, ransomware.live, blocklist.de, abuse.ch, SANS ISC (CC BY-NC-SA 4.0), C2IntelFeeds (CC BY-NC-SA 4.0), Phishing.Database (MIT), IPsum, Cisco Talos, ESET, Palo Alto Unit 42, MISP Galaxy, MITRE ATT&CK® (© The MITRE Corporation), IPtoASN, NASA, Natural Earth, GeoNames (CC BY 4.0)." />
     <script>import '../client/shell';</script>
   </body>
 </html>

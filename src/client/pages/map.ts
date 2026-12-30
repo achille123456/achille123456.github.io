@@ -1,8 +1,18 @@
 import { path } from '../../i18n';
-import { load, watch, type Ev, type Group, type Health, type Ransom, type Series, type Summary } from '../lib/data';
+import {
+  load,
+  watch,
+  type Ev,
+  type Group,
+  type Health,
+  type Ransom,
+  type Series,
+  type Summary,
+  type Win,
+} from '../lib/data';
 import { $, calm, fill, h, resized } from '../lib/dom';
 import { detail, dialog, groupName, row } from '../lib/events';
-import { ago, dayShort, lang, num, roll, place, t, when } from '../lib/fmt';
+import { ago, dayShort, HUE, lang, num, roll, place, t, when } from '../lib/fmt';
 import { Stage, spot, type LayerId } from '../stage';
 import { file } from '../country';
 import { hideTip, showTip } from '../lib/charts';
@@ -25,7 +35,9 @@ let S: Summary,
   E: Ev[] = [],
   SE: Series,
   R: Ransom;
-const old = [...side.childNodes];
+const old = [...side.childNodes],
+  HOURS: Record<Win, number> = { h1: 1, d1: 24, d7: 168, d30: 720 },
+  SPAN = { h1: 'p_h1', d1: 'p_1', d7: 'p_7', d30: 'p_30' } as const;
 
 // ── figures ──
 function figures(s: Summary) {
@@ -47,7 +59,7 @@ function figures(s: Summary) {
   const flow = $<HTMLInputElement>('[value="flow"]')!;
   if (s.flows.web?.length || s.flows.ddos?.length) {
     flow.disabled = false;
-    flow.nextElementSibling!.nextElementSibling!.querySelector('small')!.textContent = t('l_flow_s');
+    $('[data-sub="flow"]')!.textContent = t('l_flow_s');
   }
 }
 // ── alerts ──
@@ -56,8 +68,8 @@ const open = (e: Ev) => {
   if (e.cc) st.ping(e.cc, e.type === 'incident' ? 'incident' : 'ransom');
   detail(e);
 };
-/** Organisations first, then room for every other kind: critical flaws alone, dozens a day, would push everything else out. */
-const ROOM: Record<Ev['type'], number> = { ransom: 26, incident: 10, kev: 5, cve: 4, advisory: 6, report: 4 };
+/** Room for every kind: serious flaws alone, dozens a day, would push the rest out. */
+const ROOM: Record<Ev['type'], number> = { ransom: 26, incident: 10, kev: 5, cve: 4, advisory: 6, report: 4, c2: 4 };
 function latest(l: Ev[]) {
   const seen: Record<string, number> = {},
     kept = l.filter((e) => (e.type !== 'ransom' || e.who) && (seen[e.type] = (seen[e.type] ?? 0) + 1) <= ROOM[e.type]);
@@ -69,11 +81,11 @@ function latest(l: Ev[]) {
   while (who.length || what.length) out.push(...who.splice(0, 2), ...what.splice(0, 1));
   return out;
 }
-const list = () =>
-  fill(
-    stream,
-    latest(E).map((e) => row(e, open)),
-  );
+const list = () => {
+  const since = Date.now() - HOURS[st.win] * 36e5,
+    l = latest(E.filter((e) => Date.parse(e.type === 'c2' || e.type === 'cve' ? e.seen : e.pub) >= since));
+  fill(stream, l.length ? l.map((e) => row(e, open)) : h('li', { class: 'wait' }, t('stream_none')));
+};
 // ── the name of the organisation, held above its country while the ring widens ──
 const flash = $('#flash')!;
 let held: { cc: string; at: number } | null = null;
@@ -107,7 +119,7 @@ function follow(now: number) {
   }
   if (age > 2400) held = null;
 }
-// ── a quiet echo of the last day: each recent event pings its country in turn ──
+// ── recent events ping their country one after the other ──
 let echo = 0;
 setInterval(() => {
   if (document.hidden || playing || st.picked || calm) return;
@@ -122,6 +134,7 @@ setInterval(() => {
 // ── country ──
 function pick(cc: string | null, move = true) {
   st.select(cc, move);
+  where(cc === 'DZ');
   hideTip();
   document.body.classList.toggle('picked', !!cc);
   if (!cc) {
@@ -146,18 +159,50 @@ function pick(cc: string | null, move = true) {
 st.onpick = (cc) => S && SE && R && pick(cc === st.picked ? null : cc);
 st.onhover = (cc, x, y) => {
   if (!cc || !S) return hideTip();
-  const p = S.countries[cc] ?? {};
+  const p = S.countries[cc] ?? {},
+    w = S.windows[st.win].cc[cc] ?? {};
   showTip(
     x,
     y - 6,
     place(cc),
-    [t('l_ransom'), num(p.rw30 ?? 0), '#e5484d'],
-    [t('l_attack'), num(p.a ?? 0), '#1e9fd6'],
-    [t('l_c2'), num(p.c2 ?? 0), '#8b6cf0'],
-    [t('l_phish'), num(p.ph ?? 0), '#d9730d'],
+    [`${t('l_ransom')}, ${t(SPAN[st.win])}`, num(w.rw ?? 0), HUE.ransom],
+    [`${t('l_press')}, ${t(SPAN[st.win])}`, num(w.inc ?? 0), HUE.incident],
+    [t('l_attack'), num(p.a ?? 0), HUE.attack],
+    [t('l_c2'), num(p.c2 ?? 0), HUE.c2],
+    [t('l_phish'), num(p.ph ?? 0), HUE.phish],
+    [t('l_scan'), num(p.sc ?? 0), HUE.scan],
   );
 };
 // ── controls ──
+/** The chosen period, written under each layer it applies to. */
+function period(w: Win) {
+  st.period(w);
+  document
+    .querySelectorAll<HTMLElement>('[data-win]')
+    .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.win === w)));
+  const say = (id: string, s: string) => ($(`[data-sub="${id}"]`)!.textContent = s);
+  say('ransom', t('l_ransom_w', { p: t(SPAN[w]) }));
+  say('press', t('l_press_w', { p: t(SPAN[w]) }));
+  say(
+    'attack',
+    `${t('l_attack_w', { p: t(w === 'h1' ? 'p_h1' : 'p_1') })}${w === 'd7' || w === 'd30' ? ` (${t('l_keep')})` : ''}`,
+  );
+  if (S && !st.picked) list();
+}
+document
+  .querySelectorAll<HTMLElement>('[data-win]')
+  .forEach((b) => b.addEventListener('click', () => period(b.dataset.win as Win)));
+const where = (dz: boolean) =>
+  document
+    .querySelectorAll<HTMLElement>('[data-go]')
+    .forEach((b) => b.setAttribute('aria-pressed', String((b.dataset.go === 'dz') === dz)));
+document.querySelectorAll<HTMLElement>('[data-go]').forEach((b) =>
+  b.addEventListener('click', () => {
+    if (b.dataset.go === 'dz') return S && SE && R && pick('DZ');
+    pick(null);
+    st.world();
+  }),
+);
 document.querySelectorAll<HTMLInputElement>('.layers input').forEach((i) => {
   if (!i.disabled) st.on[i.value as LayerId] = i.checked;
   i.addEventListener('change', () => st.toggle(i.value as LayerId, i.checked));
@@ -216,7 +261,7 @@ function drawBars() {
     const b = (v / m) * (H - 3);
     x.fillRect(i * step, H - b, Math.max(0.8, step - 0.7), b);
   });
-  x.fillStyle = '#e8eefc';
+  x.fillStyle = '#edf2f8';
   x.fillRect(Math.min(w - 2, at * step), 0, 2, H);
 }
 /** One soft note per day: the busier the day, the higher the note. Nothing plays unless asked. */
@@ -287,7 +332,7 @@ st.onframe = (now) => {
 };
 resized(cv, drawBars);
 
-// ── the briefing: eight sentences, each one shown where it happens ──
+// ── the briefing ──
 type Step = { text: string; go: () => void; href: string };
 const talk = $('#talk')!;
 let steps: Step[] = [],
@@ -447,7 +492,7 @@ async function start() {
   }
   figures(S);
   st.data(S);
-  list();
+  period(st.win);
   [SE, R] = await Promise.all([load<Series>('series.json'), load<Ransom>('ransomware.json')]);
   scrub.max = String(SE.days.length - 1);
   scrub.value = scrub.max;

@@ -1,9 +1,5 @@
-/**
- * The eye. One full-screen triangle, no mesh and no 3D library: the fragment shader intersects the
- * sphere, lights the satellite image with the real position of the Sun and colours countries by what
- * is measured there. Around it, the same shader draws the iris and the lids. On top, four small
- * programs: city lights, columns, arcs and rings. They draw what they are given and invent nothing.
- */
+// The globe: one full-screen triangle. The fragment shader draws the sphere, the daylight, the countries and
+// the flag of Algeria; four small programs add the city lights, the columns, the arcs and the rings.
 import { RAD, vec, dot, type V3, type City } from '../lib/geo';
 
 const VERT = `#version 300 es
@@ -11,38 +7,33 @@ void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec
 
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 uC, uV; uniform float uR, uPx, uLod, uLodE, uFade, uMono, uT, uOpen, uIris, uHeat;
+uniform vec2 uC, uV; uniform float uR, uPx, uLod, uLodE, uFade, uMono, uT, uOpen, uHeat, uDz;
 uniform vec3 uX, uY, uZ, uSun;
 uniform sampler2D uAtlas, uIds, uEarth, uNight, uPal;
 out vec4 o;
 const float PI = 3.14159265;
-const vec3 VOID = vec3(.012,.016,.024), LID = vec3(.031,.043,.060), ICE = vec3(.42,.80,1.), LAMP = vec3(1.,.74,.42);
+const vec3 VOID = vec3(.027,.035,.051), NIGHT = vec3(.035,.075,.145), ICE = vec3(.42,.80,1.), LAMP = vec3(1.,.74,.42);
 float hash(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
-float noise(vec2 p, float w){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a = mod(i.x,w), b = mod(i.x+1.,w);
-  return mix(mix(hash(vec2(a,i.y)),hash(vec2(b,i.y)),f.x), mix(hash(vec2(a,i.y+1.)),hash(vec2(b,i.y+1.)),f.x), f.y); }
 // The colour of the country at one point of the map; blended over four points so that edges stay smooth close up.
 vec4 T(ivec2 i, int w, int h){ return texelFetch(uPal, ivec2(int(texelFetch(uIds, ivec2((i.x+w)%w, clamp(i.y,0,h-1)), 0).r*255.+.5), 0), 0); }
 vec4 heat(vec2 uv){ ivec2 z = textureSize(uIds, 0); if (z.x < 2) return vec4(0.); vec2 q = uv*vec2(z)-.5, f = fract(q); ivec2 i = ivec2(floor(q));
   return mix(mix(T(i,z.x,z.y),T(i+ivec2(1,0),z.x,z.y),f.x), mix(T(i+ivec2(0,1),z.x,z.y),T(i+ivec2(1,1),z.x,z.y),f.x), f.y); }
+// Algeria wears its flag: green and white halves, red crescent and star, laid on the ground around 28° N, 1.65° E.
+float isDz(ivec2 i, ivec2 z){ return abs(texelFetch(uIds, ivec2((i.x+z.x)%z.x, clamp(i.y,0,z.y-1)), 0).r*255.-uDz) < .5 ? 1. : 0.; }
+float dz(vec2 uv){ ivec2 z = textureSize(uIds, 0); if (z.x < 2 || uDz < 1.) return 0.; vec2 q = uv*vec2(z)-.5, f = fract(q); ivec2 i = ivec2(floor(q));
+  return mix(mix(isDz(i,z),isDz(i+ivec2(1,0),z),f.x), mix(isDz(i+ivec2(0,1),z),isDz(i+ivec2(1,1),z),f.x), f.y); }
+vec3 flag(vec2 g, float w){                          // g in units of the crescent's radius
+  vec3 c = mix(vec3(.0,.42,.215), vec3(.93,.95,.96), smoothstep(-w,w,g.x));
+  float moon = smoothstep(w,-w,length(g)-1.)*smoothstep(-w,w,length(g-vec2(.2415,0.))-.8);
+  vec2 s = g-vec2(.4045,0.); float a = atan(s.y,s.x), k = .2*PI, m = abs(mod(a+k,2.*k)-k), l = length(s);
+  vec2 e = l*vec2(cos(m),sin(m))-vec2(.5,0.), n = vec2(sin(k*.5),cos(k*.5));
+  float star = smoothstep(w,-w,dot(e,n));
+  return mix(c, vec3(.86,.055,.17), max(moon,star)); }
 void main(){
   vec2 p = (gl_FragCoord.xy-uC)/uR; float r = length(p), px = uPx/uR;
-  // lids: two arcs across the whole stage, wider than the iris
-  float wide = max(uV.x*.56/uR, 1.9), k = 1.-pow(min(abs(p.x)/wide,1.),2.), lidY = (p.y>0. ? 1.40 : 1.52)*k*uOpen;
-  float gap = lidY-abs(p.y), inside = smoothstep(0.,.05,gap);
-  vec3 col = mix(VOID, LID, inside*smoothstep(1.9,.4,abs(p.x)/wide*1.9)*uIris);
-  col += ICE*.05*smoothstep(px*2.4,0.,abs(gap))*uIris;
-  if (r > 1. && r < 1.6 && uIris > 0.){                // iris: fibres that breathe between pupil and limbus
-    float a = atan(p.y,p.x)/(2.*PI)+.5, t = (r-1.)/.42, drift = uT*.035;
-    float n = noise(vec2(a*84., r*3.4-drift),84.), m = noise(vec2(a*260., r*6.+drift*2.),260.), q = noise(vec2(a*22., r*2.+drift),22.);
-    float f = pow(clamp(n*.62+m*.5,0.,1.),2.6)*(.55+.9*q);
-    float env = smoothstep(.02,.20,t)*smoothstep(1.03,.90,t), collar = exp(-pow((t-.27-.10*q)/.10,2.));
-    vec3 ir = mix(vec3(.02,.085,.14), vec3(.36,.78,.96), f*1.25) + vec3(.30,.16,.07)*collar*(.25+f);
-    float sweep = pow(1.-fract(a+uT*.045),14.);        // a slow gleam runs round the iris
-    ir += ICE*sweep*(.10+f*.8);
-    col = mix(col, ir, env*inside*.46*uIris);
-    col = mix(col, vec3(.008,.014,.022), smoothstep(.10,0.,abs(t-1.02))*inside*.8*uIris);
-  }
-  if (r > 1.){ vec2 g = gl_FragCoord.xy/uPx/3., i = floor(g); float q = hash(i); if (q > .9965) col += ICE*(.25+.35*sin(uT*(q*900.-896.)+q*4e3))*smoothstep(.5,.05,length(fract(g)-.5))*smoothstep(1.,1.5,r)*.55; }
+  float wide = length((gl_FragCoord.xy-uC)/uV.y);
+  vec3 col = mix(NIGHT, VOID, smoothstep(.1,.95,wide));
+  if (r > 1.){ vec2 g = gl_FragCoord.xy/uPx/3., i = floor(g); float q = hash(i); if (q > .9972) col += ICE*(.22+.25*sin(uT*(q*900.-896.)+q*4e3))*smoothstep(.5,.05,length(fract(g)-.5))*smoothstep(1.,1.5,r)*.6; }
   float sunside = dot(normalize(p.x*uX+p.y*uY+.001*uZ), uSun);
   col += ICE*(exp(-(r-1.)*15.)*.60+exp(-(r-1.)*4.5)*.13)*(.18+.82*smoothstep(-.5,.7,sunside))*step(1.,r)*uFade;
   float edge = smoothstep(1.+px*.75, 1.-px*.75, r);
@@ -64,23 +55,21 @@ void main(){
     vec3 dark = g*vec3(.085,.125,.200) + LAMP*(lamp*1.15+pow(lamp,3.)*1.6)*(1.-lum*.45);
     vec3 c = mix(dark, sun, day);
     // tactical view: relief and cloud fade to graphite so the data burns through
-    vec3 tac = mix(vec3(.018,.030,.045), vec3(.055,.082,.110), land)*(.62+.55*day) + vec3(.10,.15,.20)*pow(lum,1.6)*.35 + LAMP*lamp*(1.-day)*.34;
+    vec3 tac = mix(vec3(.020,.036,.066), vec3(.066,.086,.112), land)*(.62+.55*day) + vec3(.10,.15,.20)*pow(lum,1.6)*.35 + LAMP*lamp*(1.-day)*.34;
     c = mix(c, tac, uMono);
     float cs = (1.-smoothstep(.45,1.5,abs(coast)/kmpx))*smoothstep(80.,45.,kmpx), bd = (1.-smoothstep(.4,1.4,border/kmpx))*land*smoothstep(mix(17.,34.,uMono),mix(8.,14.,uMono),kmpx);
     vec4 ht = heat(uv)*uHeat; float rimc = exp(-min(border,abs(coast))/(26.+kmpx*3.));
     c = c*(1.-.45*ht.a) + ht.rgb*(.20+.42*lum+.62*rimc+.10*sin(uT*1.3+lat*9.)*rimc);
     c = mix(c, ICE, cs*mix(mix(.40,.26,day),.62,uMono)); c = mix(c, ICE*.9+.1, bd*mix(mix(.28,.36,day),.36,uMono));
-    // the gaze: a meridian that sweeps the planet and lights up what it crosses
-    float sw = fract((lon/(2.*PI)+.5)-uT*.026), trail = pow(sw,26.), beam = pow(sw,900.);
+    float dm = dz(uv)*uHeat; if (dm > 0.){ vec2 g = vec2((lon/RADN-1.65)*.883, lat/RADN-28.)/4.7;
+      vec3 F = flag(g, max(.02, kmpx/111.2/4.7)); F *= (.62+.30*day+.22*lum)*(1.+.035*sin(g.x*2.6-uT*1.5)); c = mix(c, F, dm*.94); }
     vec2 gr = abs(fract(vec2(lon,lat)/RADN/10.+.5)-.5)*10.*111.2*vec2(cos(lat),1.); float grid = 1.-smoothstep(.5,1.6,min(gr.x,gr.y)/kmpx);
-    c += ICE*(trail*(.03+.55*cs+.09*grid*(1.+uMono)+lum*.12)+beam*.16)*uIris*(1.-smoothstep(2.2,4.,uR/uPx/300.));
     c += ICE*grid*.055*uMono;
     float rim = pow(1.-z,2.6);
     c = mix(c, ICE*vec3(.50,.72,1.), rim*(.10+.72*day)*(1.-uMono*.45)); c *= 1.-.55*pow(1.-z,7.);
     col = mix(col, mix(vec3(.02,.03,.045), c, uFade), edge);
   }
-  // eyelids closed over everything while the page opens
-  col = mix(col, VOID, (1.-smoothstep(-.02,.02,gap))*step(uOpen,.985)*uIris);
+  col = mix(VOID, col, uOpen);
   col += (hash(gl_FragCoord.xy+fract(uT)*61.)-.5)*.012;
   o = vec4(col,1.);
 }`.replaceAll('RADN', RAD.toFixed(9));
@@ -174,7 +163,8 @@ export class Globe {
   heatOn = 1;
   mono = 0;
   open = 1;
-  iris = 1;
+  /** Index of Algeria on the map of countries; 0 leaves the flag out. */
+  flag = 0;
   time = 0;
   private gl!: WebGL2RenderingContext;
   private P!: WebGLProgram;
@@ -465,7 +455,7 @@ export class Globe {
       ['uMono', this.mo],
       ['uT', this.time],
       ['uOpen', this.open],
-      ['uIris', this.iris],
+      ['uDz', this.flag],
       ['uLod', has('uAtlas') ? lod('uAtlas') : 0],
       ['uLodE', has('uEarth') ? lod('uEarth') : 0],
     ] as const)

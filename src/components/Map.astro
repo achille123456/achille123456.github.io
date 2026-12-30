@@ -8,9 +8,10 @@ const url = new URL(path(lang), Astro.site).href;
 const top = S?.top30[0];
 const KPI = [
   ['obs24', t('k1'), t('k1s'), n(k?.obs24), 'attack'], ['claims1', t('k2'), t('k2s'), n(k?.claims1), 'ransom'], ['top', t('k9'), t('k9s'), top ? nameOf(lang, top[0]) : '–', 'ransom'], ['groups30', t('k6'), t('k6s'), n(k?.groups30), 'ransom'],
-  ['incidents30', t('k3'), t('k3s'), n(k?.incidents30), 'incident'], ['kev30', t('k4'), t('k4s'), n(k?.kev30), 'kev'], ['critical7', t('k5'), t('k5s'), n(k?.critical7), 'kev'], ['ips', t('k7'), t('k7s', { n: 6 }), n(k?.ips), 'c2'],
+  ['incidents30', t('k3'), t('k3s'), n(k?.incidents30), 'incident'], ['kev30', t('k4'), t('k4s'), n(k?.kev30), 'kev'], ['critical7', t('k5'), t('k5s'), n(k?.critical7), 'kev'], ['ips', t('k7'), t('k7s', { n: 7 }), n(k?.ips), 'c2'],
 ];
-const LAYERS = [['ransom', 1], ['attack', 1], ['c2', 1], ['apt', 1], ['phish', 0], ['press', 0], ['flow', 0], ['vuln', 0]] as const;
+const LAYERS = [['ransom', 1], ['attack', 1], ['c2', 1], ['apt', 1], ['phish', 0], ['scan', 0], ['press', 0], ['flow', 0], ['vuln', 0]] as const;
+const WIN = [['h1', 'p_h1'], ['d1', 'p_1'], ['d7', 'p_7'], ['d30', 'p_30']] as const;
 ---
 <Base lang={lang} title={t('t_map')} desc={t('d_map')} at="map" stage data={[
   { '@type': 'WebPage', '@id': url, url, name: t('t_map'), description: t('d_map'), inLanguage: lang, isPartOf: { '@id': new URL('/#site', Astro.site).href }, dateModified: S?.at },
@@ -23,15 +24,17 @@ const LAYERS = [['ransom', 1], ['attack', 1], ['c2', 1], ['apt', 1], ['phish', 0
       <div class="left">
         <h1 id="h1">{t('h_map')}</h1>
         <div class="acts"><button type="button" id="brief" class="cta"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg><span>{t('brief')}<small>{t('brief_s')}</small></span></button></div>
+        <div class="seg" id="win" role="group" aria-label={t('w_title')}>{WIN.map(([id, k]) => <button type="button" data-win={id} aria-pressed={id === 'd30' ? 'true' : 'false'}>{t(k)}</button>)}</div>
         <section class="panel layers" aria-labelledby="lay"><h2 id="lay">{t('layers')}</h2>
           <ul>{LAYERS.map(([id, on]) => (
             <li class:list={[id]}>
               {id === 'vuln' ? <a href={path(lang, 'vulns')}><i></i><span>{t('l_vuln')}<small>{t('l_vuln_s')}</small></span></a>
-                : <label><input type="checkbox" value={id} checked={!!on} disabled={id === 'flow'} /><i></i><span>{t(`l_${id}`)}<small>{id === 'flow' ? t('l_off') : t(`l_${id}_s`)}</small></span></label>}
+                : <label><input type="checkbox" value={id} checked={!!on} disabled={id === 'flow'} /><i></i><span>{t(`l_${id}`)}<small data-sub={id}>{id === 'flow' ? t('l_off') : t(`l_${id}_s`)}</small></span></label>}
               <button type="button" class="info" data-info={id} aria-label={`${t('l_about')}: ${t(`l_${id}`)}`}>i</button>
             </li>))}</ul>
         </section>
       </div>
+      <div class="seg where" id="where" role="group" aria-label={t('f_country')}><button type="button" data-go="world" aria-pressed="true">{t('v_world')}</button><button type="button" data-go="dz" aria-pressed="false"><img src="/flag-dz.svg" width="21" height="14" alt="" />{t('algeria')}</button></div>
       <div class="right panel" id="side"><div class="head"><h2>{t('stream')}</h2><a href={path(lang, 'incidents')}>{t('stream_all')}</a></div><ul class="evs" id="stream" aria-live="off"><li class="wait">{t('loading')}</li></ul></div>
       <div class="ctrl"><button type="button" data-z="1.5" aria-label={t('zoomin')}>+</button><button type="button" data-z="0.667" aria-label={t('zoomout')}>−</button><button type="button" id="home" aria-label={t('recenter')} title={t('recenter')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M2 8h12M8 2c3.500 4 3.500 8 0 12M8 2c-3.500 4-3.500 8 0 12" /></svg></button><button type="button" id="spin" aria-pressed="true" aria-label={t('rotate')} title={t('rotate')}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 8A5.500 5.500 0 1 1 11.500 3.700M11.800 1v3.200H8.600" /></svg></button><button type="button" id="photo" aria-pressed="false" aria-label={t('photo')} title={t('photo')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.500 1.500M11.500 11.500 13 13M13 3l-1.500 1.500M4.500 11.500 3 13" /></svg></button></div>
       <div class="dock">
@@ -48,7 +51,7 @@ const LAYERS = [['ransom', 1], ['attack', 1], ['c2', 1], ['apt', 1], ['phish', 0
         <div><h2>{t('r_sectors')}</h2><ol class="rank">{(S?.sectors30 ?? []).map(([s, v]) => <li><span>{sector(lang, s)}</span><b>{num(lang, v)}</b></li>)}</ol></div>
       </div>
       <h2>{t('how')}</h2>
-      <dl class="legend">{(['ransom', 'attack', 'c2', 'phish', 'press', 'apt'] as const).map((id) => <div class={id}><dt><i></i>{t(`l_${id}`)}</dt><dd>{t(`l_${id}_i`)}</dd></div>)}</dl>
+      <dl class="legend">{(['ransom', 'attack', 'c2', 'phish', 'scan', 'press', 'apt'] as const).map((id) => <div class={id}><dt><i></i>{t(`l_${id}`)}</dt><dd>{t(`l_${id}_i`)}</dd></div>)}</dl>
       <p class="more"><a class="btn" href={path(lang, 'method')}>{t('t_method')}</a><a class="btn" href={path(lang, 'sources')}>{t('t_sources')}</a></p>
     </section>
   </main>

@@ -1,10 +1,12 @@
 import { countVisit } from '../lib/visits';
 import { $ } from './lib/dom';
-const clock = $('.clock')!,
-  tick = () => (clock.textContent = `${new Date().toISOString().slice(11, 19)} UTC`);
+const clocks = [...document.querySelectorAll<HTMLElement>('.clock')].map(
+    (el) => [el, new Intl.DateTimeFormat('fr-FR', { timeStyle: 'medium', timeZone: el.dataset.z })] as const,
+  ),
+  tick = () => clocks.forEach(([el, f]) => (el.textContent = f.format(new Date())));
 tick();
 setInterval(tick, 1000);
-const burger = $('.burger')!,
+const burger = $('#more')!,
   nav = $('#nav')!;
 burger.addEventListener('click', () => burger.setAttribute('aria-expanded', String(nav.classList.toggle('open'))));
 addEventListener('keydown', (e) => {

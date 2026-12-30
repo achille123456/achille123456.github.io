@@ -1,8 +1,8 @@
 ---
-import Base from '../../layouts/Base.astro';
-import Observatory from '../../components/Observatory.astro';
-import { D, LANGS, type Lang } from '../../i18n';
+import Layout from '../../world/Layout.astro';
+import Observatory from '../../world/Observatory.astro';
+import { D, LANGS, type Lang } from '../../world/i18n';
 export const getStaticPaths = () => LANGS.map((lang) => ({ params: { lang } }));
 const lang = Astro.params.lang as Lang;
 ---
-<Base {lang} title="Tellurion" desc={D[lang].home.desc} bare><Observatory {lang} embed /></Base>
+<Layout {lang} title="Tellurion" desc={D[lang].home.desc} bare><Observatory {lang} embed /></Layout>

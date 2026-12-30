@@ -10,6 +10,9 @@ const pages = {
   analytics: () => import('./analytics'),
   sources: () => import('./sources'),
   ips: () => import('./ips'),
+  news: () => import('./news'),
+  reports: () => import('./reports'),
+  algeria: () => import('./algeria'),
   country: () => import('./country'),
 };
 async function start() {

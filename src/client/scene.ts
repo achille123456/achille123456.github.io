@@ -1,9 +1,4 @@
-/**
- * The living background of every page: a dark space with a luminous floor, and in it the page's own data as
- * points of light. One point is one real thing (a claim, an address, a flaw); the page says which. Points fly
- * from one arrangement to the next, the camera turns by itself or under the finger, and each point can be asked
- * what it is. Written directly on WebGL2: no library, nothing to download but this file.
- */
+/** The 3D background: a floor, some stars, and the data of the page as points. Plain WebGL2, no library. */
 import { hideTip, showTip } from './lib/charts';
 import { calm, h, resized } from './lib/dom';
 
@@ -22,6 +17,8 @@ export interface Shape {
   decor?: Float32Array;
   pitch?: number;
   yaw?: number;
+  /** Height of the wave that runs through a cloth. */
+  wave?: number;
 }
 export interface Scene {
   note: string;
@@ -33,7 +30,7 @@ export interface Scene {
 const D = 3.4;
 const COMMON = `#version 300 es
 precision highp float;
-uniform mat3 uR; uniform vec2 uF, uC; uniform float uT, uP, uDim, uPx, uHot, uLive;
+uniform mat3 uR; uniform vec2 uF, uC; uniform float uT, uP, uDim, uPx, uHot, uLive, uWave;
 float h(float n){ return fract(sin(n*127.1+311.7)*43758.5453); }
 vec4 cam(vec3 q){ vec3 v = uR*q; float z = ${D.toFixed(1)}-v.z; return vec4(v.x*uF.x+uC.x*z, v.y*uF.y+uC.y*z, 0., z); }
 `;
@@ -46,11 +43,13 @@ void main(){
   float w = sin(k*3.14159), an = w*(.9+d);
   q.xz = mat2(cos(an), -sin(an), sin(an), cos(an))*q.xz;
   q += w*.32*(vec3(h(id+.1), h(id+.2), h(id+.3))-.5);
-  q.y += .005*sin(uT*1.2+id)*uLive;
+  float far = (q.x+1.07)/2.14, swell = 6.*q.x-q.y*1.4-uT*2.1;
+  q.z += uWave*far*sin(swell); q.y += uWave*far*.22*sin(swell*.7+1.);
+  q.y += .005*sin(uT*1.2+id)*uLive*(1.-step(.001,uWave));
   gl_Position = cam(q);
   float z = max(gl_Position.w, .2), hot = uHot == id ? 1. : 0.;
   gl_PointSize = clamp(b.w*uPx*${D.toFixed(1)}/z*(1.+c.a*1.8)*(1.+hot*1.6), 1.5, 90.);
-  float tw = 1.-.32*uLive*(.5+.5*sin(uT*(1.+2.*d)+id*1.7));
+  float tw = uWave > 0. ? 1.-.42*far*(.5-.5*cos(swell)) : 1.-.32*uLive*(.5+.5*sin(uT*(1.+2.*d)+id*1.7));
   col = vec4(mix(c.rgb, vec3(1.), hot), smoothstep(5.8, 2.6, z)*1.12*tw*uDim*(.45+.55*k));
   glow = c.a+hot;
 }`;
@@ -243,10 +242,10 @@ class Sky {
     this.top = b ? b.top + scrollY : 56;
     this.tall = b?.height || H * 0.6;
     const wide = w > 900;
-    this.cx = wide ? w * 0.69 : w * 0.5;
+    this.cx = wide ? w * 0.71 : w * 0.5;
     this.cy = wide ? this.top + this.tall * 0.455 : this.top + this.tall - 330;
     this.r = wide ? Math.min(this.tall * 0.53, w * 0.265) : Math.min(170, w * 0.42);
-    this.textRight = wide ? w * 0.4 : 0;
+    this.textRight = wide ? (b?.left ?? 0) + Math.min(540, w * 0.4) : 0;
     const q = Math.min(devicePixelRatio, 1.75) * this.k,
       W = Math.round(w * q),
       Y = Math.round(H * q);
@@ -504,7 +503,8 @@ class Sky {
         this.yaw += d * (1 - Math.exp(-dt / 420));
         if (Math.abs(d) < 0.004) this.toYaw = null;
       } else {
-        this.yaw += (dt / 1000) * ((this.hot >= 0 ? 0 : 0.075) + this.spin * 0.06);
+        const turn = this.now?.wave ? 0.09 * Math.cos(t / 3600) - 0.12 * wrap(this.yaw + 0.3) : 0.075;
+        this.yaw += (dt / 1000) * ((this.hot >= 0 ? 0 : turn) + this.spin * 0.06);
         this.spin *= Math.exp(-dt / 500);
       }
       this.pitch += (this.toPitch - this.pitch) * (1 - Math.exp(-dt / 600));
@@ -551,10 +551,12 @@ class Sky {
       gl.drawArrays(gl.LINES, 0, this.nw);
     }
     use(this.P);
+    gl.uniform1f(this.P.u.uWave, this.now?.wave ?? 0);
     if (this.n) {
       gl.bindVertexArray(this.vao[0]);
       gl.drawArrays(gl.POINTS, 0, this.n);
     }
+    gl.uniform1f(this.P.u.uWave, 0);
     gl.uniform1f(this.P.u.uHot, -1);
     gl.uniform1f(this.P.u.uP, 1);
     gl.bindVertexArray(this.vao[2]);

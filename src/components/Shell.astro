@@ -1,0 +1,22 @@
+---
+import Logo from './Logo.astro';
+import { LANGS, NAMES, dict, home, path, short, type Lang, type Module } from '../i18n';
+import { ICONS } from '../lib/icons';
+interface Props { lang: Lang; at?: Module | 'world'; to: Record<Lang, string> }
+const { lang, at, to } = Astro.props, t = dict(lang);
+const world = lang === 'fr' ? '/fr/monde/' : '/world/';
+const GROUPS: (Module | 'world')[][] = [['map', 'algeria'], ['incidents', 'ransomware', 'vulns', 'ips', 'actors', 'ioc'], ['news', 'analytics', 'reports'], ['world'], ['sources', 'method']];
+const TABS: (Module | 'world')[] = ['map', 'algeria', 'incidents', 'news'];
+const href = (m: Module | 'world') => (m === 'world' ? world : path(lang, m));
+---
+<a class="skip" href="#main">{t('skip')}</a>
+<header class="top">
+  <a class="brand" href={home(lang)}><Logo /><span><b>Global Cyber Intelligence Center</b><small>{t('powered')}</small></span></a>
+  <a class="dz" href={path(lang, 'algeria')}><img src="/flag-dz.svg" width="36" height="24" alt={t('flag')} /><span>{t('dz_project')}<small lang="ar" dir="rtl">مشروع جزائري</small></span></a>
+  <p class="clocks"><span>UTC <time class="clock" data-z="UTC"></time></span><span>{t('algiers')} <time class="clock" data-z="Africa/Algiers"></time></span></p>
+  {LANGS.filter((l) => l !== lang).map((l) => <a class="lang" href={to[l]} lang={l} hreflang={l}><span class="sr">{NAMES[l]} </span>{l.toUpperCase()}</a>)}
+</header>
+<nav class="rail" id="nav" aria-label={t('menu')}>
+  {GROUPS.map((g) => <ul>{g.map((m) => <li><a href={href(m)} aria-current={at === m ? 'page' : undefined}>{m === 'algeria' ? <img src="/flag-dz.svg" width="24" height="16" alt="" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[m]} /></svg>}<span>{t(short(m))}</span></a></li>)}</ul>)}
+</nav>
+<div class="tabs"><nav aria-label={t('menu3')}>{TABS.map((m) => <a href={href(m)} aria-current={at === m ? 'page' : undefined}>{m === 'algeria' ? <img src="/flag-dz.svg" width="24" height="16" alt="" /> : <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[m]} /></svg>}<span>{t(short(m))}</span></a>)}</nav><button type="button" id="more" aria-expanded="false" aria-controls="nav"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.menu} /></svg><span>{t('open')}</span></button></div>

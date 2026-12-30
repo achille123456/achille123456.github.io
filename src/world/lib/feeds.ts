@@ -23,32 +23,6 @@ export interface Snapshot {
   kp: { t: number; v: number }[];
 }
 
-export interface Victim {
-  t: number;
-  cc: string | null;
-  group: string;
-  sector: string | null;
-}
-export interface Cyber {
-  at: number | null;
-  origins: { cc: string; n: number; share: number }[];
-  victims: Victim[];
-  pairs: { from: string; to: string; share: number }[];
-}
-/** Share per country on one side of the origin → target pairs, or the best available substitute. */
-export function rank(c: Cyber, side: 'from' | 'to'): { cc: string; share: number }[] {
-  const m = new Map<string, number>();
-  let sum = 0;
-  const add = (cc: string, n: number) => {
-    m.set(cc, (m.get(cc) ?? 0) + n);
-    sum += n;
-  };
-  if (c.pairs.length) for (const p of c.pairs) add(p[side], p.share);
-  else if (side === 'from') for (const o of c.origins) add(o.cc, o.n);
-  else for (const v of c.victims) if (v.cc) add(v.cc, 1);
-  return [...m].map(([cc, n]) => ({ cc, share: (n / sum) * 100 })).sort((a, b) => b.share - a.share);
-}
-
 export const URLS = {
   quakes: 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson',
   events: 'https://eonet.gsfc.nasa.gov/api/v3/events?status=open&days=30',

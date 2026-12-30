@@ -192,6 +192,7 @@ export function play(box: HTMLElement, cam: Cam, o: Opts): Player {
           return;
         }
         const h = new Hls({
+          enableWorker: false,
           maxBufferLength: 20,
           backBufferLength: 5,
           manifestLoadingMaxRetry: 1,

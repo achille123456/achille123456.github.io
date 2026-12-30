@@ -1,9 +1,9 @@
-/** What each page puts in space: which points, in what colour, and what a point answers when asked. */
+/** The 3D scene of each page. */
 import { sector } from '../i18n';
-import type { Claim, Ev, Ip, Knowledge, Series, Source, Vuln } from './lib/data';
+import type { Claim, Ev, Ip, Knowledge, News, Series, Source, Vuln } from './lib/data';
 import { groupName, headline } from './lib/events';
 
-import { ago, dayShort, defang, lang, num, pct, place, t } from './lib/fmt';
+import { ago, dayShort, defang, lang, num, pct, place, SOURCE, t } from './lib/fmt';
 import { sky, type V3 } from './scene';
 import { C, clusters, helix, hilbert, lines, network, planet, towers } from './shapes';
 
@@ -57,9 +57,9 @@ export async function victims(all: Claim[], open: (c: Claim) => void) {
 export async function addresses(rows: Ip[], go: (r: Ip) => void) {
   if (!sky?.ok) return;
   hue([0.1, 0.6, 0.95]);
-  // Sorted, so that a tower is built from real neighbours.
   const v = (s: string) => s.split('.').reduce((a, x) => a * 256 + Number(x), 0),
     l = rows
+      .filter((r) => !r[0].includes(':')) // IPv6 does not fit on this grid
       .map((r) => [v(r[0]), r] as const)
       .sort((a, b) => a[0] - b[0])
       .map((x) => x[1]),
@@ -359,6 +359,7 @@ const KIND: Record<Ev['type'], V3> = {
   cve: C.green,
   advisory: C.cyan,
   report: C.violet,
+  c2: C.violet,
 };
 export async function timeline(all: Ev[], open: (e: Ev) => void, one = false) {
   if (!sky?.ok || !all.length) return;
@@ -450,4 +451,111 @@ export function streams(all: Source[]) {
         ? ['Tellurion']
         : [l[of[i]].name, [t('o_records'), num(l[of[i]].n ?? 0)], [t('o_last'), l[of[i]].ok ? ago(l[of[i]].ok!) : '–']],
   });
+}
+export async function headlines(all: News[], name: (k: string) => string, open: (n: News) => void) {
+  if (!sky?.ok || !all.length) return;
+  hue([0.12, 0.6, 0.95]);
+  const n = all.length,
+    paint = (i: number): [V3, number, number] => {
+      const d = age(all[i].at);
+      return d < 1 ? [C.white, 6, 1] : d < 7 ? [C.cyan, 4.6, 0.6] : [C.blue, 3.6, 0.3];
+    };
+  sky.show({
+    note: t('z_news', { n: num(n) }),
+    shapes: [
+      clusters('k', t('w_cat'), n, (i) => all[i].cat[0] ?? 'other', name, paint, num),
+      helix(
+        't',
+        t('z_time'),
+        all.map((x) => Date.parse(x.at)),
+        paint,
+        dayShort,
+      ),
+      await planet('p', t('z_earth'), n, (i) => all[i].cc, paint, place, num),
+    ],
+    tip: (i) => [all[i].title.slice(0, 90), [SOURCE[all[i].src] ?? all[i].src, ago(all[i].at)]],
+    pick: (i) => open(all[i]),
+  });
+}
+/** One tower per report, one point for five claims. Returns what lights a tower. */
+export function pulse(l: { n: number; label: string; week: boolean }[], open: (i: number) => void) {
+  if (!sky?.ok || !l.length) return () => {};
+  hue([0.85, 0.2, 0.32]);
+  const pos: number[] = [],
+    of: number[] = [],
+    rows = [l.filter((x) => x.week), l.filter((x) => !x.week)],
+    top = Math.max(...l.map((x) => x.n), 1);
+  const at = l.map((x): V3 => {
+    const r = rows[x.week ? 0 : 1],
+      i = r.indexOf(x);
+    return [0.98 - (i / Math.max(1, r.length - 1)) * 1.96, -0.62, x.week ? 0.34 : -0.42];
+  });
+  l.forEach((x, i) => {
+    const k = Math.ceil(x.n / 5),
+      high = 1.25 * (x.n / top);
+    for (let j = 0; j < k; j++) {
+      const a = j * 2.39996,
+        r = 0.028 * Math.sqrt((j % 9) / 8 + 0.15);
+      pos.push(at[i][0] + Math.cos(a) * r, -0.6 + (high * j) / k, at[i][2] + Math.sin(a) * r, 3.4);
+      of.push(i);
+    }
+  });
+  const paint = (hit: number) =>
+    new Float32Array(
+      of.flatMap((i) => (i === hit ? [...C.white, 0.9] : l[i].week ? [...C.red, 0.25] : [...C.deep, 0.2])),
+    );
+  sky.show({
+    note: t('z_reports'),
+    shapes: [
+      {
+        id: 'r',
+        label: '',
+        pos: new Float32Array(pos),
+        col: paint(0),
+        pitch: 0.3,
+        yaw: 0.28,
+        tags: l.flatMap((x, i) =>
+          i % 3 && x.week
+            ? []
+            : !x.week && (i - rows[0].length) % 3
+              ? []
+              : [{ p: [at[i][0], -0.7, at[i][2] + 0.1] as V3, text: x.label }],
+        ),
+      },
+    ],
+    tip: (i) => [l[of[i]].label, [t('l_ransom'), num(l[of[i]].n)]],
+    pick: (i) => open(of[i]),
+  });
+  return (i: number) => sky!.paint(paint(i));
+}
+/** The flag, with the proportions set by the law of 25 April 1963. */
+export function algeria() {
+  if (!sky?.ok) return;
+  hue([0.06, 0.55, 0.32]);
+  const W = 168,
+    H = 112,
+    n = W * H,
+    pos = new Float32Array(n * 4),
+    col = new Float32Array(n * 4),
+    R = 0.25, // radius of the crescent, in heights of the flag
+    zoom = innerWidth > 900 ? 1.42 : 1.14;
+  const ray = (x: number, y: number) => {
+    const k = Math.PI / 5,
+      a = Math.atan2(y, x),
+      m = Math.abs(((((a + k) % (2 * k)) + 2 * k) % (2 * k)) - k),
+      l = Math.hypot(x, y);
+    return (l * Math.cos(m) - R / 2) * Math.sin(k / 2) + l * Math.sin(m) * Math.cos(k / 2) < 0;
+  };
+  for (let i = 0; i < n; i++) {
+    const u = (i % W) / (W - 1),
+      v = Math.floor(i / W) / (H - 1),
+      x = (u - 0.5) * 1.5,
+      y = 0.5 - v,
+      red = (Math.hypot(x, y) < R && Math.hypot(x - R * 0.2415, y) > R * 0.8) || ray(x - R * 0.4045, y),
+      c: V3 = red ? [0.95, 0.06, 0.2] : x < 0 ? [0.0, 0.62, 0.34] : [0.92, 0.95, 0.97];
+    pos.set([x * zoom, y * zoom, (0.05 + 0.13 * u) * Math.sin(u * 8.5 - y * 1.3), red ? 3.5 : 3.1], i * 4);
+    col.set([...c, red ? 0.35 : 0.12], i * 4);
+  }
+  const flag = { id: 'f', label: t('g_flag'), pos, col, pitch: 0.06, yaw: -0.3, wave: 0.15 };
+  sky.show({ note: t('g_note', { n: num(n) }), shapes: [flag] });
 }

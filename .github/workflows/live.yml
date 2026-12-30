@@ -22,7 +22,7 @@ jobs:
           mkdir live
           if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar x -C live; fi
           # Only what this platform writes: nothing left behind by an earlier version.
-          find live -mindepth 1 -maxdepth 1 ! -name v1 ! -name state -exec rm -r {} +
+          find live -mindepth 1 -maxdepth 1 ! -name v1 ! -name state ! -name world -exec rm -r {} +
       # No package is installed here: the collection has no dependency.
       - name: Collect
         env:
@@ -32,6 +32,9 @@ jobs:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
           EXTRA_FEEDS: ${{ vars.EXTRA_FEEDS }}
         run: node pipeline/run.mjs live
+      # Headlines, aircraft, earthquakes. No key; a failure here must not hold back the rest.
+      - run: node pipeline/world.mjs live
+        continue-on-error: true
       # The right to write reaches this step alone: not the one that reads the outside world.
       - name: Store
         env: { TOKEN: '${{ github.token }}' }

@@ -1,6 +1,6 @@
 import { path } from '../../i18n';
 import { bars, figure } from '../lib/charts';
-import { load, watch, type Ip, type Summary } from '../lib/data';
+import { load, watch, type Infra, type Ip, type Summary } from '../lib/data';
 import { $, h } from '../lib/dom';
 import { meter } from '../lib/events';
 import { ago, defang, HUE, lang, num, place, t } from '../lib/fmt';
@@ -16,9 +16,10 @@ const BITS: [number, 'x_a' | 'x_s' | 'x_c' | 'x_p' | 'x_r' | 'x_o', string, stri
 ];
 const many = (b: number) => (b & (b - 1)) !== 0;
 export default async function (app: HTMLElement) {
-  let [{ at, rows }, S] = await Promise.all([
-    load<{ at: string; rows: Ip[] }>('ips.json'),
+  let [{ at, rows, nets }, S, I] = await Promise.all([
+    load<{ at: string; rows: Ip[]; nets: Record<string, string> }>('ips.json'),
     load<Summary>('summary.json'),
+    load<Infra>('infra.json'),
   ]);
   const ccs = () => {
     const m = new Map<string, number>();
@@ -28,6 +29,7 @@ export default async function (app: HTMLElement) {
   const top = ccs(),
     stamp = () => ($('#stamp')!.textContent = t('updated', { t: ago(at) })),
     last = (s: string | null) => (s ? (s.length > 10 ? `${s.slice(0, 13)}:00:00Z` : `${s}T00:00:00Z`) : null);
+  const op = (r: Ip) => (r[7] ? (nets[r[7]] ?? '') : '');
   const list = grow<Ip>(
     (r) =>
       h(
@@ -35,6 +37,7 @@ export default async function (app: HTMLElement) {
         null,
         h('td', null, h('a', { class: 'k mono', href: `${path(lang, 'ioc')}#${r[0]}` }, defang(r[0]))),
         h('td', null, r[1] ? place(r[1]) : '–'),
+        h('td', { class: 'cut' }, op(r) || '–', r[7] ? h('div', { class: 'note' }, `AS${r[7]}`) : null),
         h(
           'td',
           { class: 'cut' },
@@ -54,7 +57,7 @@ export default async function (app: HTMLElement) {
         h('td', { class: 'r' }, last(r[5]) ? ago(last(r[5])!) : '–'),
         h('td', { class: 'r' }, meter(r[6])),
       ),
-    table([['IP'], [t('f_country')], [t('x_what')], [t('i_last'), 'r'], [t('f_conf'), 'r']]),
+    table([['IP'], [t('f_country')], [t('x_op')], [t('x_what')], [t('i_last'), 'r'], [t('f_conf'), 'r']]),
   );
   const f = filters(
     [
@@ -82,6 +85,15 @@ export default async function (app: HTMLElement) {
         ],
       },
       {
+        id: 'v',
+        label: t('x_v'),
+        options: [
+          ['', t('allf')],
+          ['4', 'IPv4'],
+          ['6', 'IPv6'],
+        ],
+      },
+      {
         id: 'conf',
         label: t('f_conf'),
         options: [['', t('allf')], ...['50', '70', '90'].map((x) => [x, t('c_min', { n: x })] as [string, string])],
@@ -92,14 +104,15 @@ export default async function (app: HTMLElement) {
   function draw(v = f.read()) {
     const q = fold(v.q).replace(/\[\.\]/g, '.'),
       since = v.p ? Date.now() - Number(v.p) * 864e5 - 864e5 * (v.p === '7' ? 1 : 0) : 0,
-      num4 = /^[\d.]+$/.test(q);
+      addr = /^[\d.]+$|^[\da-f]*:[\da-f:]*$/.test(q);
     const l = rows.filter(
       (r) =>
         (!v.k || r[2] & Number(v.k)) &&
         (!v.c || r[1] === v.c) &&
+        (!v.v || r[0].includes(':') === (v.v === '6')) &&
         (!since || (r[5] && Date.parse(last(r[5])!) >= since)) &&
         (!v.conf || r[6] >= Number(v.conf)) &&
-        (!q || (num4 ? r[0].startsWith(q) : fold(`${r[3]} ${r[1] ? place(r[1]) : ''}`).includes(q))),
+        (!q || (addr ? r[0].startsWith(q) : fold(`${r[3]} ${r[1] ? place(r[1]) : ''} ${op(r)} as${r[7]}`).includes(q))),
     );
     f.count(l.length, rows.length);
     list.show(l);
@@ -118,9 +131,28 @@ export default async function (app: HTMLElement) {
     h(
       'div',
       { class: 'grid2' },
+      figure(
+        t('n_nets'),
+        t('n_nets_s'),
+        bars({
+          rows: I.nets
+            .slice(0, 15)
+            .map((x) => ({ name: x.name, v: x.n, key: x.name, note: x.cc ? place(x.cc) : undefined })),
+          color: HUE.attack,
+          val: num,
+          pick: (x) => {
+            f.set('q', x);
+            f.el.scrollIntoView();
+          },
+        }),
+        () => ({
+          head: [t('x_op'), 'AS', 'IP'],
+          rows: I.nets.map((x) => [x.name, x.as, x.n]),
+        }),
+      ),
       h(
         'div',
-        { class: 'full' },
+        null,
         figure(
           t('x_countries'),
           t('x_countries_s'),
@@ -145,8 +177,8 @@ export default async function (app: HTMLElement) {
       location.href = `${path(lang, 'ioc')}#${r[0]}`;
     });
   cloud();
-  watch<{ at: string; rows: Ip[] }>('ips.json', (x) => {
-    ({ at, rows } = x);
+  watch<{ at: string; rows: Ip[]; nets: Record<string, string> }>('ips.json', (x) => {
+    ({ at, rows, nets } = x);
     stamp();
     draw();
     cloud();

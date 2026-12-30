@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "collect": "node pipeline/run.mjs live",
+    "collect": "node pipeline/run.mjs live && node pipeline/world.mjs live",
+    "planet": "node scripts/planet.mjs",
     "data": "node scripts/data.mjs",
     "assets": "node scripts/make-atlas.mjs && node scripts/make-countries.mjs",
     "check": "astro check",
@@ -20,7 +21,6 @@
     "attack": "node --test e2e/attack.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.1",
     "@fontsource-variable/inter": "^6.0.2",
     "@fontsource-variable/jetbrains-mono": "^6.0.1",
     "astro": "^7.5.5",

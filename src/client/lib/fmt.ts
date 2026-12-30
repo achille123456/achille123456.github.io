@@ -94,6 +94,20 @@ export const SOURCE: Record<string, string> = {
   msrc: 'Microsoft',
   gti: 'Google Threat Intelligence',
   fortiguard: 'FortiGuard',
+  feodo: 'Feodo Tracker',
+  thn: 'The Hacker News',
+  bleeping: 'BleepingComputer',
+  krebs: 'Krebs on Security',
+  secweek: 'SecurityWeek',
+  record: 'The Record',
+  darkread: 'Dark Reading',
+  cyberscoop: 'CyberScoop',
+  zataz: 'ZATAZ',
+  ncsc: 'NCSC (UK)',
+  certeucti: 'CERT-EU',
+  talosblog: 'Cisco Talos',
+  u42blog: 'Unit 42',
+  securelist: 'Securelist',
 };
 /** One colour per kind of thing, the same everywhere: globe, lists and charts. */
 export const HUE = {
@@ -103,4 +117,5 @@ export const HUE = {
   phish: '#d9730d',
   kev: '#2f9e6e',
   incident: '#d6409f',
+  scan: '#b8930a',
 } as const;

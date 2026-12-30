@@ -1,18 +1,47 @@
 import { sector } from '../../i18n';
 import { bars, columns, figure, heat } from '../lib/charts';
-import { load, type Infra, type Knowledge, type Ransom, type Series, type Summary } from '../lib/data';
+import { load, type Infra, type Knowledge, type News, type Ransom, type Series, type Summary } from '../lib/data';
 import { $, h } from '../lib/dom';
 import { groupName } from '../lib/events';
 import { year } from '../scenes';
+import { hero } from '../lib/table';
+import { subject, subjects } from './news';
+import { path } from '../../i18n';
 import { ago, day, dayShort, HUE, lang, month, num, place, SOURCE, t } from '../lib/fmt';
 export default async function (app: HTMLElement) {
-  const [S, R, D, I, K] = await Promise.all([
+  const [S, R, D, I, K, N] = await Promise.all([
     load<Summary>('summary.json'),
     load<Ransom>('ransomware.json'),
     load<Series>('series.json'),
     load<Infra>('infra.json'),
     load<Knowledge>('actors.json'),
+    load<{ items: News[] }>('news.json'),
   ]);
+  // Two periods of 30 days, side by side.
+  const sum = (y: number[], a: number, b?: number) => y.slice(a, b).reduce((n, x) => n + x, 0),
+    two = (y: number[]) => [sum(y, -30), sum(y, -60, -30)] as const,
+    in30 = new Map<string, [number, number]>();
+  D.days.slice(-60).forEach((d, i) => {
+    for (const [c, n] of Object.entries(D.geo[d] ?? {})) {
+      const x = in30.get(c) ?? in30.set(c, [0, 0]).get(c)!;
+      x[i < 30 ? 1 : 0] += n;
+    }
+  });
+  const rise = [...in30]
+      .filter(([, [a, b]]) => a - b > 1)
+      .sort((x, y) => y[1][0] - y[1][1] - (x[1][0] - x[1][1]))
+      .slice(0, 10),
+    cats = new Map<string, number>();
+  for (const n of N.items)
+    if (Date.now() - Date.parse(n.at) < 30 * 864e5) for (const k of subjects(n)) cats.set(k, (cats.get(k) ?? 0) + 1);
+  const cat = [...cats].sort((a, b) => b[1] - a[1]),
+    vs = (c: string, label: string, [n, p]: readonly [number, number]) =>
+      [c, num(n), label, `${n > p ? '▲' : n < p ? '▼' : '='} ${t('n_vs', { n: num(p) })}`] as [
+        string,
+        string,
+        string,
+        string,
+      ];
   $('#stamp')!.textContent = t('updated', { t: ago(S.at) });
   const tick = (i: number) => (i % 45 === 10 ? dayShort(D.days[i]) : null),
     one = (label: string, y: number[], color: string) =>
@@ -47,6 +76,19 @@ export default async function (app: HTMLElement) {
     tech = [...K.tech].sort((a, b) => b[3] - a[3]).slice(0, 12);
   app.replaceChildren(
     h(
+      'section',
+      null,
+      h('h2', null, t('n_cmp')),
+      h('p', { class: 'note' }, `${t('n_cmp_s')} · ${t('p_30')}`),
+      hero(
+        vs('ransom', t('n_ransom'), two(D.ransom)),
+        vs('incident', t('n_press'), two(D.press)),
+        vs('kev', t('n_kev'), two(D.kev)),
+        ['kev', num(S.kpi.critEpss), t('v_half')],
+      ),
+      h('p', { class: 'more' }, h('a', { class: 'btn', href: path(lang, 'reports') }, t('t_reports'))),
+    ),
+    h(
       'div',
       { class: 'grid2' },
       h(
@@ -70,6 +112,22 @@ export default async function (app: HTMLElement) {
       ),
       h('div', { class: 'full' }, figure(t('n_geo'), 'ransomware.live', matrix(geo, t('n_geo')), mt(geo))),
       h('div', { class: 'full' }, figure(t('n_groups'), 'ransomware.live', matrix(g10, t('n_groups')), mt(g10))),
+      figure(
+        t('n_rise'),
+        t('n_rise_s'),
+        bars({
+          rows: rise.map(([c, [a, b]]) => ({ name: place(c), v: a, note: t('n_vs', { n: num(b) }) })),
+          color: HUE.ransom,
+          val: num,
+        }),
+        () => ({ head: [t('f_country'), t('p_30'), t('rp_prev')], rows: rise.map(([c, [a, b]]) => [place(c), a, b]) }),
+      ),
+      figure(
+        t('n_cats'),
+        t('n_cats_s'),
+        bars({ rows: cat.map(([k, v]) => ({ name: subject(k), v })), color: HUE.incident, val: num }),
+        () => ({ head: [t('w_cat'), t('news')], rows: cat.map(([k, n]) => [subject(k), n]) }),
+      ),
       figure(
         t('n_sector'),
         'ransomware.live',
@@ -116,6 +174,12 @@ export default async function (app: HTMLElement) {
           height: 220,
         }),
         () => ({ head: [t('r_date'), 'IP'], rows: att.map(([d, n]) => [day(d), n]).reverse() }),
+      ),
+      figure(
+        t('n_nets'),
+        t('n_nets_s'),
+        bars({ rows: I.nets.slice(0, 12).map((x) => ({ name: x.name, v: x.n })), color: HUE.attack, val: num }),
+        () => ({ head: [t('x_op'), 'AS', 'IP'], rows: I.nets.map((x) => [x.name, x.as, x.n]) }),
       ),
       figure(
         t('n_overlap'),

@@ -40,6 +40,7 @@ export default async function (app: HTMLElement) {
     if (src === 'ipsum') return t('i_lists', { n: tag });
     if (src === 'phishdb') return t('i_phish');
     if (src === 'c2intel') return `${t('x_c')} · ${tag}`;
+    if (src === 'feodo') return `${t('x_c')} · ${tag}`;
     if (src === 'tweetfeed') return t('i_tweet', { s: tag || '–' });
     const p = K?.reports.find((x) => x.id === tag);
     return p ? out(p.url, `${t('i_camp')} · ${p.title}`) : tag;
@@ -95,8 +96,9 @@ export default async function (app: HTMLElement) {
         soft = recs.find((r) => r[0] === 'c2intel'),
         tool = soft && I.c2.find((c) => c.v === x.value)?.soft;
       const users = tool ? (await load<Knowledge>('actors.json')).actors.filter((a) => a.s.includes(tool)).length : 0;
+      const srcs = new Set(recs.map((r) => r[0])).size;
       const NAME: Record<Kind, string> = {
-        ip: 'IP',
+        ip: x.value.includes(':') ? 'IPv6' : 'IPv4',
         domain: 'Domain',
         url: 'URL',
         md5: 'MD5',
@@ -124,13 +126,21 @@ export default async function (app: HTMLElement) {
           { class: 'res' },
           h('p', { class: 'val' }, defang(x.kind === 'url' ? `http://${x.value}` : x.value)),
           recs.length
-            ? h('p', { class: `verdict ${conf >= 50 ? 'bad' : 'claimed'}` }, conf >= 50 ? t('i_hit') : t('i_low'))
+            ? [
+                h(
+                  'p',
+                  { class: `verdict ${conf >= 50 ? 'bad' : 'claimed'}` },
+                  conf < 50 ? t('i_low') : srcs > 1 ? t('i_hit', { n: srcs }) : t('i_strong'),
+                ),
+                srcs < 2 ? h('p', null, t('i_one')) : null,
+              ]
             : [h('p', { class: 'verdict' }, t('i_none')), h('p', null, t('i_none_s'))],
           dom ? h('p', { class: 'note' }, t('i_domain')) : null,
           recs.length
             ? facts([
                 [t('i_kind'), NAME[x.kind]],
-                [t('f_conf'), meter(conf)],
+                [t('i_rep'), meter(conf)],
+                [t('source'), num(srcs)],
                 [t('f_country'), cc && place(cc)],
               ])
             : null,

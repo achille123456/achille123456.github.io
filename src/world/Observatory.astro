@@ -1,14 +1,15 @@
 ---
 import { D, home, path, type Lang, type Topic } from './i18n';
-import { HUE, ICON, LAYERS } from './lib/icons';
-import { cities, earthDay, headlines, ld, snap } from './lib/server';
+import { ICON, LAYERS } from './lib/icons';
+import { ld } from '../lib/site';
+import { cities, earthDay, headlines, snap } from './lib/server';
 import { voice, words } from './lib/text';
 interface Props { lang: Lang; topic?: Topic; embed?: boolean }
 const { lang, topic, embed } = Astro.props;
 const d = D[lang], U = d.ui, E = d.eye, W = words(lang, voice(d)), t = topic && d.topics[topic], now = snap.at ?? 0, news = headlines(lang);
 const brief = snap.at ? W.brief(snap, cities, now, news[0]?.title, topic) : [];
 ---
-<section class:list={['obs', { embed }]} data-lang={lang} data-topic={topic ?? ''} data-embed={embed ? '1' : ''} data-earth={earthDay ?? ''} aria-label="Tellurion">
+<section class:list={['obs', { embed }]} data-lang={lang} data-topic={topic ?? ''} data-embed={embed ? '1' : ''} data-earth={earthDay ?? ''} aria-label={t ? t.name : d.home.h1}>
   <div class="stage">
     <canvas class="gl" aria-hidden="true"></canvas>
     <canvas class="ov" tabindex="0" role="application" aria-label={U.globe}></canvas>
@@ -28,7 +29,7 @@ const brief = snap.at ? W.brief(snap, cities, now, news[0]?.title, topic) : [];
       <button type="button" class="near">{U.near}</button>
     </div>
     <div class="layers" role="group" aria-label={U.layers}>
-      {LAYERS.map((l) => <button type="button" data-layer={l} aria-pressed="false" style={`--h:${HUE[l]}`}><svg class={`ic ${l}`} viewBox="0 0 16 16" aria-hidden="true"><path d={ICON[l]} /></svg><span>{U[l]}</span><i></i></button>)}
+      {LAYERS.map((l) => <button type="button" data-layer={l} aria-pressed="false" class={l}><svg class={`ic ${l}`} viewBox="0 0 16 16" aria-hidden="true"><path d={ICON[l]} /></svg><span>{U[l]}</span><i></i></button>)}
     </div>
     <p class="say" role="status"></p>
   </div>
@@ -58,14 +59,14 @@ const brief = snap.at ? W.brief(snap, cities, now, news[0]?.title, topic) : [];
   <div class="time">
     <button type="button" class="play" aria-pressed="false">{U.replay}</button>
     <div class="track"><canvas class="tl" aria-hidden="true"></canvas><input class="range" type="range" min="0" max="1008" value="1008" step="1" aria-label={U.timeline} /></div>
-    <p class="clock"></p>
+    <p class="tclock"></p>
     <button type="button" class="nowb" hidden>{U.now}</button>
     <button type="button" class="share">{U.share}</button>
     {embed && <a class="via" href={topic ? path(lang, topic) : home(lang)} target="_blank" rel="noopener">Tellurion</a>}
   </div>
   {!embed && (
     <Fragment><div class="tick"><button type="button" class="hush" aria-pressed="false" aria-label={E.pause}><i></i></button><div class="belt" aria-hidden="true"><p>{news.slice(0, 16).map((n) => <span>{n.title}</span>)}</p></div></div>
-    <dialog class="big" aria-labelledby="bigname"><div class="screen"></div><div class="foot"><p class="cap"><b id="bigname" dir="auto"></b><small></small></p><button type="button" class="find-it">{E.show}</button><button type="button" class="shut" aria-label={U.close}>×</button></div></dialog></Fragment>
+    <dialog class="big" aria-labelledby="bigname"><div class="screen"></div><div class="bar2"><p class="cap"><b id="bigname" dir="auto"></b><small></small></p><button type="button" class="find-it">{E.show}</button><button type="button" class="shut" aria-label={U.close}>×</button></div></dialog></Fragment>
   )}
   <script is:inline type="application/json" class="voice" set:html={ld(voice(d))} />
 </section>

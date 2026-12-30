@@ -4,7 +4,7 @@ import { nearest, type City } from '../../lib/geo';
 import type { Ev, Snapshot } from './feeds';
 
 /** The part of a dictionary the live globe needs; embedded in each page. */
-export type Voice = Pick<Dict, 'ui' | 'eye' | 'cyber' | 'dirs' | 'place' | 'placeIn' | 'brief'> & {
+export type Voice = Pick<Dict, 'ui' | 'eye' | 'dirs' | 'place' | 'placeIn' | 'brief'> & {
   where: string;
   when: string;
   iss: { name: string; short: string };
@@ -13,7 +13,6 @@ export type Voice = Pick<Dict, 'ui' | 'eye' | 'cyber' | 'dirs' | 'place' | 'plac
 export const voice = (d: Dict): Voice => ({
   ui: d.ui,
   eye: d.eye,
-  cyber: d.cyber,
   dirs: d.dirs,
   place: d.place,
   placeIn: d.placeIn,
@@ -81,7 +80,7 @@ export function words(lang: Lang, d: Voice) {
         kp = s.kp.at(-1),
         out: string[] = [],
         want = (k: string) => !topic || topic === k;
-      if (['cyber', 'iss', 'cams', 'flights'].includes(topic)) return out;
+      if (['iss', 'cams', 'flights'].includes(topic)) return out;
       if (top && want('news'))
         out.push(fill(d.brief.news, { title: top.replace(/[.。]$/, '') }).replace(/([?!…])\.$/, '$1'));
       if (day.length && want('quake')) out.push(fill(d.brief.quakes, { n: num.format(day.length) }));

@@ -1,9 +1,9 @@
-// Build-time helpers: the snapshot rendered into the static HTML.
+/** Figures written into the world pages when they are published. */
 import { readFileSync } from 'node:fs';
 import type { City } from '../../lib/geo';
 import type { Snapshot } from './feeds';
-import type { Cyber } from './feeds';
 import type { Lang } from '../i18n';
+import { road, type Cam } from './lives';
 
 export interface Headline {
   t: number;
@@ -13,13 +13,19 @@ export interface Headline {
   cc: string | null;
 }
 const read = (p: string) => JSON.parse(readFileSync(p, 'utf8'));
+/** Collected by pipeline/world.mjs. A missing file leaves an empty list, never a broken page. */
+const maybe = <T>(p: string, none: T): T => {
+  try {
+    return read(p);
+  } catch {
+    return none;
+  }
+};
 export const cities: City[] = read('public/data/cities.json');
-export const snap: Snapshot & { news: Partial<Record<Lang, { at: number; items: Headline[] }>>; cyber: Cyber | null } =
-  read('src/world/data/snapshot.json');
-export const headlines = (l: Lang) => snap.news[l]?.items ?? [];
-export const ld = (o: unknown) => JSON.stringify(o).replace(/</g, '\\u003c');
+export const snap = maybe<Snapshot>('public/data/world/snapshot.json', { at: null, quakes: [], events: [], kp: [] });
+export const headlines = (l: Lang) =>
+  maybe<{ items: Headline[] }>(`public/data/world/news-${l}.json`, { items: [] }).items;
 
-import { road, type Cam } from './lives';
 const roads: Cam[] = read('public/data/cams.json').map(road);
 /** A few road cameras spread over each network, for the video wall. */
 export const roadSample = (n: number) =>
@@ -28,10 +34,4 @@ export const roadSample = (n: number) =>
     return Array.from({ length: Math.min(n, l.length) }, (_, i) => l[Math.floor(((i + 0.5) * l.length) / n)]);
   });
 export const roadCount = roads.length;
-export const earthDay: string | null = (() => {
-  try {
-    return read('src/world/data/earth.json').day;
-  } catch {
-    return null;
-  }
-})();
+export const earthDay = maybe<{ day: string | null }>('src/world/data/earth.json', { day: null }).day;

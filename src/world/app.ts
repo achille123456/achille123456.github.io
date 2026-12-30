@@ -3,19 +3,7 @@ import { play as roll, type Player } from './video';
 import type { Sat } from './sats';
 import capitals from '../data/capitals.mjs';
 import { RAD, vec, km, wrap, subsolar, solarHour, type City, type V3 } from '../lib/geo';
-import {
-  URLS,
-  at,
-  getJSON,
-  parseEonet,
-  parseKp,
-  parseQuakes,
-  rank,
-  type Cyber,
-  type Ev,
-  type Snapshot,
-  type Victim,
-} from './lib/feeds';
+import { URLS, at, getJSON, parseEonet, parseKp, parseQuakes, type Ev, type Snapshot } from './lib/feeds';
 import { HUE, ICON, LAYERS, type Layer } from './lib/icons';
 import { words, type Voice } from './lib/text';
 import { fill, type Lang } from './i18n/meta';
@@ -58,10 +46,12 @@ const unescape = (s: string) => {
     return '';
   }
 };
-// Hosts without a server read the collected files (scripts/live.mjs) instead of the live endpoints.
+/** Files collected every ten minutes; the copy published with the pages is used when they cannot be reached. */
 const LIVE = import.meta.env.PUBLIC_LIVE as string | undefined,
   OLD = 2 * 36e5,
-  live = (file: string, endpoint: string) => (LIVE ? `${LIVE}/world/${file}.json` : endpoint);
+  HERE = '/data/world',
+  live = (file: string) => `${LIVE ? `${LIVE}/world` : HERE}/${file}.json`;
+const ACCENT = '#3cc8f4';
 const root = document.querySelector<HTMLElement>('.obs');
 if (root) boot(root);
 
@@ -112,7 +102,6 @@ function boot(root: HTMLElement) {
     data: { at: null, quakes: [], events: [], kp: [] } as Snapshot,
     news: [] as News[],
     newsAt: 0,
-    cyber: { at: null, origins: [], victims: [], pairs: [] } as Cyber,
     cities: [] as City[],
     sats: [] as Sat[],
     aurora: null as Uint8Array<ArrayBuffer> | null,
@@ -131,7 +120,6 @@ function boot(root: HTMLElement) {
   const only: Partial<Record<Topic, Layer[]>> = {
     news: ['news'],
     cams: ['cams'],
-    cyber: ['cyber'],
     flights: ['flights'],
     quake: ['quake'],
     fire: ['fire'],
@@ -159,18 +147,8 @@ function boot(root: HTMLElement) {
   const touch = () => {
     dirty = true;
   };
-  globe.mono = topic === 'cyber' || topic === 'news' || topic === 'flights' ? 1 : 0;
+  globe.mono = topic === 'news' || topic === 'flights' ? 1 : 0;
   globe.time = Math.random() * 40;
-  // The lids open once per visit.
-  let opening = !embed && !calm;
-  try {
-    opening &&= !sessionStorage.getItem('tl-open');
-    sessionStorage.setItem('tl-open', '1');
-  } catch {
-    /* storage unavailable */
-  }
-  if (opening) globe.open = 0;
-  let openAt = 0;
   const goto = (lat: number, lon: number, zoom = Math.max(globe.view.zoom, 2.2), slow = false) => {
     spin = false;
     vx = vy = 0;
@@ -233,7 +211,7 @@ function boot(root: HTMLElement) {
 
   // ───────── overlay ─────────
   const ink = (a: number) => `rgba(234,241,247,${a})`;
-  // The iris is a clock: midnight UTC at the top, one fibre for every five minutes of the last 24 hours, as long as what was reported then.
+  // Around the globe, a 24-hour dial: midnight UTC at the top, one line for every five minutes, as long as what was reported then.
   let bins: { h: number; c: string }[] = [],
     binsAt = 0;
   function count(now: number) {
@@ -252,7 +230,6 @@ function boot(root: HTMLElement) {
     };
     for (const n of S.news) put(n.t, 0.16, HUE.news);
     for (const q of S.data.quakes) put(q.t, 0.1 + Math.max(0, q.mag! - 2.5) * 0.24, HUE.quake);
-    for (const q of S.cyber.victims) put(q.t, 0.22, HUE.cyber);
     bins = v.map((b) => ({ h: Math.min(1, b.h), c: b.c }));
   }
   function dial(now: number) {
@@ -272,7 +249,7 @@ function boot(root: HTMLElement) {
     ctx.rect(0, 0, globe.w, anchors.slice(1).find(Boolean)?.y ?? globe.h);
     ctx.clip();
     ctx.lineCap = 'butt';
-    for (const c of ['', HUE.news, HUE.quake, HUE.cyber])
+    for (const c of ['', HUE.news, HUE.quake])
       for (const fresh of [0, 1]) {
         ctx.beginPath();
         for (let i = 0; i < 288; i++) {
@@ -300,7 +277,7 @@ function boot(root: HTMLElement) {
     ctx.beginPath();
     ctx.moveTo(...at(head, r0 - 4));
     ctx.lineTo(...at(head, r0 + len * 1.1));
-    ctx.strokeStyle = '#ff5a3c';
+    ctx.strokeStyle = ACCENT;
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.restore();
@@ -420,7 +397,6 @@ function boot(root: HTMLElement) {
         if (iss || topic === 'iss') hits.push({ x: p.x, y: p.y, r: iss ? 14 : 7, sel: { k: 'sat', id } });
       }
     if (on('cams')) eyes(now);
-    if (on('cyber') && S.live) anim = attacks(now) || anim;
     if (on('news')) {
       ctx.font = `650 12px ${font}`;
       ctx.textAlign = 'center';
@@ -437,9 +413,9 @@ function boot(root: HTMLElement) {
             w = Math.max(20, 12 + s.length * 7.5);
           ctx.beginPath();
           ctx.rect(p.x - w / 2, p.y - 9, w, 18);
-          ctx.fillStyle = sel ? '#ff5a3c' : 'rgba(6,10,16,.78)';
+          ctx.fillStyle = sel ? ACCENT : 'rgba(6,10,16,.78)';
           ctx.fill();
-          ctx.strokeStyle = sel ? '#ff5a3c' : '#fff';
+          ctx.strokeStyle = sel ? ACCENT : '#fff';
           ctx.lineWidth = 1.2;
           ctx.stroke();
           ctx.fillStyle = '#fff';
@@ -500,7 +476,7 @@ function boot(root: HTMLElement) {
     const k = calm ? 1 : 1 - (1 - Math.min(1, (now - aimAt) / 900)) ** 4,
       r = 24 + (1 - k) * 150,
       w = calm ? 0 : now / 2600 + (1 - k) * 2.4;
-    ctx.strokeStyle = '#ff5a3c';
+    ctx.strokeStyle = ACCENT;
     ctx.lineWidth = 1.8;
     ctx.globalAlpha = k;
     for (let i = 0; i < 4; i++) {
@@ -568,7 +544,7 @@ function boot(root: HTMLElement) {
       if (!p.vis || p.z < 0.05 || p.x < 0 || p.y < 0 || p.x > globe.w || p.y > globe.h) continue;
       const q = i ? { x: b.x + b.w / 2, y: b.y } : { x: b.x > p.x ? b.x : b.x + b.w, y: b.y + b.h * 0.5 },
         m = i ? { x: q.x, y: q.y - 18 } : { x: q.x + (b.x > p.x ? -26 : 26), y: q.y },
-        h = i ? HUE.cams : '#ff5a3c';
+        h = i ? HUE.cams : ACCENT;
       const L = [Math.hypot(m.x - p.x, m.y - p.y), i ? 18 : 26],
         all = L[0] + L[1];
       ctx.beginPath();
@@ -591,175 +567,6 @@ function boot(root: HTMLElement) {
         ctx.fillRect(u.x + (v.x - u.x) * k - 1.5, u.y + (v.y - u.y) * k - 1.5, 3, 3);
       }
     }
-  }
-  // Arcs leave at a rate proportional to each pair's measured share; without pairs, origins and victims are marked in place.
-  interface Arc {
-    a: V3;
-    b: V3;
-    t: number;
-    d: number;
-    lift: number;
-  }
-  let arcs: Arc[] = [],
-    nextArc = 0,
-    wheel: { p: { from: string; to: string }; c: number }[] = [],
-    wheelOf: unknown = null;
-  const mix = (a: V3, b: V3, f: number): V3 => {
-    const w = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2]))) || 1e-6,
-      s = Math.sin(w),
-      x = Math.sin((1 - f) * w) / s,
-      y = Math.sin(f * w) / s;
-    return [a[0] * x + b[0] * y, a[1] * x + b[1] * y, a[2] * x + b[2] * y];
-  };
-  function attacks(now: number) {
-    const c = S.cyber,
-      peak = (l: { share: number }[]) => l[0]?.share || 1,
-      from = rank(c, 'from').slice(0, 24),
-      to = rank(c, 'to').slice(0, 24);
-    // Origins rise from the ground, as tall as their share; targets are dashed rings.
-    const mark = (l: typeof from, side: 0 | 1) => {
-      for (const o of l) {
-        const k = CAP[o.cc];
-        if (!k) continue;
-        const v = vec(k[0], k[1]),
-          p = globe.project(v);
-        if (!p.vis) continue;
-        const s = Math.sqrt(o.share / peak(l)),
-          r = 4 + 13 * s;
-        if (side) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, r, calm ? 0 : now / 1500, 6.283 + (calm ? 0 : now / 1500));
-          ctx.strokeStyle = ink(0.9);
-          ctx.setLineDash([3, 3]);
-          ctx.lineWidth = 1.3;
-          ctx.stroke();
-          ctx.setLineDash([]);
-        } else {
-          const q = globe.project(v, 1.02 + 0.34 * s),
-            g = ctx.createLinearGradient(p.x, p.y, q.x, q.y);
-          g.addColorStop(0, 'rgba(224,123,255,.95)');
-          g.addColorStop(1, 'rgba(224,123,255,.05)');
-          ctx.beginPath();
-          ctx.moveTo(p.x, p.y);
-          ctx.lineTo(q.x, q.y);
-          ctx.strokeStyle = g;
-          ctx.lineWidth = 2 + 3 * s;
-          ctx.stroke();
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 2 + 5 * s, 0, 7);
-          ctx.fillStyle = 'rgba(224,123,255,.35)';
-          ctx.strokeStyle = HUE.cyber;
-          ctx.lineWidth = 1.2;
-          ctx.fill();
-          ctx.stroke();
-        }
-        hits.push({ x: p.x, y: p.y, r: Math.max(10, r), sel: { k: 'cc', cc: o.cc } });
-      }
-    };
-    if (S.layers.size < 3 || !on('news')) {
-      mark(from, 0);
-      mark(to, 1);
-    } else mark(from.slice(0, 8), 0);
-    if (!c.pairs.length) return flashes(now);
-    if (wheelOf !== c) {
-      wheelOf = c;
-      let s = 0;
-      wheel = c.pairs.filter((p) => p.from !== p.to && CAP[p.from] && CAP[p.to]).map((p) => ({ p, c: (s += p.share) }));
-    }
-    if (calm) {
-      arcs = wheel.slice(0, 14).map(({ p }) => ({
-        a: vec(CAP[p.from][0], CAP[p.from][1]),
-        b: vec(CAP[p.to][0], CAP[p.to][1]),
-        t: now - 1e3,
-        d: 1e3,
-        lift: 0.18,
-      }));
-    } else if (wheel.length && now > nextArc) {
-      nextArc = now + 110 + Math.random() * 160;
-      const x = Math.random() * wheel.at(-1)!.c,
-        { p } = wheel.find((w) => w.c >= x)!,
-        j = () => (Math.random() - 0.5) * 5;
-      const a = vec(CAP[p.from][0] + j() / 2, CAP[p.from][1] + j()),
-        b = vec(CAP[p.to][0] + j() / 2, CAP[p.to][1] + j()),
-        w = Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
-      arcs.push({ a, b, t: now, d: 900 + w * 650, lift: 0.06 + w * 0.13 });
-    }
-    arcs = arcs.filter((q) => now - q.t < q.d + 900);
-    for (const q of arcs) {
-      const f = Math.min(1, (now - q.t) / q.d),
-        tail = calm ? 0 : Math.max(0, (now - q.t - 500) / q.d),
-        n = 26;
-      if (tail >= 1) continue;
-      ctx.lineWidth = 1.6;
-      ctx.lineCap = 'round';
-      let last: { x: number; y: number; vis: boolean } | null = null;
-      for (let i = 0; i <= n; i++) {
-        const g = tail + (f - tail) * (i / n),
-          p = globe.project(mix(q.a, q.b, g), 1 + q.lift * Math.sin(Math.PI * g));
-        if (last?.vis && p.vis) {
-          ctx.beginPath();
-          ctx.moveTo(last.x, last.y);
-          ctx.lineTo(p.x, p.y);
-          ctx.strokeStyle = `rgba(${(211 + (44 * i) / n) | 0},${(168 + (87 * i) / n) | 0},255,${0.15 + (0.85 * i) / n})`;
-          ctx.stroke();
-        }
-        last = p;
-      }
-      if (f < 1 && last?.vis) {
-        ctx.beginPath();
-        ctx.arc(last.x, last.y, 2.3, 0, 7);
-        ctx.fillStyle = '#fff';
-        ctx.fill();
-      }
-      if (f === 1 && !calm) {
-        const e = Math.min(1, (now - q.t - q.d) / 700),
-          p = globe.project(q.b);
-        if (p.vis) {
-          ctx.beginPath();
-          ctx.arc(p.x, p.y, 2 + e * 13, 0, 7);
-          ctx.strokeStyle = `rgba(255,255,255,${1 - e})`;
-          ctx.lineWidth = 1.3;
-          ctx.stroke();
-        }
-      }
-    }
-    return !calm;
-  }
-  // Without pairs: one flash per machine reported in the last hour, in its country, at ten times the real pace.
-  let blips: { p: V3; t: number }[] = [],
-    nextBlip = 0;
-  function flashes(now: number) {
-    const l = S.cyber.origins.filter((o) => CAP[o.cc]),
-      sum = l.reduce((a, o) => a + o.n, 0);
-    if (!sum || calm) return false;
-    nextBlip = Math.max(nextBlip, now - 1000);
-    while (now > nextBlip) {
-      const t = nextBlip;
-      nextBlip -= Math.log(1 - Math.random()) * (36e4 / sum);
-      let x = Math.random() * sum;
-      const { cc } = l.find((o) => (x -= o.n) < 0) ?? l[0];
-      blips.push({ p: vec(CAP[cc][0] + (Math.random() - 0.5) * 4, CAP[cc][1] + (Math.random() - 0.5) * 5), t });
-    }
-    blips = blips.filter((b) => now - b.t < 1100);
-    for (const b of blips) {
-      const p = globe.project(b.p),
-        e = (now - b.t) / 1100;
-      if (!p.vis) continue;
-      const q = globe.project(b.p, 1 + 0.3 * Math.min(1, e * 3)),
-        o = globe.project(b.p, 1 + 0.3 * Math.max(0, e * 1.5 - 0.5));
-      ctx.beginPath();
-      ctx.moveTo(o.x, o.y);
-      ctx.lineTo(q.x, q.y);
-      ctx.strokeStyle = `rgba(255,214,255,${1 - e})`;
-      ctx.lineWidth = 1.6;
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 2 + e * 17, 0, 7);
-      ctx.strokeStyle = `rgba(224,123,255,${1 - e})`;
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
-    }
-    return true;
   }
   function label(s: string, x: number, y: number) {
     ctx.font = `650 13px ${font}`;
@@ -824,7 +631,7 @@ function boot(root: HTMLElement) {
   }
   async function pullFlights() {
     try {
-      const j = await getJSON(live('flights', '/api/flights'), 40000);
+      const j = await getJSON(live('flights'), 40000);
       if (!Array.isArray(j?.planes) || Date.now() - j.at > OLD) return;
       S.planes = j.planes.filter((p: Craft) => Array.isArray(p) && [1, 2, 3, 4, 5].every((i) => Number.isFinite(p[i])));
       globe.setPlanes(
@@ -912,13 +719,6 @@ function boot(root: HTMLElement) {
     } else if (S.live) S.t = Date.now();
     if (!shown || document.hidden) return;
     if (!calm) globe.time += dt / 1000;
-    if (opening) {
-      openAt ||= now;
-      const k = Math.min(1, Math.max(0, (now - openAt - 350) / 1500));
-      globe.open = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
-      if (k === 1) opening = false;
-      touch();
-    }
     if (fly) {
       const k = Math.min(1, (now - fly.t) / fly.d),
         e = fly.d > 1000 ? (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2) : 1 - (1 - k) ** 3,
@@ -938,7 +738,7 @@ function boot(root: HTMLElement) {
       vy *= f;
       touch();
     } else if (spin && !down) {
-      globe.view.lon += dt * (topic === 'cyber' ? 0.004 : 0.0022);
+      globe.view.lon += dt * 0.0022;
       touch();
     }
     if (now - lastSun > (S.playing ? 0 : 5000)) {
@@ -1140,7 +940,7 @@ function boot(root: HTMLElement) {
     tctx.lineTo(c, 7);
     tctx.fill();
   }
-  const clock = $('.clock'),
+  const clock = $('.tclock'),
     play = $<HTMLButtonElement>('.play'),
     nowB = $<HTMLButtonElement>('.nowb');
   function syncTime() {
@@ -1226,53 +1026,6 @@ function boot(root: HTMLElement) {
     b.addEventListener('click', () => select({ k: 'ev', e }));
     return b;
   }
-  const claim = (v: Victim) =>
-    fill(W.d.cyber.claim, {
-      sector: (v.sector && W.d.cyber.sectors[v.sector as keyof typeof W.d.cyber.sectors]) || v.sector || W.d.cyber.org,
-    });
-  function victimRow(v: Victim) {
-    const kids = [
-      icon('cyber'),
-      el('span', 'tt', claim(v)),
-      el('span', 'mt', [v.cc && W.country(v.cc), v.group, W.ago(v.t, S.t)].filter(Boolean).join(' · ')),
-    ];
-    if (!v.cc || !Object.hasOwn(CAP, v.cc)) return el('div', 'row cyber', ...kids);
-    const b = el('button', 'row cyber', ...kids);
-    b.type = 'button';
-    b.addEventListener('click', () => select({ k: 'cc', cc: v.cc! }));
-    return b;
-  }
-  function bars(side: 'from' | 'to', max = 8) {
-    const l = rank(S.cyber, side).slice(0, max),
-      C = W.d.cyber,
-      box = el('section', `bars ${side}`, el('h3', '', C[side === 'from' ? 'frm' : 'to']));
-    if (!l.length) return null;
-    for (const r of l) {
-      const b = el(
-        'button',
-        'bar',
-        el('span', '', W.country(r.cc)),
-        el('b', '', `${W.n(r.share < 1 ? 1 : r.share)} %`),
-        el('i'),
-      );
-      b.type = 'button';
-      b.style.setProperty('--w', `${(r.share / l[0].share) * 100}%`);
-      b.addEventListener('click', () => select({ k: 'cc', cc: r.cc }));
-      box.append(b);
-    }
-    box.append(
-      el(
-        'p',
-        'mt',
-        S.cyber.pairs.length
-          ? C.basisP
-          : side === 'from'
-            ? fill(C.basisS, { n: W.n(S.cyber.origins.reduce((a, o) => a + o.n, 0)) })
-            : C.basisV,
-      ),
-    );
-    return box;
-  }
   const feed = $('.feed'),
     card = $('.card');
   /** Redrawn every half-minute: keyboard focus must stay on the same line. */
@@ -1302,20 +1055,7 @@ function boot(root: HTMLElement) {
         const w = at(e, t);
         if (w) rows.push({ t: w.t, n: () => evRow(e) });
       }
-    if (on('cyber'))
-      for (const v of S.cyber.victims.slice(0, topic === 'cyber' ? 40 : 12))
-        if (v.t <= t) rows.push({ t: v.t, n: () => victimRow(v) });
     rows.sort((a, b) => b.t - a.t);
-    if (on('cyber') && S.layers.size === 1) {
-      const top = [bars('from'), bars('to')].filter(Boolean) as Node[];
-      if (top.length || rows.length)
-        return feed.replaceChildren(
-          ...top,
-          el('p', 'hint', W.d.cyber.note),
-          el('h3', '', W.d.cyber.rans),
-          ...rows.map((r) => r.n()),
-        );
-    }
     const camRow = (c: Cam) => {
       const b = el(
         'button',
@@ -1392,7 +1132,6 @@ function boot(root: HTMLElement) {
   function counts() {
     const n: Partial<Record<Layer, number>> = {
       news: S.news.filter((x) => x.t <= S.t).length,
-      cyber: S.cyber.origins.reduce((a, o) => a + o.n, 0) || S.cyber.victims.length,
       quake: S.data.quakes.filter((q) => q.t <= S.t).length,
       sats: S.sats.length,
       cams: CAMS.length + S.roads.length,
@@ -1512,9 +1251,8 @@ function boot(root: HTMLElement) {
       const l = byCountry().find(([k]) => k === s.cc)?.[1] ?? [];
       out.push(
         head(null, W.country(s.cc)),
-        ...(l.length ? l.map((n) => newsRow(n, false)) : on('cyber') ? [] : [el('p', 'hint', U.empty)]),
+        ...(l.length ? l.map((n) => newsRow(n, false)) : [el('p', 'hint', U.empty)]),
       );
-      if (on('cyber')) out.push(...hacks(s.cc));
       const more = el('button', 'go', `${U.weather} · ${c[2]}`);
       more.type = 'button';
       more.addEventListener('click', () => select({ k: 'place', lat: c[0], lon: c[1], name: c[2] }));
@@ -1633,25 +1371,6 @@ function boot(root: HTMLElement) {
     }
     if (innerWidth < 900 && move) card.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
   }
-  function hacks(cc: string): Node[] {
-    const C = W.d.cyber,
-      share = (side: 'from' | 'to') => rank(S.cyber, side).find((r) => r.cc === cc)?.share,
-      f = share('from'),
-      g = share('to'),
-      v = S.cyber.victims.filter((q) => q.cc === cc),
-      dl = el('dl');
-    if (f == null && g == null) return [];
-    const pc = (n: number) => (n < 1 ? '< 1 %' : `${W.n(n)} %`);
-    if (f != null) dl.append(...fact(C.frm, pc(f)));
-    if (g != null) dl.append(...fact(C.to, pc(g)));
-    const link = (side: 'from' | 'to') => {
-      const o = side === 'from' ? 'to' : 'from',
-        l = S.cyber.pairs.filter((p) => p[side] === cc && p.from !== p.to).slice(0, 4);
-      return l.length ? fact(side === 'from' ? '→' : '←', l.map((p) => W.country(p[o])).join(', ')) : [];
-    };
-    dl.append(...link('from'), ...link('to'));
-    return [el('h3', '', U.cyber), dl, el('p', 'hint', C.note), ...v.slice(0, 6).map(victimRow)];
-  }
   const nearestCC = (lat: number, lon: number) => {
     let b = null as string | null,
       d = 900;
@@ -1683,7 +1402,7 @@ function boot(root: HTMLElement) {
         e = [...S.data.quakes, ...S.data.events].find((q) => q.id === id);
       if (e) select({ k: 'ev', e });
     } else if (m[1] === 'c' && Object.hasOwn(CAP, m[2])) {
-      if (S.news.length || S.cyber.at) select({ k: 'cc', cc: m[2] });
+      if (S.news.length) select({ k: 'cc', cc: m[2] });
     } else if (m[1] === 'at') {
       const [a, b] = m[2].split(',').map(Number);
       if (Math.abs(a) <= 90 && Math.abs(b) <= 180 && S.cities.length && (S.data.quakes.length || S.bad.has('quakes'))) {
@@ -1874,7 +1593,7 @@ function boot(root: HTMLElement) {
       }).observe(strip);
   }
 
-  // Patrol: the eye goes round the world on its own, from a camera to an earthquake, a headline, a storm, an attack.
+  // Guided tour: camera, earthquake, headline, storm, camera…
   const lock = root.querySelector<HTMLElement>('.lock'),
     tourB = root.querySelector<HTMLButtonElement>('.tour');
   let touring = false,
@@ -1884,7 +1603,7 @@ function boot(root: HTMLElement) {
   const pickOne = <T>(l: T[]) => (l.length ? l[Math.floor(Math.random() * l.length)] : null);
   function next(): Stop | null {
     const t = S.t,
-      kind = n++ % 6;
+      kind = n++ % 5;
     if (kind === 0 || kind === 3) {
       const l = CAMS,
         c = l[(tuned.i.cam + (n > 1 ? 1 : 0)) % l.length] ?? l[0];
@@ -1909,11 +1628,7 @@ function boot(root: HTMLElement) {
         w = e && at(e, t);
       return w ? { lat: w.lat, lon: w.lon, a: title(e), b: U[e.kind as Layer] } : null;
     }
-    const o = rank(S.cyber, 'from').slice(0, 8)[Math.floor(n / 6) % 8],
-      c = o && CAP[o.cc];
-    return c
-      ? { lat: c[0], lon: c[1], a: W.country(o.cc), b: `${W.d.cyber.frm} · ${W.n(Math.max(1, o.share))} %` }
-      : null;
+    return null;
   }
   function advance() {
     if (!touring || document.hidden || !shown) return;
@@ -1969,9 +1684,6 @@ function boot(root: HTMLElement) {
           .filter((q) => q.mag! >= 5)
           .slice(0, 5)
           .map((q): [Layer, string] => ['quake', `M ${W.mag(q.mag!)}, ${W.where(S.cities, q.lat, q.lon)}`]),
-        ...S.cyber.victims
-          .slice(0, 5)
-          .map((v): [Layer, string] => ['cyber', [v.cc && W.country(v.cc), claim(v)].filter(Boolean).join(', ')]),
       ],
       key = l.map((x) => x[1]).join();
     if (!l.length || key === beltKey || !S.cities.length) return;
@@ -2277,15 +1989,14 @@ function boot(root: HTMLElement) {
   async function pullNews() {
     let j: { at: number; items: News[] } | null = null;
     try {
-      j = await getJSON(live(`news-${lang}`, `/api/news?lang=${lang}`), 15000);
+      j = await getJSON(live(`news-${lang}`), 15000);
       if (!(Date.now() - j!.at < OLD)) throw new Error('old copy');
-      if (!LIVE) S.good = Date.now();
       S.bad.delete('news');
     } catch {
       S.bad.add('news');
       if (!S.news.length || Date.now() - S.newsAt > 9e5)
         try {
-          j = await getJSON(`/data/news/${lang}.json?${Math.floor(Date.now() / 3e5)}`);
+          j = await getJSON(`${HERE}/news-${lang}.json`);
         } catch {
           /* offline */
         }
@@ -2293,30 +2004,6 @@ function boot(root: HTMLElement) {
     if (Array.isArray(j?.items) && j.items.length) {
       S.news = j.items.filter((n) => n && typeof n.title === 'string' && Number.isFinite(n.t) && web(n.url));
       S.newsAt = j.at;
-    }
-    refresh();
-  }
-  async function pullCyber() {
-    let j: Cyber | null = null;
-    try {
-      j = await getJSON(live('cyber', '/api/cyber'), 25000);
-    } catch {
-      if (!S.cyber.at)
-        try {
-          j = await getJSON('/data/cyber.json');
-        } catch {
-          /* offline */
-        }
-    }
-    if (j?.at) {
-      const l = <T>(x: T[], ok: (v: T) => boolean) => (Array.isArray(x) ? x.filter((v) => v && ok(v)) : []),
-        cc = (s: unknown) => typeof s === 'string' && /^[A-Z]{2}$/.test(s);
-      S.cyber = {
-        at: j.at,
-        origins: l(j.origins, (o) => cc(o.cc) && o.n > 0),
-        victims: l(j.victims, (v) => Number.isFinite(v.t)),
-        pairs: l(j.pairs, (p) => cc(p.from) && cc(p.to) && p.share > 0),
-      };
     }
     refresh();
   }
@@ -2379,8 +2066,10 @@ function boot(root: HTMLElement) {
           screens();
         })
         .catch(() => screens());
-    const snap: Promise<Snapshot | null> = getJSON('/data/snapshot.json').catch(() => null);
-    await Promise.all([pull('quakes'), pull('events'), pull('kp'), pullNews(), pullCyber()]);
+    const snap: Promise<Snapshot | null> = getJSON(live('snapshot'))
+      .catch(() => getJSON(`${HERE}/snapshot.json`))
+      .catch(() => null);
+    await Promise.all([pull('quakes'), pull('events'), pull('kp'), pullNews()]);
     const s = await snap;
     if (s) {
       S.data.at = s.at;
@@ -2413,7 +2102,6 @@ function boot(root: HTMLElement) {
     every(15, () => pull('events'));
     every(5, () => pull('kp'));
     every(3, pullNews);
-    every(5, pullCyber);
     every(2, () => {
       if (on('flights')) pullFlights();
     });

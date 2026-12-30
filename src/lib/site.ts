@@ -1,6 +1,6 @@
 /** Figures written into the pages when they are published, for search engines and for readers without JavaScript. */
 import { existsSync, readFileSync } from 'node:fs';
-import type { Ev, Health, Ransom, Series, Summary } from '../client/lib/data';
+import type { Ev, Health, News, Ransom, Series, Summary } from '../client/lib/data';
 import LIST from '../data/countries.json';
 import { countryPath, slugOf, type Lang } from '../i18n';
 
@@ -11,6 +11,7 @@ const read = <T>(f: string): T | null => {
 export const summary = read<Summary>('summary.json');
 export const events = read<{ events: Ev[] }>('events.json')?.events ?? [];
 export const ransom = read<Ransom>('ransomware.json');
+export const news = read<{ items: News[] }>('news.json')?.items ?? [];
 export const series = read<Series>('series.json');
 export const health = read<Health>('health.json');
 export const LOCALE: Record<Lang, string> = { en: 'en-GB', fr: 'fr-FR' };

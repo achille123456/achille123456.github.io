@@ -2,7 +2,6 @@
 export const ICON = {
   news: 'M2 2.5h12v11H2zM4.5 5.5h7M4.5 8h7M4.5 10.5h4',
   cams: 'M1.500 4.500h9v7h-9zM10.500 7l4-2.200v6.400l-4-2.200',
-  cyber: 'M8.800 1.500 3.200 9H7.400L6.600 14.500 12.800 6.600H8.300Z',
   flights:
     'M8 1 9.300 6 15 9.300v1.500L9.300 9.500 9 12.800l1.900 1.400v.900L8 14.500l-2.900.600v-.900L7 12.800l-.300-3.300L1 10.800V9.300L6.700 6Z',
   quake: 'M8 1.5a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13M8 5a3 3 0 1 0 0 6 3 3 0 1 0 0-6',
@@ -14,12 +13,10 @@ export const ICON = {
   aurora: 'M3 3v8M6 1.500v11M9 3.500v10M12 2v9',
 } as const;
 export type Layer = keyof typeof ICON;
-/** Cyber has its own pages: here the globe shows the physical world. */
-export const LAYERS = (Object.keys(ICON) as Layer[]).filter((l) => l !== 'cyber');
+export const LAYERS = Object.keys(ICON) as Layer[];
 export const HUE: Record<Layer, string> = {
   news: '#ffffff',
   cams: '#c8ff6b',
-  cyber: '#e07bff',
   flights: '#8fc2ff',
   quake: '#ff6f4a',
   fire: '#ffb833',
@@ -28,3 +25,15 @@ export const HUE: Record<Layer, string> = {
   sats: '#dbe6ff',
   aurora: '#5dffb0',
 };
+/** The layer that illustrates each subject page. */
+export const HUES = {
+  news: 'news',
+  cams: 'cams',
+  flights: 'flights',
+  quake: 'quake',
+  fire: 'fire',
+  storm: 'storm',
+  volcano: 'volcano',
+  aurora: 'aurora',
+  iss: 'sats',
+} as const;

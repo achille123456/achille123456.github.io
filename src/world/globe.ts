@@ -1,7 +1,6 @@
 /**
- * The eye. One full-screen triangle, no mesh and no 3D library: the fragment shader intersects the
- * sphere and lights yesterday's satellite image with the real position of the Sun; around it, the
- * same shader draws the iris and the lids. Cities and aircraft are two point clouds on top.
+ * The world globe. One full-screen triangle: the fragment shader intersects the sphere and lights the latest
+ * satellite image with the real position of the Sun. Cities and aircraft are two point clouds on top.
  */
 import { RAD, vec, dot, type V3, type City } from '../lib/geo';
 
@@ -10,33 +9,20 @@ void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec
 
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 uC, uV; uniform float uR, uPx, uLod, uLodE, uFade, uAur, uMono, uT, uOpen, uIris, uDetOn, uFresh;
+uniform vec2 uC, uV; uniform float uR, uPx, uLod, uLodE, uFade, uAur, uMono, uT, uDetOn, uFresh;
 uniform vec3 uX, uY, uZ, uSun; uniform vec4 uBox;
 uniform sampler2D uAtlas, uAurora, uEarth, uNight, uDet, uLive;
 out vec4 o;
 const float PI = 3.14159265;
-const vec3 VOID = vec3(.012,.016,.024), LID = vec3(.031,.043,.060), ICE = vec3(.42,.80,1.), AUR = vec3(.30,1.,.66), LAMP = vec3(1.,.74,.42);
+const vec3 VOID = vec3(.027,.035,.051), NIGHT = vec3(.035,.075,.145), ICE = vec3(.42,.80,1.), AUR = vec3(.30,1.,.66), LAMP = vec3(1.,.74,.42);
 float hash(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 float noise(vec2 p, float w){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); float a = mod(i.x,w), b = mod(i.x+1.,w);
   return mix(mix(hash(vec2(a,i.y)),hash(vec2(b,i.y)),f.x), mix(hash(vec2(a,i.y+1.)),hash(vec2(b,i.y+1.)),f.x), f.y); }
 void main(){
   vec2 p = (gl_FragCoord.xy-uC)/uR; float r = length(p), px = uPx/uR;
-  // lids: two arcs across the whole stage, wider than the iris
-  float wide = max(uV.x*.56/uR, 1.9), k = 1.-pow(min(abs(p.x)/wide,1.),2.), lidY = (p.y>0. ? 1.40 : 1.52)*k*uOpen;
-  float gap = lidY-abs(p.y), inside = smoothstep(0.,.05,gap);
-  vec3 col = mix(VOID, LID, inside*smoothstep(1.9,.4,abs(p.x)/wide*1.9)*uIris);
-  col += ICE*.05*smoothstep(px*2.4,0.,abs(gap))*uIris;
-  if (r > 1. && r < 1.6 && uIris > 0.){                // iris: fibres that breathe between pupil and limbus
-    float a = atan(p.y,p.x)/(2.*PI)+.5, t = (r-1.)/.42, drift = uT*.035;
-    float n = noise(vec2(a*84., r*3.4-drift),84.), m = noise(vec2(a*260., r*6.+drift*2.),260.), q = noise(vec2(a*22., r*2.+drift),22.);
-    float f = pow(clamp(n*.62+m*.5,0.,1.),2.6)*(.55+.9*q);
-    float env = smoothstep(.02,.20,t)*smoothstep(1.03,.90,t), collar = exp(-pow((t-.27-.10*q)/.10,2.));
-    vec3 ir = mix(vec3(.02,.085,.14), vec3(.36,.78,.96), f*1.25) + vec3(.30,.16,.07)*collar*(.25+f);
-    float sweep = pow(1.-fract(a+uT*.045),14.);        // a slow gleam runs round the iris
-    ir += ICE*sweep*(.10+f*.8);
-    col = mix(col, ir, env*inside*.62*uIris);
-    col = mix(col, vec3(.008,.014,.022), smoothstep(.10,0.,abs(t-1.02))*inside*.8*uIris);
-  }
+  float wide = length((gl_FragCoord.xy-uC)/uV.y);
+  vec3 col = mix(NIGHT, VOID, smoothstep(.1,.95,wide));
+  if (r > 1.){ vec2 g = gl_FragCoord.xy/uPx/3., i = floor(g); float q = hash(i); if (q > .9972) col += ICE*(.22+.25*sin(uT*(q*900.-896.)+q*4e3))*smoothstep(.5,.05,length(fract(g)-.5))*smoothstep(1.,1.5,r)*.6; }
   float sunside = dot(normalize(p.x*uX+p.y*uY+.001*uZ), uSun);
   col += ICE*(exp(-(r-1.)*15.)*.60+exp(-(r-1.)*4.5)*.13)*(.18+.82*smoothstep(-.5,.7,sunside))*step(1.,r)*uFade;
   float edge = smoothstep(1.+px*.75, 1.-px*.75, r);
@@ -69,10 +55,7 @@ void main(){
     c = mix(c, tac, uMono);
     float cs = (1.-smoothstep(.45,1.5,abs(coast)/kmpx))*smoothstep(80.,45.,kmpx), bd = (1.-smoothstep(.4,1.4,border/kmpx))*land*smoothstep(17.,8.,kmpx);
     c = mix(c, ICE, cs*mix(mix(.40,.26,day),.62,uMono)); c = mix(c, ICE*.9+.1, bd*mix(mix(.28,.36,day),.36,uMono));
-    // the gaze: a meridian that sweeps the planet and lights up what it crosses
-    float sw = fract((lon/(2.*PI)+.5)-uT*.026), trail = pow(sw,26.), beam = pow(sw,900.);
     vec2 gr = abs(fract(vec2(lon,lat)/RADN/10.+.5)-.5)*10.*111.2*vec2(cos(lat),1.); float grid = 1.-smoothstep(.5,1.6,min(gr.x,gr.y)/kmpx);
-    c += ICE*(trail*(.03+.55*cs+.09*grid*(1.+uMono)+lum*.12)+beam*.16)*uIris*(1.-smoothstep(2.2,4.,uR/uPx/300.));
     c += ICE*grid*.055*uMono;
     if (uAur > 0.){
       float q = texture(uAurora, vec2(lon/(2.*PI)+(lon<0.?1.:0.), lat/PI+.5)).r, w = noise(vec2((lon/(2.*PI)+.5)*300., uT*.8),300.);
@@ -82,8 +65,6 @@ void main(){
     c = mix(c, ICE*vec3(.50,.72,1.), rim*(.10+.72*day)*(1.-uMono*.45)); c *= 1.-.55*pow(1.-z,7.);
     col = mix(col, mix(vec3(.02,.03,.045), c, uFade), edge);
   }
-  // eyelids closed over everything while the page opens
-  col = mix(col, VOID, (1.-smoothstep(-.02,.02,gap))*step(uOpen,.985)*uIris);
   col += (hash(gl_FragCoord.xy+fract(uT)*61.)-.5)*.012;
   o = vec4(col,1.);
 }`.replaceAll('RADN', RAD.toFixed(9));
@@ -135,8 +116,6 @@ export class Globe {
   auroraOn = false;
   planesOn = false;
   mono = 0;
-  open = 1;
-  iris = 1;
   time = 0;
   planesAt = 0;
   private gl!: WebGL2RenderingContext;
@@ -387,8 +366,6 @@ export class Globe {
       ['uAur', this.aur],
       ['uMono', this.mo],
       ['uT', this.time],
-      ['uOpen', this.open],
-      ['uIris', this.iris],
       ['uDetOn', this.det],
       ['uFresh', this.fresh],
       ['uLod', has('uAtlas') ? lod('uAtlas') : 0],
@@ -399,13 +376,13 @@ export class Globe {
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    if (this.nCity && this.open > 0.98) {
+    if (this.nCity) {
       gl.useProgram(this.L);
       gl.bindVertexArray(this.vao);
       view(this.lu);
       gl.drawArrays(gl.POINTS, 0, this.nCity);
     }
-    if (this.nPlane && this.pl > 0 && this.open > 0.98) {
+    if (this.nPlane && this.pl > 0) {
       gl.useProgram(this.A);
       gl.bindVertexArray(this.pvao);
       view(this.pu);
