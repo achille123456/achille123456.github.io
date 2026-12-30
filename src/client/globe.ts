@@ -1,18 +1,23 @@
-// The globe: one full-screen triangle. The fragment shader draws the sphere, the daylight, the countries and
-// the flag of Algeria; four small programs add the city lights, the columns, the arcs and the rings.
-import { RAD, vec, dot, type V3, type City } from '../lib/geo';
+// The Earth, as a globe or as a flat map: one full-screen triangle. The fragment shader draws the ground, the daylight,
+// the countries and the flag of Algeria; four small programs add the city lights, the columns, the arcs and the rings.
+// The flat map is a Miller projection: familiar, and it does not swell the poles as much as Mercator.
+import { RAD, vec, dot, wrap, type V3, type City } from '../lib/geo';
+
+/** Latitude to height on the flat map, and back. Both in radians. */
+export const rise = (lat: number) => 1.25 * Math.asinh(Math.tan(0.8 * lat));
+export const fall = (y: number) => 1.25 * Math.atan(Math.sinh(0.8 * y));
 
 const VERT = `#version 300 es
 void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec4(p*2.-1.,0.,1.); }`;
 
 const FRAG = `#version 300 es
 precision highp float;
-uniform vec2 uC, uV; uniform float uR, uPx, uLod, uLodE, uFade, uMono, uT, uOpen, uHeat, uDz;
+uniform vec2 uC, uV; uniform float uR, uRf, uPx, uLod, uLodE, uLodF, uFade, uMono, uT, uOpen, uHeat, uDz, uFlat; uniform vec2 uGeo;
 uniform vec3 uX, uY, uZ, uSun;
 uniform sampler2D uAtlas, uIds, uEarth, uNight, uPal;
 out vec4 o;
 const float PI = 3.14159265;
-const vec3 VOID = vec3(.020,.043,.098), NIGHT = vec3(.030,.082,.180), ICE = vec3(.42,.80,1.), LAMP = vec3(1.,.74,.42);
+const vec3 VOID = vec3(.012,.036,.095), NIGHT = vec3(.024,.080,.200), ICE = vec3(.42,.80,1.), LAMP = vec3(1.,.74,.42);
 float hash(vec2 p){ p = fract(p*vec2(.1031,.1030)); p += dot(p, p.yx+33.33); return fract((p.x+p.y)*p.x); }
 // The colour of the country at one point of the map; blended over four points so that edges stay smooth close up.
 vec4 T(ivec2 i, int w, int h){ return texelFetch(uPal, ivec2(int(texelFetch(uIds, ivec2((i.x+w)%w, clamp(i.y,0,h-1)), 0).r*255.+.5), 0), 0); }
@@ -29,92 +34,120 @@ vec3 flag(vec2 g, float w){                          // g in units of the cresce
   vec2 e = l*vec2(cos(m),sin(m))-vec2(.5,0.), n = vec2(sin(k*.5),cos(k*.5));
   float star = smoothstep(w,-w,dot(e,n));
   return mix(c, vec3(.86,.055,.17), max(moon,star)); }
-void main(){
+// The ground at one point. z: how squarely it faces the reader (1 on the flat map); size: Earth radius in pixels.
+vec3 ground(float lat, float lon, vec3 P, float z, float size, float lodE){
+  vec2 uv = vec2(lon/(2.*PI)+.5, .5-lat/PI);
+  float slant = log2(max(z,.08))*.5, dl = lodE-uLodE, px = uPx/size;
+  vec3 A = textureLod(uAtlas, uv, max(0., uLod+dl-slant)).rgb;
+  float coast = (A.r-.5)*240., border = A.g*120., kmpx = 6371.*px*mix(1.,cos(lat),uFlat)/max(z,.12), land = smoothstep(-.6,.6,coast/kmpx);
+  vec3 e = textureLod(uEarth, uv, max(0., lodE-slant-.5)).rgb;
+  float s = dot(P,uSun), day = smoothstep(-.12,.20,s), high = pow(clamp(s,0.,1.),.55);
+  float lum = dot(e, vec3(.3,.59,.11));
+  vec3 g = mix(vec3(lum), e, 1.12); g = pow(max(g,0.), vec3(1.22,1.15,1.06))*1.06;
+  vec3 sun = g*(.16+.98*high);
+  sun = mix(sun, sun*vec3(1.35,.86,.62), smoothstep(.22,.0,s)*day*.75);
+  float raw = textureLod(uNight, uv, max(0., lodE-slant-.6)).r, lamp = smoothstep(.10,.95,raw);
+  vec3 dark = g*vec3(.085,.125,.200) + LAMP*(lamp*1.15+pow(lamp,3.)*1.6)*(1.-lum*.45);
+  vec3 c = mix(dark, sun, day);
+  // Tactical view: blue ground, amber cities, and light along the coasts so that the data burns through.
+  float shelf = exp(-abs(coast)/(90.+kmpx*5.))*(1.-land);
+  vec3 sea = vec3(.014,.045,.120) + vec3(.022,.150,.360)*shelf, soil = mix(vec3(.034,.140,.350), vec3(.130,.400,.780), clamp(lum*1.35,0.,1.));
+  vec3 tac = mix(sea, soil, land)*(.72+.42*day) + LAMP*(smoothstep(.06,.8,raw)*.95+pow(lamp,3.)*.9)*(1.-.62*day)*mix(1.,1.25,uFlat);
+  // A fine mesh of dots over the land.
+  vec2 dt = fract(vec2(lon,lat)/RADN/1.25)-.5; float mesh = smoothstep(.34,.12,length(dt))*land*smoothstep(55.,18.,kmpx);
+  tac += vec3(.10,.26,.44)*mesh*.30;
+  c = mix(c, tac, uMono);
+  float cs = (1.-smoothstep(.45,1.5,abs(coast)/kmpx))*smoothstep(80.,45.,kmpx), bd = (1.-smoothstep(.4,1.4,border/kmpx))*land*smoothstep(mix(17.,42.,uMono),mix(8.,18.,uMono),kmpx);
+  vec4 ht = heat(uv)*uHeat; float rimc = exp(-min(border,abs(coast))/(26.+kmpx*3.));
+  c = c*(1.-mix(.45,.72,uMono)*ht.a) + ht.rgb*(.20+.42*lum+.62*rimc+.10*sin(uT*1.3+lat*9.)*rimc);
+  c = mix(c, ICE, cs*mix(mix(.40,.26,day),.62,uMono)); c = mix(c, ICE*.9+.1, bd*mix(mix(.28,.36,day),.36,uMono));
+  float dm = dz(uv)*uHeat; if (dm > 0.){ vec2 g = vec2((lon/RADN-1.65)*.883, lat/RADN-28.)/4.7;
+    vec3 F = flag(g, max(.02, kmpx/111.2/4.7)); F *= (.62+.30*day+.22*lum)*(1.+.035*sin(g.x*2.6-uT*1.5)); c = mix(c, F, dm*.94); }
+  vec2 gr = abs(fract(vec2(lon,lat)/RADN/10.+.5)-.5)*10.*111.2*vec2(cos(lat),1.); float grid = 1.-smoothstep(.5,1.6,min(gr.x,gr.y)/kmpx);
+  return c + ICE*grid*.055*uMono;
+}
+vec3 globe(){
   vec2 p = (gl_FragCoord.xy-uC)/uR; float r = length(p), px = uPx/uR;
-  float wide = length((gl_FragCoord.xy-uC)/uV.y);
-  vec3 col = mix(NIGHT, VOID, smoothstep(.1,.95,wide));
+  vec3 col = mix(NIGHT, VOID, smoothstep(.1,.95,length((gl_FragCoord.xy-uC)/uV.y)));
   if (r > 1.){ vec2 g = gl_FragCoord.xy/uPx/3., i = floor(g); float q = hash(i); if (q > .9972) col += ICE*(.22+.25*sin(uT*(q*900.-896.)+q*4e3))*smoothstep(.5,.05,length(fract(g)-.5))*smoothstep(1.,1.5,r)*.6; }
   float sunside = dot(normalize(p.x*uX+p.y*uY+.001*uZ), uSun);
   col += ICE*(exp(-(r-1.)*15.)*.60+exp(-(r-1.)*4.5)*.13)*(.18+.82*smoothstep(-.5,.7,sunside))*step(1.,r)*uFade;
-  float edge = smoothstep(1.+px*.75, 1.-px*.75, r);
   if (r < 1.){
-    float z = sqrt(1.-r*r);
-    vec3 P = p.x*uX + p.y*uY + z*uZ;
-    float lat = asin(clamp(P.z,-1.,1.)), lon = atan(P.y,P.x);
-    vec2 uv = vec2(lon/(2.*PI)+.5, .5-lat/PI);
-    float slant = log2(max(z,.08))*.5;
-    vec3 A = textureLod(uAtlas, uv, max(0., uLod-slant)).rgb;
-    float coast = (A.r-.5)*240., border = A.g*120., kmpx = 6371.*px/max(z,.12), land = smoothstep(-.6,.6,coast/kmpx);
-    vec3 e = textureLod(uEarth, uv, max(0., uLodE-slant-.5)).rgb;
-    float s = dot(P,uSun), day = smoothstep(-.12,.20,s), high = pow(clamp(s,0.,1.),.55);
-    float lum = dot(e, vec3(.3,.59,.11));
-    vec3 g = mix(vec3(lum), e, 1.12); g = pow(max(g,0.), vec3(1.22,1.15,1.06))*1.06;
-    vec3 sun = g*(.16+.98*high);
-    sun = mix(sun, sun*vec3(1.35,.86,.62), smoothstep(.22,.0,s)*day*.75);
-    float lamp = textureLod(uNight, uv, max(0., uLodE-slant-.6)).r; lamp = smoothstep(.10,.95,lamp);
-    vec3 dark = g*vec3(.085,.125,.200) + LAMP*(lamp*1.15+pow(lamp,3.)*1.6)*(1.-lum*.45);
-    vec3 c = mix(dark, sun, day);
-    // tactical view: relief and cloud fade to graphite so the data burns through
-    vec3 tac = mix(vec3(.018,.040,.088), vec3(.052,.088,.150), land)*(.62+.55*day) + vec3(.10,.15,.20)*pow(lum,1.6)*.35 + LAMP*lamp*(1.-day)*.34;
-    c = mix(c, tac, uMono);
-    float cs = (1.-smoothstep(.45,1.5,abs(coast)/kmpx))*smoothstep(80.,45.,kmpx), bd = (1.-smoothstep(.4,1.4,border/kmpx))*land*smoothstep(mix(17.,34.,uMono),mix(8.,14.,uMono),kmpx);
-    vec4 ht = heat(uv)*uHeat; float rimc = exp(-min(border,abs(coast))/(26.+kmpx*3.));
-    c = c*(1.-.45*ht.a) + ht.rgb*(.20+.42*lum+.62*rimc+.10*sin(uT*1.3+lat*9.)*rimc);
-    c = mix(c, ICE, cs*mix(mix(.40,.26,day),.62,uMono)); c = mix(c, ICE*.9+.1, bd*mix(mix(.28,.36,day),.36,uMono));
-    float dm = dz(uv)*uHeat; if (dm > 0.){ vec2 g = vec2((lon/RADN-1.65)*.883, lat/RADN-28.)/4.7;
-      vec3 F = flag(g, max(.02, kmpx/111.2/4.7)); F *= (.62+.30*day+.22*lum)*(1.+.035*sin(g.x*2.6-uT*1.5)); c = mix(c, F, dm*.94); }
-    vec2 gr = abs(fract(vec2(lon,lat)/RADN/10.+.5)-.5)*10.*111.2*vec2(cos(lat),1.); float grid = 1.-smoothstep(.5,1.6,min(gr.x,gr.y)/kmpx);
-    c += ICE*grid*.055*uMono;
-    float rim = pow(1.-z,2.6);
+    float z = sqrt(1.-r*r); vec3 P = p.x*uX + p.y*uY + z*uZ;
+    vec3 c = ground(asin(clamp(P.z,-1.,1.)), atan(P.y,P.x), P, z, uR, uLodE);
+    float rim = pow(1.-z,2.6), day = smoothstep(-.12,.20,dot(P,uSun));
     c = mix(c, ICE*vec3(.50,.72,1.), rim*(.10+.72*day)*(1.-uMono*.45)); c *= 1.-.55*pow(1.-z,7.);
-    col = mix(col, mix(vec3(.02,.03,.045), c, uFade), edge);
+    col = mix(col, mix(vec3(.02,.03,.045), c, uFade), smoothstep(1.+px*.75, 1.-px*.75, r));
   }
+  return col;
+}
+vec3 chart(){
+  vec2 p = (gl_FragCoord.xy-uC)/uRf + uGeo; float lat = 1.25*atan(sinh(.8*p.y)), lon = p.x, cl = cos(lat);
+  vec3 c = ground(lat, lon, vec3(cl*cos(lon), cl*sin(lon), sin(lat)), 1., uRf, uLodF);
+  c = mix(vec3(.012,.036,.095), c, uFade);
+  // A thin light crosses the map from west to east, then the edges fall into shadow.
+  float x = gl_FragCoord.x/uV.x, w = fract(uT*.045)*1.5-.25, d = w-x; c += ICE*(d > 0. ? exp(-d*16.)*.085 : exp(d*400.)*.16)*uMono;
+  vec2 q = gl_FragCoord.xy/uV-.5; return c*(1.-1.1*dot(q,q)*dot(q,q)*4.);
+}
+void main(){
+  // From one to the other: the map opens as a disc over the globe, behind a line of light.
+  vec3 col; float far = length((gl_FragCoord.xy-uC)/uV.x), at = uFlat*1.15, d = at-far;
+  if (uFlat <= 0. || (uFlat < 1. && d < 0.)) col = globe(); else col = chart();
+  if (uFlat > 0. && uFlat < 1.) col += ICE*(exp(-abs(d)*120.)*.9+exp(-abs(d)*22.)*.35);
   col = mix(VOID, col, uOpen);
   col += (hash(gl_FragCoord.xy+fract(uT)*61.)-.5)*.012;
   o = vec4(col,1.);
 }`.replaceAll('RADN', RAD.toFixed(9));
 
-const POINT = `layout(location=0) in vec4 a; uniform vec2 uC,uV; uniform float uR,uPx; uniform vec3 uX,uY,uZ,uSun;`;
+/** Shared by the four layers: where a place falls on the screen, and whether the globe hides it. */
+const PLACE = `precision highp float; uniform vec2 uC,uV,uGeo; uniform float uR,uRf,uPx,uT,uA,uFlat; uniform vec3 uX,uY,uZ;
+bool flat_(){ return uFlat > .5; }
+vec2 scr(vec3 P){ if (!flat_()) return uC+uR*vec2(dot(P,uX),dot(P,uY)); P = normalize(P);
+  float x = atan(P.y,P.x)-uGeo.x; x -= 6.2831853*floor(x/6.2831853+.5); return uC+uRf*vec2(x, 1.25*asinh(tan(.8*asin(clamp(P.z,-.999,.999))))-uGeo.y); }
+float seen(vec3 P){ if (flat_()) return 1.; vec2 q = vec2(dot(P,uX),dot(P,uY)); return dot(P,uZ) > 0. ? 1. : smoothstep(.985,1.01,length(q)); }
+float near(){ return flat_() ? uRf/uPx/150. : uR/uPx/340.; }`;
 const LVERT = `#version 300 es
-${POINT} out float v;
-void main(){ vec3 P=a.xyz; float z=dot(P,uZ); vec2 s=uC+uR*vec2(dot(P,uX),dot(P,uY));
-  v = smoothstep(.02,-.14,dot(P,uSun))*smoothstep(0.,.25,z)*min(1.,.35+a.w*.22);
-  gl_Position=vec4(s/uV*2.-1.,0.,1.); gl_PointSize = z<0.||v<=0. ? 0. : uPx*(1.0+a.w*.62)*(1.+.22*log2(max(1.,uR/uPx/300.))); }`;
+${PLACE} uniform vec3 uSun; layout(location=0) in vec4 a; out float v;
+void main(){ vec3 P=a.xyz; float z=dot(P,uZ), dusk = smoothstep(.02,-.14,dot(P,uSun)), tw = .8+.2*sin(uT*1.7+a.x*91.+a.y*47.);
+  v = (flat_() ? .45+.55*dusk : dusk*smoothstep(0.,.25,z))*min(1.,.35+a.w*.22)*tw*uA;
+  gl_Position=vec4(scr(P)/uV*2.-1.,0.,1.); gl_PointSize = (!flat_()&&z<0.)||v<=0. ? 0. : uPx*(1.0+a.w*.62)*(1.+.22*log2(max(1.,near()))); }`;
 const LFRAG = `#version 300 es
 precision mediump float; in float v; out vec4 o;
-void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.2,d)*v; o=vec4(vec3(1.,.86,.62)*a,a*.5); }`;
-/** Pieces shared by the three layers that rise above the ground: P on screen, and whether the globe hides it. */
-const RISE = `precision highp float; uniform vec2 uC,uV; uniform float uR,uPx,uT,uA; uniform vec3 uX,uY,uZ;
-vec2 scr(vec3 P){ return uC+uR*vec2(dot(P,uX),dot(P,uY)); }
-float seen(vec3 P){ vec2 q = vec2(dot(P,uX),dot(P,uY)); return dot(P,uZ) > 0. ? 1. : smoothstep(.985,1.01,length(q)); }`;
-// Columns of light: foot, height, colour. Height is the only thing that carries a value.
+void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.2,d)*v; o=vec4(vec3(1.,.80,.50)*a,a*.5); }`;
+// Columns of light on the globe, discs of light on the flat map. Height, or size, is the only thing that carries a value.
 const CVERT = `#version 300 es
-${RISE} layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec2 q; out vec3 col; out float v;
-void main(){ vec2 k = vec2(gl_VertexID&1, gl_VertexID>>1); float h = a.w*uA; vec3 P = a.xyz*(1.+h*k.y);
+${PLACE} layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec2 q; out vec3 col; out float v;
+void main(){ vec2 k = vec2(gl_VertexID&1, gl_VertexID>>1); float h = a.w*uA; col = b.rgb;
+  if (flat_()){ q = k*2.-1.; v = uA; float R = uPx*(4.+a.w*52.)*clamp(pow(near(),.6),.75,2.6)*(.94+.06*sin(uT*2.2+a.x*40.)); gl_Position = vec4((scr(a.xyz)+q*R)/uV*2.-1.,0.,1.); return; } vec3 P = a.xyz*(1.+h*k.y);
   vec2 s0 = scr(a.xyz), s1 = scr(a.xyz*(1.+h)), d = s1-s0; float l = length(d); d = l > .5 ? d/l : vec2(0.,1.);
   float w = uPx*4.2*clamp(sqrt(uR/uPx/340.),.7,2.2);
   vec2 s = mix(s0,s1,k.y) + vec2(-d.y,d.x)*(k.x*2.-1.)*w + d*(k.y*2.-1.)*w;
-  q = vec2(k.x*2.-1., mix(-w,l+w,k.y)/w); v = seen(P)*uA; col = b.rgb; gl_Position = vec4(s/uV*2.-1.,0.,1.); gl_PointSize = l/w; }`;
+  q = vec2(k.x*2.-1., mix(-w,l+w,k.y)/w); v = seen(P)*uA; gl_Position = vec4(s/uV*2.-1.,0.,1.); }`;
 const CFRAG = `#version 300 es
-precision highp float; in vec2 q; in vec3 col; in float v; out vec4 o;
-void main(){ float core = smoothstep(.42,.18,abs(q.x)), halo = exp(-q.x*q.x*5.)*.42, foot = smoothstep(-1.,0.,q.y), up = clamp(q.y*.09,0.,1.);
+precision highp float; uniform float uFlat; in vec2 q; in vec3 col; in float v; out vec4 o;
+void main(){ if (uFlat > .5){ float r = length(q), d = smoothstep(.24,.10,r), g = exp(-r*r*5.5)*smoothstep(1.,.7,r), e = smoothstep(.07,.0,abs(r-.56))*.35, s = (d+g*.55+e)*v; o = vec4((col+d*.55)*s, s*.5); return; }
+  float core = smoothstep(.42,.18,abs(q.x)), halo = exp(-q.x*q.x*5.)*.42, foot = smoothstep(-1.,0.,q.y), up = clamp(q.y*.09,0.,1.);
   float a = (core*(.50+.5*up)+halo)*foot*v; o = vec4((col+core*up*.35)*a, a*.55); }`;
 // Arcs: both ends are published by a source. A comet runs from origin to destination.
 const ARC = 40;
 const AVERT = `#version 300 es
-${RISE} layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec4 c; out float t, side, v; out vec3 col; flat out float ph;
-vec3 at(float k){ float w = acos(clamp(dot(a.xyz,b.xyz),-1.,1.)), n = max(sin(w),1e-3); vec3 P = (sin((1.-k)*w)*a.xyz+sin(k*w)*b.xyz)/n; return normalize(P)*(1.+sin(3.14159*k)*(.04+.16*w)); }
-void main(){ t = float(gl_VertexID>>1)/${ARC.toFixed(1)}; side = float(gl_VertexID&1)*2.-1.; vec3 P = at(t); vec2 s = scr(P), d = scr(at(t+.01))-scr(at(t-.01)); d /= max(length(d),1e-3);
-  s += vec2(-d.y,d.x)*side*uPx*(1.4+b.w*1.6); v = seen(P)*uA; col = c.rgb; ph = a.w; gl_Position = vec4(s/uV*2.-1.,0.,1.); }`;
+${PLACE} layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec4 c; out float t, side, v; out vec3 col; flat out float ph;
+vec2 way(float k){ if (flat_()){ vec2 A = scr(a.xyz), B = scr(b.xyz); return mix(A,B,k)+vec2(0.,1.)*sin(3.14159*k)*length(B-A)*.24; }
+   float w = acos(clamp(dot(a.xyz,b.xyz),-1.,1.)), n = max(sin(w),1e-3); vec3 P = (sin((1.-k)*w)*a.xyz+sin(k*w)*b.xyz)/n; return scr(normalize(P)*(1.+sin(3.14159*k)*(.04+.16*w))); }
+float veil(float k){ if (flat_()) return 1.; float w = acos(clamp(dot(a.xyz,b.xyz),-1.,1.)), n = max(sin(w),1e-3); vec3 P = (sin((1.-k)*w)*a.xyz+sin(k*w)*b.xyz)/n; return seen(normalize(P)*(1.+sin(3.14159*k)*(.04+.16*w))); }
+void main(){ t = float(gl_VertexID>>1)/${ARC.toFixed(1)}; side = float(gl_VertexID&1)*2.-1.; vec2 s = way(t), d = way(t+.01)-way(t-.01); d /= max(length(d),1e-3);
+  s += vec2(-d.y,d.x)*side*uPx*(1.4+b.w*1.6); v = veil(t)*uA; col = c.rgb; ph = a.w; gl_Position = vec4(s/uV*2.-1.,0.,1.); }`;
 const AFRAG = `#version 300 es
 precision highp float; uniform float uT; in float t, side, v; in vec3 col; flat in float ph; out vec4 o;
 void main(){ float e = smoothstep(1.,.2,abs(side)), h = fract(uT*(.16+.08*ph)+ph*7.)*1.35, d = h-t; float com = d > 0. ? exp(-d*9.) : exp(d*90.);
-  float a = e*(.13+com*.95)*v*smoothstep(0.,.03,t)*smoothstep(1.,.97,t); o = vec4((col+com*.45)*a, a*.4); }`;
+  float a = e*(.10+com*.95)*v*smoothstep(0.,.03,t)*smoothstep(1.,.97,t); o = vec4((col+com*.45)*a, a*.4); }`;
 // Rings lying on the ground: one event, or one country worth a look.
 const RVERT = `#version 300 es
-${RISE} layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec2 q; out vec3 col; out float age, v;
-void main(){ q = vec2(gl_VertexID&1, gl_VertexID>>1)*2.-1.; vec3 e = normalize(cross(vec3(0.,0.,1.), a.xyz)+vec3(1e-5,0.,0.)), n = cross(a.xyz,e); float grow = b.w*max(.45,1./sqrt(max(1.,uR/uPx/340.)));
-  age = a.w < 0. ? fract(uT*.42-a.w) : (uT-a.w)/2.6; vec3 P = a.xyz + (e*q.x+n*q.y)*grow; v = smoothstep(.02,.2,dot(a.xyz,uZ))*uA*step(0.,age)*step(age,1.); col = b.rgb; vec2 s = scr(P); gl_Position = vec4(s/uV*2.-1.,0.,1.); }`;
+${PLACE} layout(location=0) in vec4 a; layout(location=1) in vec4 b; out vec2 q; out vec3 col; out float age, v;
+void main(){ q = vec2(gl_VertexID&1, gl_VertexID>>1)*2.-1.; col = b.rgb; age = a.w < 0. ? fract(uT*.42-a.w) : (uT-a.w)/2.6;
+  if (flat_()){ v = uA*step(0.,age)*step(age,1.); gl_Position = vec4((scr(a.xyz)+q*b.w*230.*uPx*clamp(pow(near(),.5),.8,2.))/uV*2.-1.,0.,1.); return; }
+  vec3 e = normalize(cross(vec3(0.,0.,1.), a.xyz)+vec3(1e-5,0.,0.)), n = cross(a.xyz,e); float grow = b.w*max(.45,1./sqrt(max(1.,uR/uPx/340.)));
+  vec3 P = a.xyz + (e*q.x+n*q.y)*grow; v = smoothstep(.02,.2,dot(a.xyz,uZ))*uA*step(0.,age)*step(age,1.); vec2 s = scr(P); gl_Position = vec4(s/uV*2.-1.,0.,1.); }`;
 const RFRAG = `#version 300 es
 precision highp float; in vec2 q; in vec3 col; in float age, v; out vec4 o;
 void main(){ float r = length(q), R = sqrt(age), w = max(fwidth(r)*1.6,.03); float ring = smoothstep(w,0.,abs(r-R*.96))*(1.-age), in2 = smoothstep(w,0.,abs(r-R*.55))*(1.-age)*.5, dot_ = smoothstep(.13,.05,r)*(1.-age*.6), a = (ring+in2+dot_)*v*step(r,1.);
@@ -150,6 +183,10 @@ export class Globe {
   cx = 0;
   cy = 0;
   base = 200;
+  /** Pixels per radian of the flat map at zoom 1. */
+  wide = 150;
+  /** 0: globe, 1: flat map. In between while one turns into the other. */
+  flat = 0;
   w = 1;
   h = 1;
   dpr = 1;
@@ -373,11 +410,12 @@ export class Globe {
       l.length,
     );
   }
+  /** Earth radius on the screen for the view in use, in pixels. */
   get R() {
-    return this.base * this.view.zoom;
+    return (this.flat > 0.5 ? this.wide : this.base) * this.view.zoom;
   }
-  resize(w: number, h: number, cx: number, cy: number, base: number) {
-    Object.assign(this, { w, h, cx, cy, base });
+  resize(w: number, h: number, cx: number, cy: number, base: number, wide = base) {
+    Object.assign(this, { w, h, cx, cy, base, wide });
     this.dpr = Math.min(this.cap, window.devicePixelRatio || 1);
     const W = Math.round(w * this.dpr),
       H = Math.round(h * this.dpr);
@@ -400,12 +438,21 @@ export class Globe {
   }
   /** Screen position. `r` is the distance from Earth's centre in Earth radii; `vis` is false when hidden by the globe. */
   project(p: V3, r = 1) {
+    if (this.flat > 0.5) {
+      const x = this.cx + wrap(Math.atan2(p[1], p[0]) / RAD - this.view.lon) * RAD * this.R,
+        y = this.cy - (rise(Math.asin(Math.max(-1, Math.min(1, p[2])))) - rise(this.view.lat * RAD)) * this.R;
+      return { x, y, z: 1, vis: x > 0 && x < this.w && y > 0 && y < this.h };
+    }
     const x = dot(p, this.X) * r,
       y = dot(p, this.Y) * r,
       z = dot(p, this.Z);
     return { x: this.cx + x * this.R, y: this.cy - y * this.R, z, vis: z > 0.02 || (r > 1 && x * x + y * y > 1) };
   }
   unproject(px: number, py: number) {
+    if (this.flat > 0.5) {
+      const lat = fall((this.cy - py) / this.R + rise(this.view.lat * RAD)) / RAD;
+      return Math.abs(lat) > 89 ? null : { lat, lon: wrap(this.view.lon + (px - this.cx) / this.R / RAD) };
+    }
     const x = (px - this.cx) / this.R,
       y = (this.cy - py) / this.R,
       q = x * x + y * y;
@@ -420,7 +467,9 @@ export class Globe {
     if (!this.ok) return false;
     const gl = this.gl,
       k = this.dpr,
-      R = this.R * k,
+      R = this.base * this.view.zoom * k,
+      F = this.wide * this.view.zoom * k,
+      geo = [wrap(this.view.lon) * RAD, rise(this.view.lat * RAD)] as const,
       C = [this.cx * k, (this.h - this.cy) * k] as const,
       has = (n: string) => (this.has.has(n) ? 1 : 0);
     let busy = false;
@@ -441,32 +490,39 @@ export class Globe {
         gl.uniform2f(q.uC, ...C);
         gl.uniform2f(q.uV, this.cv.width, this.cv.height);
         gl.uniform1f(q.uR, R);
+        gl.uniform1f(q.uRf, F);
+        gl.uniform1f(q.uFlat, this.flat);
+        gl.uniform2f(q.uGeo, ...geo);
+        gl.uniform1f(q.uT, this.time);
         gl.uniform1f(q.uPx, k);
         gl.uniform3f(q.uX, ...this.X);
         gl.uniform3f(q.uY, ...this.Y);
         gl.uniform3f(q.uZ, ...this.Z);
         if (q.uSun) gl.uniform3f(q.uSun, ...this.sun);
       };
-    const lod = (n: string) => Math.log2(this.size[n] / (2 * Math.PI * R));
+    const lod = (n: string, r = R) => Math.log2(this.size[n] / (2 * Math.PI * r));
     view(u);
     for (const [n, v] of [
       ['uFade', this.fade],
       ['uHeat', this.heat],
       ['uMono', this.mo],
-      ['uT', this.time],
       ['uOpen', this.open],
       ['uDz', this.flag],
       ['uLod', has('uAtlas') ? lod('uAtlas') : 0],
       ['uLodE', has('uEarth') ? lod('uEarth') : 0],
+      ['uLodF', has('uEarth') ? lod('uEarth', F) : 0],
     ] as const)
       gl.uniform1f(u[n], v);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    // The layers step aside while the map unrolls.
+    const veil = Math.abs(2 * this.flat - 1) ** 3;
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     if (this.nCity && this.open > 0.98) {
       gl.useProgram(this.L);
       gl.bindVertexArray(this.vao);
       view(this.lu);
+      gl.uniform1f(this.lu.uA, veil);
       gl.drawArrays(gl.POINTS, 0, this.nCity);
     }
     if (this.open > 0.98)
@@ -477,8 +533,7 @@ export class Globe {
         gl.useProgram(r.p);
         gl.bindVertexArray(r.vao);
         view(r.u);
-        gl.uniform1f(r.u.uT, this.time);
-        gl.uniform1f(r.u.uA, r.a);
+        gl.uniform1f(r.u.uA, r.a * veil);
         gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, k === 'arc' ? (ARC + 1) * 2 : 4, r.n);
       }
     return busy;

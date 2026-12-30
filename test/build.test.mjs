@@ -91,6 +91,18 @@ test('claims, press reports and official facts are never added together', () => 
   );
   assert.deepEqual([by.ransom.status, by.incident.status, by.kev.status], ['claimed', 'reported', 'official']);
 });
+test('the curves of the figures count the last thirty days, and a day never collected stays empty', () => {
+  const { files, counts } = build(state(), { now: NOW, bin, counts: { '2026-12-01': 12 } }),
+    { kpi, pulse } = files['summary.json'];
+  for (const k of ['days', 'inc', 'claims', 'kev', 'ips']) assert.equal(pulse[k].length, 30, k);
+  assert.equal(
+    pulse.claims.reduce((a, b) => a + b),
+    kpi.claims30,
+  );
+  assert.equal(pulse.ips.at(-1), kpi.ips);
+  assert.ok(pulse.ips.slice(0, -1).every((n) => n === null || n === 12));
+  assert.equal(counts[pulse.days.at(-1)], kpi.ips);
+});
 test('a claim that the press covered gains confidence and links to the article', () => {
   const e = build(state(), { now: NOW, bin }).files['events.json'].events,
     [a, b] = ['1', '3'].map((n) => e.find((x) => x.who === `Org ${n}`));

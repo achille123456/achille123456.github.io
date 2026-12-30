@@ -1,6 +1,9 @@
 ---
 // Written in the page, not linked, so that the red point can travel round the globe.
 import svg from '../../public/icon.svg?raw';
+// The menu and the header each hold a copy: the names inside the drawing must differ.
+const { id = 'a' } = Astro.props as { id?: string };
+const own = svg.replace(/\b(id="|url\(#)(l[a-z])\b/g, `$1$2${id}`);
 ---
 
-<span class="logo" aria-hidden="true" set:html={svg} />
+<span class="logo" aria-hidden="true" set:html={own} />

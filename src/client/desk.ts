@@ -1,10 +1,10 @@
 /** The panels under the globe: what to patch, what is confirmed, how the year goes, the region, the state of the sources. */
 import { stateOf, STATES, type State } from '../../pipeline/state.mjs';
 import { path, type Key } from '../i18n';
-import { bars, columns } from './lib/charts';
-import { load, type Ev, type Ransom, type Summary, type Trends, type Vuln } from './lib/data';
+import { columns } from './lib/charts';
+import { load, type Ev, type Summary, type Trends, type Vuln } from './lib/data';
 import { h } from './lib/dom';
-import { groupName, row } from './lib/events';
+import { row } from './lib/events';
 import { ago, HUE, lang, month, num, place, placeUrl, SOURCE, t } from './lib/fmt';
 
 export const box = (title: string, sub: string, cls = '', ...kids: (Node | null)[]) =>
@@ -49,7 +49,7 @@ const small = (label: string, color: string, x: string[], y: number[]) =>
       val: num,
     }),
   );
-export async function desk(el: HTMLElement, S: Summary, E: Ev[], R: Ransom, open: (e: Ev) => void) {
+export async function desk(el: HTMLElement, S: Summary, E: Ev[], open: (e: Ev) => void) {
   const [T, V] = await Promise.all([
     load<Trends>('trends.json', { fresh: !!el.firstChild }),
     load<{ first: Pick<Vuln, 'c' | 've' | 'p' | 'a' | 'wy'>[] }>('first.json', { fresh: !!el.firstChild }),
@@ -86,7 +86,7 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], R: Ransom, open
         { class: 'trio' },
         small(t('n_ransom'), HUE.ransom, T.months, T.claims),
         small(t('n_press'), HUE.incident, T.months, T.press),
-        small(t('n_kev'), HUE.kev, T.months, T.kev),
+        small(t('n_kev'), '#2f8dff', T.months, T.kev),
       ),
       h(
         'p',
@@ -98,7 +98,7 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], R: Ransom, open
     box(
       t('dk_home'),
       t('dk_home_s'),
-      '',
+      'w6',
       h(
         'table',
         { class: 'lands' },
@@ -145,7 +145,7 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], R: Ransom, open
     box(
       t('dk_ok'),
       t('dk_ok_s'),
-      '',
+      'w6',
       done.length
         ? h(
             'ul',
@@ -154,20 +154,6 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], R: Ransom, open
           )
         : h('p', { class: 'note' }, t('none')),
       h('p', { class: 'go' }, h('a', { href: `${path(lang, 'incidents')}?p=45&st=confirmed` }, t('stream_all'))),
-    ),
-    box(
-      t('dk_groups'),
-      t('dk_groups_s'),
-      '',
-      bars({
-        color: HUE.ransom,
-        val: num,
-        rows: R.groups.slice(0, 8).map((g) => ({
-          name: h('a', { href: `${path(lang, 'ransomware')}#${encodeURIComponent(g.g)}` }, groupName(g.g)),
-          v: g.n30,
-        })),
-      }),
-      h('p', { class: 'go' }, h('a', { href: path(lang, 'ransomware') }, t('ransomware'))),
     ),
     box(
       t('dk_srcs'),

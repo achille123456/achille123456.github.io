@@ -161,6 +161,16 @@ export interface Summary {
     | 'eu',
     number
   > & { obsSince: string | null; published14: number | null; services: Record<string, number> };
+  /** Thirty days up to today, and the total of the seven days before the last seven. */
+  pulse?: {
+    days: string[];
+    inc: number[];
+    claims: number[];
+    kev: number[];
+    crit: number[];
+    ips: (number | null)[];
+    before: { claims: number; kev: number; crit: number; ips: number | null };
+  };
   countries: Record<CC, Place>;
   windows: Record<Win, { cc: Record<CC, Count>; all: Count & { rwAll?: number } }>;
   shards?: number[];

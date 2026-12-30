@@ -197,6 +197,7 @@ export const blogs = [
   blog('fortiguard', 'FortiGuard Labs', 'https://www.fortiguard.com/', 'https://www.fortiguard.com/rss/ir.xml', [
     'www.fortiguard.com',
     'fortiguard.fortinet.com',
+    'filestore.fortinet.com',
   ]),
 ];
 /** Studied and deliberately not connected. */

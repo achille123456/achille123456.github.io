@@ -5,6 +5,7 @@ import {
   type Ev,
   type Group,
   type Health,
+  type Period,
   type Ransom,
   type Series,
   type Spotlight,
@@ -12,8 +13,11 @@ import {
   type Win,
 } from '../lib/data';
 import { $, calm, fill, h, resized } from '../lib/dom';
-import { detail, dialog, groupName, row } from '../lib/events';
+import { alert, detail, dialog, groupName, typeTag } from '../lib/events';
 import { ago, dayShort, HUE, lang, num, roll, place, SOURCE, t } from '../lib/fmt';
+import { likes, prefer } from '../lib/prefs';
+import { change, spark } from '../../lib/spark';
+import { board } from '../board';
 import { Stage, spot, type LayerId } from '../stage';
 import { file } from '../country';
 import { desk } from '../desk';
@@ -21,7 +25,7 @@ import { sift } from '../sift';
 import { hideTip, showTip } from '../lib/charts';
 
 const hit = $('#hit')!,
-  st = new Stage($<HTMLCanvasElement>('#gl')!, hit),
+  st = new Stage($<HTMLCanvasElement>('#gl')!, hit, likes('view') !== 'globe'),
   side = $('#side')!,
   stream = $('#stream')!;
 document.body.classList.toggle('nogl', !st.globe.ok);
@@ -32,13 +36,14 @@ try {
   sessionStorage.setItem('seen', '1');
 } catch {}
 st.open(first);
-document.querySelectorAll<HTMLElement>('.kpis b:not([data-k="sector"])').forEach((b) => roll(b, calm));
+document.querySelectorAll<HTMLElement>('.tiles b, .slim b:not([data-k="sector"])').forEach((b) => roll(b, calm));
 
 let S: Summary,
   E: Ev[] = [],
   SE: Series,
   R: Ransom,
-  P: Record<string, Spotlight> = {};
+  P: Record<string, Spotlight> = {},
+  papers: Period[] = [];
 const old = [...side.childNodes],
   HOURS: Record<Win, number> = { h1: 1, d1: 24, d7: 168, d30: 720 },
   SPAN = { h1: 'p_h1', d1: 'p_1', d7: 'p_7', d30: 'p_30' } as const;
@@ -58,7 +63,7 @@ const IPS = [
 ];
 /** Where each figure comes from: the reader gets its definition, its sources and when they were last read. */
 const FROM: Record<string, string[]> = {
-  inc1: ['rpress'],
+  inc7: ['rpress'],
   claims1: ['rlive'],
   kev7: ['kev'],
   critical7: ['nvd'],
@@ -107,12 +112,33 @@ function figures(s: Summary) {
       }
     };
   const sub = (id: string, n: number) => ($(`[data-s="${id}"]`)!.textContent = t(`q_${id}_s` as Key, { n: num(n) }));
-  for (const id of ['inc1', 'claims1', 'kev7', 'critical7', 'ips', 'groups30', 'camps30'] as const) set(id, num(k[id]));
+  // The curve of each card, and its change from one week to the next when there is a week to compare with.
+  const p = s.pulse;
+  if (p)
+    for (const [id, y, a, b] of [
+      ['inc7', p.inc, 0, null],
+      ['claims1', p.claims, k.claims7, p.before.claims],
+      ['kev7', p.kev, k.kev7, p.before.kev],
+      ['critical7', p.crit, k.critical7, p.before.crit],
+      ['ips', p.ips, k.ips, p.before.ips],
+    ] as const) {
+      const c = $(`[data-k="${id}"]`)!.closest('li')!,
+        { line, area } = spark([...y]),
+        d = change(a, b),
+        em = $(`[data-d="${id}"]`)!;
+      c.querySelector('.a')!.setAttribute('d', area);
+      c.querySelectorAll('.l, .g').forEach((x) => x.setAttribute('d', line));
+      em.hidden = d === null;
+      if (d === null) continue;
+      em.textContent = `${d > 0 ? '↑ +' : d < 0 ? '↓ −' : '= '}${Math.abs(d)} %`;
+      em.title = t('vs7', { a: num(a), b: num(b!) });
+    }
+  for (const id of ['inc7', 'claims1', 'kev7', 'critical7', 'ips', 'groups30', 'camps30'] as const) set(id, num(k[id]));
   if (s.sectors30[0]) {
     set('sector', sector(lang, s.sectors30[0][0]));
     sub('sector', s.sectors30[0][1]);
   }
-  sub('inc1', k.inc7);
+  sub('inc7', k.incidents30);
   sub('claims1', k.claims7);
   sub('kev7', k.kev30);
   sub('groups30', k.groups7);
@@ -160,41 +186,31 @@ const list = () => {
     pool = E.filter((e) => Date.parse(e.type === 'c2' || e.type === 'cve' ? e.seen : e.pub) >= since);
   let l = latest(pool);
   if (chosen.on()) l = pool.filter(chosen.fits).slice(0, 60);
-  fill(stream, l.length ? l.map((e) => row(e, open)) : h('li', { class: 'wait' }, t('stream_none')));
+  fill(stream, l.length ? l.map((e, i) => alert(e, open, i)) : h('li', { class: 'wait' }, t('stream_none')));
 };
 const chosen = sift($<HTMLFormElement>('#sifts')!, $('#sift')!, () => E, list);
-// ── the name of the organisation, held above its country while the ring widens ──
+// ── what was just published, written in the corner while the ring widens over its country ──
 const flash = $('#flash')!;
-let held: { cc: string; at: number } | null = null;
+let gone = 0;
 function tag(e: Ev) {
   fill(
     flash,
-    h('b', null, e.who!),
+    h('i'),
     h(
-      'span',
+      'p',
       null,
-      `${place(e.cc!)} · ${e.type === 'ransom' ? t('claim_by', { g: groupName(e.g!) }) : t('ss_reported').toLowerCase()}`,
+      h('span', null, typeTag(e), place(e.cc!)),
+      h('b', null, e.who!),
+      h(
+        'small',
+        null,
+        [e.type === 'ransom' ? t('claim_by', { g: groupName(e.g!) }) : null, ago(e.pub)].filter(Boolean).join(' · '),
+      ),
     ),
   );
-  flash.className = `flash ${e.type}`;
-  held = { cc: e.cc!, at: performance.now() };
-}
-function follow(now: number) {
-  if (!held) return;
-  const p = st.globe.project(spot.get(held.cc)!.p),
-    age = now - held.at,
-    on = age < 2000 && p.vis && !st.picked && !playing;
-  flash.classList.toggle('on', on);
-  const flip = p.x > innerWidth - 260 && p.x > innerWidth / 2;
-  // Too near the top there is no room above the point: the label goes under it.
-  const low = p.y < 135;
-  flash.classList.toggle('flip', flip);
-  flash.classList.toggle('low', low);
-  if (on) {
-    flash.style.setProperty('--room', `${Math.round((flip ? p.x : innerWidth - p.x) - 8)}px`);
-    flash.style.setProperty('translate', `${Math.round(p.x)}px ${Math.round(low ? p.y + 92 : p.y)}px`);
-  }
-  if (age > 2400) held = null;
+  flash.className = `flash ${e.type} on`;
+  clearTimeout(gone);
+  gone = window.setTimeout(() => flash.classList.remove('on'), 3400);
 }
 // ── recent events ping their country one after the other ──
 let echo = 0;
@@ -206,13 +222,14 @@ setInterval(() => {
     st.ping(e.cc!, e.type === 'incident' ? 'incident' : 'ransom');
     if (e.who) tag(e);
   }
-}, 2100);
+}, 4200);
 
 // ── country ──
 function pick(cc: string | null, move = true) {
   st.select(cc, move);
   where(cc === 'DZ');
   hideTip();
+  flash.classList.remove('on');
   document.body.classList.toggle('picked', !!cc);
   if (!cc) {
     side.replaceChildren(...old);
@@ -308,6 +325,17 @@ $('#home')!.addEventListener('click', () => {
 const press = (b: HTMLElement, on: boolean) => b.setAttribute('aria-pressed', String(on));
 $('#spin')!.addEventListener('click', (e) => press(e.currentTarget as HTMLElement, (st.spin = !st.spin)));
 press($('#spin')!, st.spin);
+function shape(flat: boolean) {
+  press($('#shape')!, !flat);
+  $('#spin')!.hidden = flat;
+}
+shape(st.isFlat);
+$('#shape')!.addEventListener('click', () => {
+  const flat = !st.isFlat;
+  st.shape(flat);
+  shape(flat);
+  prefer('view', flat ? 'flat' : 'globe');
+});
 $('#photo')!.addEventListener('click', (e) => {
   st.globe.mono = st.globe.mono ? 0 : 1;
   press(e.currentTarget as HTMLElement, !st.globe.mono);
@@ -395,7 +423,6 @@ $('#snd')!.addEventListener('click', (e) => {
   if (sound) note(0.5);
 });
 st.onframe = (now) => {
-  follow(now);
   if (!playing || now - lastStep < (calm ? 260 : 105)) return;
   lastStep = now;
   const i = Number(scrub.value) + 1;
@@ -581,7 +608,9 @@ async function start() {
   scrub.max = String(SE.days.length - 1);
   scrub.value = scrub.max;
   drawBars();
-  void desk($('#desk')!, S, E, R, detail);
+  void desk($('#desk')!, S, E, detail);
+  papers = (await load<{ list: Period[] }>('reports.json').catch(() => ({ list: [] }))).list;
+  board(S, R, papers);
   const ask = new URLSearchParams(location.search).get('c');
   if (ask && spot.has(ask)) pick(ask);
 }
@@ -593,7 +622,8 @@ watch<Summary>('summary.json', async (s) => {
   figures(S);
   st.data(S);
   if (!st.picked) list();
-  void desk($('#desk')!, S, E, R, detail);
+  void desk($('#desk')!, S, E, detail);
+  if (R) board(S, R, papers);
   for (const e of E.filter((x) => !before.has(x.id) && x.cc).slice(0, 12))
     st.ping(e.cc!, e.type === 'incident' ? 'incident' : 'ransom');
 });

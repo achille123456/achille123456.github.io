@@ -1,8 +1,8 @@
-/** The globe with its camera, gestures and layers. */
+/** The world, flat or round, with its camera, gestures and layers. */
 import { RAD, subsolar, vec, wrap, type City, type V3 } from '../lib/geo';
 import type { Place, Series, Summary, Win } from './lib/data';
 import { calm, resized } from './lib/dom';
-import { Globe, type Column } from './globe';
+import { fall, Globe, rise, type Column } from './globe';
 import { COUNTRIES, spot } from './spots';
 
 export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'scan' | 'press' | 'apt' | 'flow' | 'vuln' | 'ot';
@@ -11,13 +11,15 @@ const rgb = (hex: string): V3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 
 const CYAN = rgb('#2bb4ee'),
   RED = rgb('#ff3b45'),
   VIOLET = rgb('#9b7dff'),
-  ORANGE = rgb('#ff8a1f'),
+  PINK = rgb('#ff5cc0'),
   GOLD = rgb('#e9b935'),
   TEAL = rgb('#2ed3c4'),
   SLATE = rgb('#8fa9cc'),
-  PINK = rgb('#ff5cc0'),
+  ORANGE = rgb('#ff8a1f'),
   ICE = rgb('#dcecff'),
   BLUE = rgb('#3f8cff');
+/** Where the camera rests when nothing is chosen. */
+const REST = { flat: { lat: 24, lon: 12, zoom: 1 }, globe: { lat: 26, lon: 4, zoom: 1 } };
 const ease = (k: number) => (k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2);
 
 export class Stage {
@@ -61,17 +63,22 @@ export class Stage {
   private opening = false;
   private t0 = 0;
   private slow = 0;
+  private turn: { from: number; to: number; t: number } | null = null;
+  /** Height left for the map, in pixels: it must always be covered. */
+  private tall = 400;
   private sinks: { p: V3; c: V3; r: number; at: number }[] = [];
 
   constructor(
     cv: HTMLCanvasElement,
     private hit: HTMLElement,
+    flat = true,
   ) {
     this.globe = new Globe(cv);
     const g = this.globe;
     g.mono = 1;
     g.flag = spot.get('DZ')!.i;
-    g.view = { lat: 26, lon: 4, zoom: 1 };
+    g.flat = flat ? 1 : 0;
+    g.view = { ...REST[flat ? 'flat' : 'globe'] };
     this.stir = performance.now() + 6000;
     resized(hit, () => this.size());
     this.size();
@@ -100,15 +107,55 @@ export class Stage {
     if (!net?.saveData && innerWidth * devicePixelRatio > 1100)
       await g.load('uEarth', '/data/earth.webp').then(soon, () => {});
   }
-  /** Once per visit the planet comes in from afar and stops above Algeria. */
+  get isFlat() {
+    return (this.turn?.to ?? this.globe.flat) > 0.5;
+  }
+  /** Once per visit the planet comes in from afar; the map, if that is the chosen view, unrolls from it. */
   open(first: boolean) {
-    if (!this.globe.ok || calm || !first) return;
-    this.globe.open = 0;
+    const g = this.globe;
+    if (!g.ok || calm || !first) return;
+    const flat = this.isFlat,
+      b = { ...REST[flat ? 'flat' : 'globe'] };
+    g.flat = 0;
+    g.open = 0;
     this.opening = true;
-    // Arrival from far away, half a turn round the planet.
-    const b = { ...this.globe.view };
-    this.fly = { a: { lat: 58, lon: b.lon - 170, zoom: 0.24 }, b, t: performance.now() + 250, d: 3400 };
-    Object.assign(this.globe.view, this.fly.a);
+    this.fly = { a: { lat: 50, lon: b.lon - 120, zoom: 0.3 }, b, t: performance.now() + 100, d: 1900 };
+    Object.assign(g.view, this.fly.a);
+    if (flat) this.turn = { from: 0, to: 1, t: performance.now() + 1750 };
+  }
+  /** Flat map or globe. One opens over the other. */
+  shape(flat: boolean) {
+    const g = this.globe,
+      to = flat ? 1 : 0;
+    if (this.isFlat === flat) return;
+    if (calm) g.flat = to;
+    else this.turn = { from: g.flat, to, t: performance.now() };
+    this.vx = this.vy = 0;
+    this.stir = performance.now();
+    const f = this.picked && spot.get(this.picked);
+    if (f) this.select(this.picked);
+    else this.fly = { a: { ...g.view }, b: this.near(REST[flat ? 'flat' : 'globe']), t: performance.now(), d: 1100 };
+    if (calm && this.fly) {
+      g.view = { ...this.fly.b };
+      this.fly = null;
+    }
+    this.touch();
+  }
+  /** The same place, by the shorter way round. */
+  private near(v: { lat: number; lon: number; zoom: number }) {
+    const lon = this.globe.view.lon;
+    return { ...v, lon: lon + wrap(v.lon - lon) };
+  }
+  /** The flat map never shows what lies beyond its top or its bottom. */
+  private hold() {
+    const g = this.globe,
+      v = g.view;
+    if (g.flat <= 0.5) return;
+    v.zoom = Math.max(1, Math.min(14, v.zoom));
+    const half = this.tall / 2 / g.R,
+      top = rise(83.6 * RAD) - half,
+      low = rise(-60 * RAD) + half;
+    v.lat = fall(low > top ? (low + top) / 2 : Math.max(low, Math.min(top, rise(v.lat * RAD)))) / RAD;
   }
   size() {
     const { clientWidth: w, clientHeight: H } = this.hit;
@@ -120,7 +167,16 @@ export class Stage {
       t = parseFloat(side.getPropertyValue('--pad-t')) || 0;
     const fw = w - l - r,
       fh = H - t - b;
-    this.globe.resize(w, H, l + fw / 2, t + fh / 2, Math.max(90, Math.min(fw * 0.46, fh * 0.455)));
+    // Flat: the whole width of the world, or more when the frame is tall, so that no band stays empty.
+    this.tall = H;
+    this.globe.resize(
+      w,
+      H,
+      l + fw / 2,
+      t + fh / 2,
+      Math.max(90, Math.min(fw * 0.46, fh * 0.455)),
+      Math.max(fw / (2 * Math.PI), H / (rise(83.6 * RAD) - rise(-60 * RAD))),
+    );
     this.touch();
   }
   touch() {
@@ -146,7 +202,7 @@ export class Stage {
       [
         ['attack', 'a', CYAN],
         ['c2', 'c2', VIOLET],
-        ['phish', 'ph', ORANGE],
+        ['phish', 'ph', PINK],
         ['scan', 'sc', SLATE],
         ['vuln', 'vx', GOLD],
         ['ot', 'ot30', TEAL],
@@ -174,7 +230,7 @@ export class Stage {
     if (this.on.apt && !this.past) {
       const l = this.picked
         ? s.flows.apt.filter((f) => f[0] === this.picked || f[1] === this.picked)
-        : s.flows.apt.slice(0, 46);
+        : s.flows.apt.slice(0, g.flat ? 32 : 46);
       const m = Math.max(...l.map((f) => f[2]), 1);
       for (const [a, b, n] of l)
         if (spot.has(a) && spot.has(b)) arcs.push({ a: spot.get(a)!.p, b: spot.get(b)!.p, w: n / m, c: ICE });
@@ -196,11 +252,27 @@ export class Stage {
         if (at && p.inc)
           l.push({
             p: at.p,
-            c: PINK,
+            c: ORANGE,
             r: 0.035 + 0.02 * Math.min(4, Math.sqrt(p.inc)),
             at: -((at.i * 0.618) % 1) - 0.001,
           });
       }
+    // The countries most often named in claims over the period keep a beacon.
+    if (s && this.on.ransom && !this.past) {
+      const top = Object.entries(s.windows[this.win].cc)
+        .filter(([cc, p]) => p.rw && spot.has(cc))
+        .sort((a, b) => b[1].rw! - a[1].rw!)
+        .slice(0, 6);
+      for (const [cc, p] of top) {
+        const at = spot.get(cc)!;
+        l.push({
+          p: at.p,
+          c: RED,
+          r: 0.06 + 0.11 * Math.sqrt(p.rw! / top[0][1].rw!),
+          at: -((at.i * 0.618) % 1) - 0.001,
+        });
+      }
+    }
     const f = this.picked && spot.get(this.picked);
     if (f) l.push({ p: f.p, c: ICE, r: Math.min(0.3, 0.05 + (f.size * RAD) / 1.6), at: -0.001 });
     this.globe.setRings(l);
@@ -233,7 +305,7 @@ export class Stage {
     const now = this.globe.time;
     this.sinks = [
       ...this.sinks.filter((x) => now - x.at < 2.7),
-      { p: at.p, c: kind === 'ransom' ? RED : PINK, r: 0.11, at: now },
+      { p: at.p, c: kind === 'ransom' ? RED : ORANGE, r: 0.11, at: now },
     ].slice(-40);
     this.rings();
   }
@@ -254,20 +326,32 @@ export class Stage {
     this.picked = cc && spot.has(cc) ? cc : null;
     this.build();
     const f = this.picked && spot.get(this.picked);
-    if (f && move) this.go(f.lat, f.lon, Math.max(1.25, Math.min(3.4, 34 / (f.size + 6))));
+    if (f && move)
+      this.go(
+        f.lat,
+        f.lon,
+        this.isFlat ? Math.max(1.8, Math.min(6, 62 / (f.size + 6))) : Math.max(1.25, Math.min(3.4, 34 / (f.size + 6))),
+      );
   }
   go(lat: number, lon: number, zoom: number, d = 1500) {
     const a = { ...this.globe.view };
     this.vx = this.vy = 0;
     this.stir = performance.now();
-    const b = { lat: Math.max(-80, Math.min(80, lat * 0.92)), lon: a.lon + wrap(lon - a.lon), zoom };
-    if (calm) this.globe.view = b;
-    else this.fly = { a, b, t: performance.now(), d };
+    const b = {
+      lat: this.isFlat ? lat : Math.max(-80, Math.min(80, lat * 0.92)),
+      lon: a.lon + wrap(lon - a.lon),
+      zoom,
+    };
+    if (calm) {
+      this.globe.view = b;
+      this.hold();
+    } else this.fly = { a, b, t: performance.now(), d };
     this.touch();
   }
   zoom(k: number) {
     const v = this.globe.view;
     v.zoom = Math.max(0.8, Math.min(12, v.zoom * k));
+    this.hold();
     this.stir = performance.now();
     this.touch();
   }
@@ -276,7 +360,8 @@ export class Stage {
     this.build();
   }
   world() {
-    this.go(20, this.globe.view.lon, 1);
+    const f = this.isFlat;
+    this.go(f ? REST.flat.lat : 20, f ? REST.flat.lon : this.globe.view.lon, 1);
   }
   at(x: number, y: number): string | null {
     const g = this.globe,
@@ -345,11 +430,13 @@ export class Stage {
       this.onhover(null, 0, 0);
       const k = 1 / (g.R * RAD),
         dt = Math.max(8, e.timeStamp - at),
-        gx = (-dx * k) / Math.max(0.35, Math.cos(g.view.lat * RAD)),
-        gy = dy * k;
+        flat = g.flat > 0.5,
+        gx = (-dx * k) / (flat ? 1 : Math.max(0.35, Math.cos(g.view.lat * RAD))),
+        gy = flat ? fall(rise(g.view.lat * RAD) + dy / g.R) / RAD - g.view.lat : dy * k;
       at = e.timeStamp;
       g.view.lon += gx;
       g.view.lat = Math.max(-85, Math.min(85, g.view.lat + gy));
+      this.hold();
       this.vx = calm ? 0 : gx / dt;
       this.vy = calm ? 0 : gy / dt;
       from = { x, y };
@@ -405,6 +492,7 @@ export class Stage {
       this.fly = null;
       this.stir = performance.now();
       f();
+      this.hold();
       this.touch();
     });
   }
@@ -420,6 +508,13 @@ export class Stage {
       const k = Math.min(1, Math.max(0, (now - this.t0 - 100) / 900));
       g.open = ease(k);
       if (k === 1) this.opening = false;
+      this.touch();
+    }
+    if (this.turn) {
+      const { from, to, t } = this.turn,
+        k = Math.min(1, Math.max(0, (now - t) / 1100));
+      g.flat = from + (to - from) * ease(k);
+      if (k === 1) this.turn = null;
       this.touch();
     }
     if (this.fly) {
@@ -439,7 +534,9 @@ export class Stage {
       this.vx *= 0.94 ** (dt / 16);
       this.vy *= 0.94 ** (dt / 16);
       this.touch();
-    } else if (this.spin && !this.picked && now - this.stir > 3500 && g.view.zoom < 1.6) g.view.lon += dt * 0.0028;
+    } else if (this.spin && !g.flat && !this.picked && now - this.stir > 3500 && g.view.zoom < 1.6)
+      g.view.lon += dt * 0.0028;
+    this.hold();
     this.onframe(now);
     if (!calm) g.time += dt / 1000;
     else if (--this.busy < 0) return;

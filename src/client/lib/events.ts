@@ -49,6 +49,35 @@ export function row(e: Ev, open: (e: Ev) => void) {
     ),
   );
 }
+/** The same event in three columns: how serious, what, when and according to whom. */
+export const alert = (e: Ev, open: (e: Ev) => void, i = 0) =>
+  h(
+    'li',
+    { style: { '--i': Math.min(i, 12) } },
+    h(
+      'button',
+      { type: 'button', class: `al ${e.type}`, on: { click: () => open(e) } },
+      h('span', { class: `pill ${e.sev}` }, t(`s_${e.sev}`)),
+      h(
+        'span',
+        { class: 'what' },
+        h('b', null, headline(e)),
+        h(
+          'small',
+          null,
+          [t(`e_${e.type}`), e.cc ? place(e.cc) : '', e.type === 'ransom' ? '' : t(`ss_${e.status}`)]
+            .filter(Boolean)
+            .join(' · '),
+        ),
+      ),
+      h(
+        'span',
+        { class: 'when' },
+        h('time', { datetime: e.pub }, ago(e.pub)),
+        h('small', null, SOURCE[e.src] ?? e.src),
+      ),
+    ),
+  );
 type Cell = Node | string | number | null | undefined | false | Cell[];
 export const facts = (rows: [string, Cell][]) =>
   h(

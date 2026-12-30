@@ -19,10 +19,25 @@ const polys = land.features.flatMap((f) =>
 );
 
 // 1. land mask
+// A ring that crosses the antimeridian is followed without jumping back, then drawn on both sides of the picture.
+const follow = (ring) => {
+  let turn = 0;
+  return ring.map(([x, y], i) => {
+    if (i && x - ring[i - 1][0] > 180) turn -= 360;
+    if (i && x - ring[i - 1][0] < -180) turn += 360;
+    return [x + turn, y];
+  });
+};
 const d = polys
-  .map((p) =>
-    p.map((r) => 'M' + r.map(([x, y]) => `${((x + 180) / 360) * W} ${((90 - y) / 180) * H}`).join('L') + 'Z').join(''),
-  )
+  .flatMap((p) => {
+    const rings = p.map(follow),
+      far = rings[0].some(([x]) => Math.abs(x) > 180.001);
+    return (far ? [-360, 0, 360] : [0]).map((o) =>
+      rings
+        .map((r) => 'M' + r.map(([x, y]) => `${((x + o + 180) / 360) * W} ${((90 - y) / 180) * H}`).join('L') + 'Z')
+        .join(''),
+    );
+  })
   .join('');
 const mask = await sharp(
   Buffer.from(
@@ -125,14 +140,16 @@ function field(lines, keep) {
   return best.map((q) => 2 * Math.asin(Math.min(1, Math.sqrt(q) / 2)) * KM);
 }
 // Skip the artificial cut along the antimeridian and the bottom edge of Antarctica.
-const real = (x0, y0, x1, y1) => !(Math.abs(x0) > 179.9 && Math.abs(x1) > 179.9) && !(y0 < -89 || y1 < -89);
+const real = (x0, y0, x1, y1) =>
+  Math.abs(x0 - x1) < 180 && !(Math.abs(x0) > 179.9 && Math.abs(x1) > 179.9) && !(y0 < -89 || y1 < -89);
 const coast = field(polys.flat(), real);
 const border = field(topo.mesh(world, world.objects.countries, (a, b) => a !== b).coordinates, real);
 
 const out = Buffer.alloc(W * H * 3);
 const byte = (v) => Math.max(0, Math.min(255, Math.round(v)));
 for (let k = 0; k < W * H; k++) {
-  const isLand = mask[k] > 127,
+  // Below 84° south there is nothing but Antarctica, whose ring does not close on a flat picture.
+  const isLand = mask[k] > 127 || k > W * H * (174 / 180),
     km = coast[k];
   out[k * 3] = byte(127.5 + (isLand ? 1 : -1) * Math.min(1, km / 120) * 127.5);
   out[k * 3 + 1] = byte(Math.min(1, border[k] / 120) * 255);

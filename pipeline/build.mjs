@@ -94,7 +94,7 @@ export function motive(type, what) {
   ].filter(([, re]) => re.test(what ?? ''));
   return found.length ? [found[0][0], 1] : undefined;
 }
-export function build(state, { now, bin, net, days = {} }) {
+export function build(state, { now, bin, net, days = {}, counts = {} }) {
   const data = (k) => state[k]?.data ?? null,
     { where, who } = networks(bin, net),
     today = dayOf(now),
@@ -917,6 +917,33 @@ export function build(state, { now, bin, net, days = {} }) {
     S = supply({ packs, vulns, actors, att, news: threats, now }),
     P = places({ claims, actors, news: threats, press, vulns, now });
   for (const [c, p] of Object.entries(P)) if (p.vx) add(c, 'vx', p.vx.length);
+  // Thirty days in one line per figure, and the same figure over the period before: the cards of the home page.
+  counts = Object.fromEntries(
+    Object.entries({ ...counts, [today]: ips.length })
+      .sort()
+      .slice(-400),
+  );
+  const month30 = cal.slice(-30),
+    perDay = (l) => {
+      const m = tally(l);
+      return month30.map((d) => m.get(d) ?? 0);
+    },
+    // The NVD answer covers two weeks: no line longer than that can be drawn from it.
+    grave = vulns.filter((v) => v.s >= 9 && v.pub >= ago(14).slice(0, 10)),
+    pulse = {
+      days: month30,
+      inc: perDay(press.filter((p) => p.at > ago(75)).map((p) => p.pub.slice(0, 10))),
+      claims: sRansom.slice(-30),
+      kev: sKev.slice(-30),
+      crit: perDay(grave.map((v) => v.pub)).slice(-14),
+      ips: month30.map((d) => counts[d] ?? null),
+      before: {
+        claims: claims.filter((c) => c.pub > ago(14) && c.pub <= ago(7)).length,
+        kev: kev.filter((v) => v.added >= ago(14).slice(0, 10) && v.added < ago(7).slice(0, 10)).length,
+        crit: grave.length - crit7,
+        ips: counts[ago(7).slice(0, 10)] ?? null,
+      },
+    };
   const summary = {
     at: new Date(now).toISOString(),
     // When each source last answered: enough for the page to tell which ones are on time.
@@ -967,6 +994,7 @@ export function build(state, { now, bin, net, days = {} }) {
       indicators: slow.size + [...fast.keys()].filter((k) => !slow.has(k)).length,
       critEpss: vulns.filter((v) => v.k && v.e >= 0.5).length,
     },
+    pulse,
     countries: cc,
     windows,
     ports: shield.ports,
@@ -1049,6 +1077,7 @@ export function build(state, { now, bin, net, days = {} }) {
     ioc: lasting,
     seen: quick,
     days,
+    counts,
     stats: { events: events.length, dropped, indicators: summary.kpi.indicators },
   };
 }

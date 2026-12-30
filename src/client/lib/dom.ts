@@ -1,3 +1,4 @@
+import { likes } from './prefs';
 /**
  * The only way this site puts anything on a page. Text goes in as text, never as markup, and links are
  * checked: a hostile string from a feed can be displayed but cannot run. There is no innerHTML anywhere.
@@ -64,4 +65,5 @@ const eyes = new IntersectionObserver(
   { rootMargin: '0px 0px -8% 0px' },
 );
 export const enter = <T extends Element>(el: T) => (eyes.observe(el), el);
-export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** No movement: asked by the system, or in the settings of this site. */
+export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || likes('calm') === '1';

@@ -1,65 +1,84 @@
 ---
+import '../styles/home.css';
 import Base from '../layouts/Base.astro';
-import Tabs from './Tabs.astro';
 import { dict, path, sector, type Key, type Lang, type Module } from '../i18n';
+import { ICONS } from '../lib/icons';
 import { nameOf, num, summary as S, urlOf } from '../lib/site';
+import { change, spark } from '../lib/spark';
 const { lang } = Astro.props as { lang: Lang };
-const t = dict(lang), k = S?.kpi, n = (x?: number | null) => (x === undefined || x === null ? '–' : num(lang, x));
+const t = dict(lang), k = S?.kpi, P = S?.pulse, n = (x?: number | null) => (x === undefined || x === null ? '–' : num(lang, x));
 const url = new URL(path(lang), Astro.site).href;
-// figure, class, page it opens, how it is filled from the summary
-const KPI: [id: string, cls: string, to: Module, value: string][] = [
-  ['inc1', 'incident', 'incidents', n(k?.inc1)],
-  ['claims1', 'ransom', 'ransomware', n(k?.claims1)],
-  ['kev7', 'kev', 'vulns', n(k?.kev7)],
-  ['critical7', 'crit', 'vulns', n(k?.critical7)],
-  ['ips', 'attack', 'ips', n(k?.ips)],
-  ['groups30', 'ransom', 'ransomware', n(k?.groups30)],
-  ['camps30', 'c2', 'campaigns', n(k?.camps30)],
-  ['sector', 'ransom', 'analytics', S?.sectors30[0] ? sector(lang, S.sectors30[0][0]) : '–'],
+type Card = { id: string; cls: string; to: Module; icon: string; v?: number; sub?: number; y: (number | null)[]; d: number | null };
+const CARDS: Card[] = [
+  { id: 'inc7', cls: 'incident', to: 'incidents', v: k?.inc7, sub: k?.incidents30, y: P?.inc ?? [], d: null, icon: 'M12 2.500 4 5.500v6.200c0 5 3.300 8.500 8 10.300 4.700-1.800 8-5.300 8-10.300V5.500zM11 7h2v6.500h-2zM11 15.500h2v2h-2z' },
+  { id: 'claims1', cls: 'ransom', to: 'ransomware', v: k?.claims1, sub: k?.claims7, y: P?.claims ?? [], d: change(k?.claims7 ?? 0, P?.before.claims), icon: 'M7 10V7.500a5 5 0 0 1 10 0V10h1.500v11h-13V10zM9.200 10h5.600V7.500a2.800 2.800 0 0 0-5.600 0zM11 13.500h2v4h-2z' },
+  { id: 'kev7', cls: 'known', to: 'vulns', v: k?.kev7, sub: k?.kev30, y: P?.kev ?? [], d: change(k?.kev7 ?? 0, P?.before.kev), icon: 'M8.500 8a3.500 3.500 0 0 1 7 0l2.300-2.300 1.400 1.400L16.800 9.500V11H21v2h-4.200v1.500l2.900 2.900-1.400 1.400-2-2A5 5 0 0 1 13 19.500V11h-2v8.500a5 5 0 0 1-3.300-2.700l-2 2-1.400-1.400 2.900-2.900V13H3v-2h4.200V9.500L4.800 7.100l1.400-1.400z' },
+  { id: 'critical7', cls: 'grave', to: 'vulns', v: k?.critical7, y: P?.crit ?? [], d: change(k?.critical7 ?? 0, P?.before.crit), icon: 'M12 2.500a9.500 9.500 0 1 0 0 19 9.500 9.500 0 0 0 0-19zM11 7h2v6.500h-2zM11 15.300h2v2h-2z' },
+  { id: 'ips', cls: 'place', to: 'ips', v: k?.ips, sub: 10, y: P?.ips ?? [], d: change(k?.ips ?? 0, P?.before.ips), icon: 'M12 2.500a7.500 7.500 0 0 0-7.500 7.500c0 5.500 7.500 11.500 7.500 11.500s7.500-6 7.500-11.500A7.500 7.500 0 0 0 12 2.500zM12 7a3 3 0 1 1 0 6 3 3 0 0 1 0-6z' },
+];
+const MORE: [string, Module, string][] = [
+  ['groups30', 'ransomware', n(k?.groups30)],
+  ['camps30', 'campaigns', n(k?.camps30)],
+  ['sector', 'analytics', S?.sectors30[0] ? sector(lang, S.sectors30[0][0]) : '–'],
 ];
 const LAYERS = [['ransom', 1], ['attack', 1], ['c2', 1], ['phish', 0], ['apt', 1], ['press', 0], ['vuln', 0], ['ot', 0], ['scan', 0], ['flow', 0]] as const;
 const WIN = [['h1', 'p_h1'], ['d1', 'p_1'], ['d7', 'p_7'], ['d30', 'p_30']] as const;
+const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
+  ['trend', ICONS.studies, 'b_trend', 'b_trend_s', 'analytics'],
+  ['sectors', 'M12 3.500a8.500 8.500 0 1 0 8.500 8.500H12zM15 3.800A8.500 8.500 0 0 1 20.200 9H15z', 'b_sec', 'b_sec_s', 'analytics'],
+  ['groups', 'M7 4h10v5a5 5 0 0 1-10 0zM7 5.500H4v1.500a3.500 3.500 0 0 0 3.200 3.500M17 5.500h3v1.500a3.500 3.500 0 0 1-3.200 3.500M12 14v3.500M8.500 20.500c0-2 1.500-3 3.500-3s3.500 1 3.500 3z', 'b_grp', 'b_grp_s', 'ransomware'],
+  ['papers', 'M6 3.500h8l4 4v13H6zM14 3.500v4h4M9 12h6M9 15.500h6', 'b_rep', 'b_rep_s', 'reports'],
+];
 ---
 <Base lang={lang} title={t('t_map')} desc={t('d_map')} at="map" stage data={[
   { '@type': 'WebPage', '@id': url, url, name: t('t_map'), description: t('d_map'), inLanguage: lang, isPartOf: { '@id': new URL('/#site', Astro.site).href }, dateModified: S?.at },
   { '@type': 'WebApplication', name: 'Tellurion', url, description: t('d_map'), applicationCategory: 'SecurityApplication', operatingSystem: 'Web', isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' } },
 ]}>
   <main id="main" class="hq">
-    <div class="hq-in"><Tabs lang={lang} at="map" /></div>
-    <div class="hq-in hq-top">
-      <h1 id="h1">{t('h_map')}</h1>
-      <button type="button" id="brief" class="cta"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg><span>{t('brief')}</span></button>
+    <ul class="tiles">{CARDS.map((c) => { const s = spark(c.y); return (
+      <li class={c.cls}>
+        <a href={path(lang, c.to)}>
+          <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d={c.icon} /></svg>
+          <span class="fg"><b data-k={c.id}>{n(c.v)}</b><em data-d={c.id} hidden={c.d === null}>{c.d !== null && `${c.d > 0 ? '↑ +' : c.d < 0 ? '↓ −' : '= '}${Math.abs(c.d)} %`}</em></span>
+          <span class="nm">{t(`q_${c.id}` as Key)}</span>
+          <small data-s={c.id}>{t(`q_${c.id}_s` as Key, { n: n(c.sub) })}</small>
+          <svg class="line" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true"><path class="a" d={s.area} /><path class="l" pathLength="100" d={s.line} /><path class="g" pathLength="100" d={s.line} /></svg>
+        </a>
+        <button type="button" class="info" data-kpi={c.id} aria-label={`${t('q_def')}: ${t(`q_${c.id}` as Key)}`}>i</button>
+      </li>); })}</ul>
+    <div class="front">
+      <section class="pane theatre" aria-labelledby="h1">
+        <header>
+          <svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.world} /></svg><h1 id="h1">{t('h_map')}</h1>
+          <button type="button" id="brief" class="cta"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500v11l9-5.500z" /></svg><span>{t('brief')}</span></button>
+          <div class="seg" id="where" role="group" aria-label={t('f_country')}><button type="button" data-go="world" aria-pressed="true">{t('v_world')}</button><button type="button" data-go="maghreb" aria-pressed="false">Maghreb</button><button type="button" data-go="dz" aria-pressed="false"><img src="/flag-dz.svg" width="21" height="14" alt="" />{t('algeria')}</button></div>
+          <div class="seg" id="win" role="group" aria-label={t('w_title')}>{WIN.map(([id, k]) => <button type="button" data-win={id} aria-pressed={id === 'd30' ? 'true' : 'false'} title={t(k)}>{t(`w_${id}`)}</button>)}</div>
+        </header>
+        <div class="stage">
+          <canvas id="gl" aria-hidden="true"></canvas>
+          <div id="hit" tabindex="0" role="application" aria-label={t('globe')}></div>
+          <div class="ctrl"><button type="button" data-z="1.5" aria-label={t('zoomin')}>+</button><button type="button" data-z="0.667" aria-label={t('zoomout')}>−</button><button type="button" id="home" aria-label={t('recenter')} title={t('recenter')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.500" /><circle cx="8" cy="8" r="1.200" /><path d="M8 1v2.500M8 12.500V15M1 8h2.500M12.500 8H15" /></svg></button><button type="button" id="shape" aria-pressed="false" aria-label={t('v_globe')} title={t('v_shape')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M2 8h12M8 2c3.500 4 3.500 8 0 12M8 2c-3.500 4-3.500 8 0 12" /></svg></button><button type="button" id="spin" aria-pressed="true" aria-label={t('rotate')} title={t('rotate')} hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 8A5.500 5.500 0 1 1 11.500 3.700M11.800 1v3.200H8.600" /></svg></button><button type="button" id="photo" aria-pressed="false" aria-label={t('photo')} title={t('photo')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.500 1.500M11.500 11.500 13 13M13 3l-1.500 1.500M4.500 11.500 3 13" /></svg></button></div>
+          <section class="layers" aria-labelledby="lay"><h2 id="lay" class="sr">{t('layers')}</h2>
+            <ul>{LAYERS.map(([id, on]) => (
+              <li class:list={[id]}>
+                <label><input type="checkbox" value={id} checked={!!on} disabled={id === 'flow'} /><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.300 2.700 2.700L12 5.500" /></svg></i><span>{t(`l_${id}`)}<small data-sub={id}>{id === 'flow' ? t('l_off') : t(`l_${id}_s`)}</small></span></label>
+                <button type="button" class="info" data-info={id} aria-label={`${t('l_about')}: ${t(`l_${id}`)}`}>i</button>
+              </li>))}</ul>
+          </section>
+          <div class="flash" id="flash" aria-hidden="true"></div>
+          <div class="talk panel" id="talk" hidden role="region" aria-label={t('brief')} aria-live="polite"></div>
+        </div>
+        <div class="time" id="time"><button type="button" id="play" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500v11l9-5.500z" /></svg><span>{t('replay')}</span></button><div class="track"><p id="day">{t('replay_s')}</p><canvas id="bars" aria-hidden="true"></canvas><input id="scrub" type="range" min="0" max="364" value="364" aria-label={t('replay_s')} /></div><button type="button" id="snd" class="mini" aria-pressed="false">{t('sound')}</button></div>
+      </section>
+      <section class="pane alerts" id="side"><div class="head"><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d="M13.500 2.500 5 13.500h5.500L9.500 21.500 19 10h-6z" /></svg><h2>{t('stream')}</h2><button type="button" class="mini" id="sift" aria-expanded="false" aria-controls="sifts">{t('fl_open')}</button><a href={path(lang, 'incidents')}>{t('see_all')}</a></div><form id="sifts" hidden></form><ul class="feed" id="stream" aria-live="off"><li class="wait">{t('loading')}</li></ul></section>
     </div>
-    <ul class="hq-in kpis">{KPI.map(([id, c, to, v]) => (
-      <li class={c}>
-        <a href={path(lang, to)}><span>{t(`q_${id}` as Key)}</span><b data-k={id}>{v}</b><small data-s={id}>{t(`q_${id}_s` as Key, { n: '–' })}</small></a>
-        <button type="button" class="info" data-kpi={id} aria-label={`${t('q_def')}: ${t(`q_${id}` as Key)}`}>i</button>
-      </li>))}</ul>
-    <section class="stage" aria-labelledby="h1">
-      <canvas id="gl" aria-hidden="true"></canvas>
-      <div id="hit" tabindex="0" role="application" aria-label={t('globe')}></div>
-      <div class="left">
-        <div class="seg" id="win" role="group" aria-label={t('w_title')}>{WIN.map(([id, k]) => <button type="button" data-win={id} aria-pressed={id === 'd30' ? 'true' : 'false'}>{t(k)}</button>)}</div>
-        <section class="panel layers" aria-labelledby="lay"><h2 id="lay">{t('layers')}</h2>
-          <ul>{LAYERS.map(([id, on]) => (
-            <li class:list={[id]}>
-              <label><input type="checkbox" value={id} checked={!!on} disabled={id === 'flow'} /><i></i><span>{t(`l_${id}`)}<small data-sub={id}>{id === 'flow' ? t('l_off') : t(`l_${id}_s`)}</small></span></label>
-              <button type="button" class="info" data-info={id} aria-label={`${t('l_about')}: ${t(`l_${id}`)}`}>i</button>
-            </li>))}</ul>
-        </section>
-      </div>
-      <div class="seg where" id="where" role="group" aria-label={t('f_country')}><button type="button" data-go="world" aria-pressed="true">{t('v_world')}</button><button type="button" data-go="maghreb" aria-pressed="false">Maghreb</button><button type="button" data-go="dz" aria-pressed="false"><img src="/flag-dz.svg" width="21" height="14" alt="" />{t('algeria')}</button></div>
-      <div class="right panel" id="side"><div class="head"><h2>{t('stream')}</h2><button type="button" class="mini" id="sift" aria-expanded="false" aria-controls="sifts">{t('fl_open')}</button></div><form id="sifts" hidden></form><ul class="evs" id="stream" aria-live="off"><li class="wait">{t('loading')}</li></ul><p class="go"><a href={path(lang, 'incidents')}>{t('stream_all')}</a></p></div>
-      <div class="ctrl"><button type="button" data-z="1.5" aria-label={t('zoomin')}>+</button><button type="button" data-z="0.667" aria-label={t('zoomout')}>−</button><button type="button" id="home" aria-label={t('recenter')} title={t('recenter')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M2 8h12M8 2c3.500 4 3.500 8 0 12M8 2c-3.500 4-3.500 8 0 12" /></svg></button><button type="button" id="spin" aria-pressed="true" aria-label={t('rotate')} title={t('rotate')}><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 8A5.500 5.500 0 1 1 11.500 3.700M11.800 1v3.200H8.600" /></svg></button><button type="button" id="photo" aria-pressed="false" aria-label={t('photo')} title={t('photo')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.500 1.500M11.500 11.500 13 13M13 3l-1.500 1.500M4.500 11.500 3 13" /></svg></button></div>
-      <div class="dock">
-        <div class="time panel" id="time"><button type="button" id="play" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500v11l9-5.500z" /></svg><span>{t('replay')}</span></button><div class="track"><p id="day">{t('replay_s')}</p><canvas id="bars" aria-hidden="true"></canvas><input id="scrub" type="range" min="0" max="364" value="364" aria-label={t('replay_s')} /></div><button type="button" id="snd" class="mini" aria-pressed="false">{t('sound')}</button></div>
-      </div>
-      <div class="flash" id="flash" aria-hidden="true"></div>
-      <div class="talk panel" id="talk" hidden role="region" aria-label={t('brief')} aria-live="polite"></div>
-    </section>
     <noscript><p class="wrap">{t('noscript')}</p></noscript>
-    <div class="hq-in" id="desk"></div>
-    <section class="hq-in below">
+    <div class="decks">{DECK.map(([id, icon, title, sub, to]) => (
+      <section class:list={['pane', id]}><header><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><div><h2>{t(title)}</h2><p>{t(sub)}</p></div><a href={path(lang, to)}>{t('see_all')}<span class="sr">: {t(title)}</span></a></header><div class="body" id={id}></div></section>))}</div>
+    <ul class="slim">{MORE.map(([id, to, v]) => (
+      <li><a href={path(lang, to)}><span>{t(`q_${id}` as Key)}</span><b data-k={id}>{v}</b><small data-s={id}>{t(`q_${id}_s` as Key, { n: '–' })}</small></a><button type="button" class="info" data-kpi={id} aria-label={`${t('q_def')}: ${t(`q_${id}` as Key)}`}>i</button></li>))}</ul>
+    <div id="desk"></div>
+    <section class="below">
       <div class="two">
         <div><h2>{t('c_rw30')}</h2><ol class="rank">{(S?.top30 ?? []).map(([cc, v]) => <li><a href={urlOf(lang, cc)}>{nameOf(lang, cc)}</a><b>{num(lang, v)}</b></li>)}</ol></div>
         <div><h2>{t('r_sectors')}</h2><ol class="rank">{(S?.sectors30 ?? []).map(([s, v]) => <li><span>{sector(lang, s)}</span><b>{num(lang, v)}</b></li>)}</ol></div>

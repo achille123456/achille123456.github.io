@@ -5,5 +5,5 @@ dist/
 .vercel/
 .env*
 !.env.example
-public/v1/
-public/data/world/
+public/v1
+public/data/world

@@ -278,3 +278,160 @@ export function heat(o: {
   );
   return h('div', { class: 'scroll', tabindex: 0, role: 'region', 'aria-label': o.label }, el);
 }
+/** Several curves on one scale. One vertical line follows the pointer and gives every value of the day. */
+export function lines(o: {
+  label: string;
+  x: string[];
+  series: { name: string; color: string; y: number[]; dash?: boolean }[];
+  name: (i: number) => string;
+  tick: (i: number) => string;
+  val: (n: number) => string;
+  height: number;
+}) {
+  const el = h('div', { class: 'chart lines' }),
+    H = o.height,
+    L = 30,
+    R = 10,
+    B = 20,
+    T = 8,
+    n = o.x.length,
+    top = nice(Math.max(...o.series.flatMap((q) => q.y), 1)),
+    Y = (v: number) => H - B - (v / top) * (H - B - T);
+  onWidth(el, (W) => {
+    const X = (i: number) => L + (i / (n - 1)) * (W - L - R),
+      path = (y: number[]) =>
+        y
+          .map((v, i) => {
+            if (!i) return `M${X(0)} ${Y(v)}`;
+            const m = (X(i - 1) + X(i)) / 2;
+            return `C${m} ${Y(y[i - 1])} ${m} ${Y(v)} ${X(i)} ${Y(v)}`;
+          })
+          .join(''),
+      ticks = [...new Set(W > 330 ? [0, 0.25, 0.5, 0.75, 1] : [0, 0.5, 1])].map((k) => Math.round(k * (n - 1))),
+      cur = s('line', { class: 'cur', y1: T, y2: H - B, visibility: 'hidden' }),
+      dots = o.series.map((q) => s('circle', { r: 3.5, fill: q.color, class: 'spot', visibility: 'hidden' }));
+    const svg = s(
+      'svg',
+      { width: W, height: H, role: 'img', tabindex: 0, 'aria-label': o.label },
+      [0, 0.5, 1].map((k) => [
+        s('line', { class: 'grid', x1: L, x2: W - R, y1: Y(top * k), y2: Y(top * k) }),
+        s('text', { x: L - 7, y: Y(top * k) + 4, 'text-anchor': 'end' }, o.val(top * k)),
+      ]),
+      ticks.map((i) =>
+        s('text', { x: X(i), y: H - 4, 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle' }, o.tick(i)),
+      ),
+      o.series.map((q, j) => [
+        s('path', {
+          class: 'fade',
+          d: `${path(q.y)}V${H - B}H${L}Z`,
+          fill: q.color,
+          style: { '--i': j },
+        }),
+        s('path', {
+          class: q.dash ? 'ln dash' : 'ln',
+          d: path(q.y),
+          pathLength: q.dash ? undefined : 100,
+          stroke: q.color,
+          style: { '--i': j },
+        }),
+        s('circle', { class: 'end', cx: X(n - 1), cy: Y(q.y[n - 1]), r: 3.5, fill: q.color, style: { '--i': j } }),
+      ]),
+      cur,
+      dots,
+    );
+    let at = -1;
+    const show = (i: number) => {
+      at = Math.max(0, Math.min(n - 1, i));
+      cur.setAttribute('x1', String(X(at)));
+      cur.setAttribute('x2', String(X(at)));
+      cur.setAttribute('visibility', 'visible');
+      dots.forEach((d, j) => {
+        d.setAttribute('cx', String(X(at)));
+        d.setAttribute('cy', String(Y(o.series[j].y[at])));
+        d.setAttribute('visibility', 'visible');
+      });
+      const b = svg.getBoundingClientRect();
+      showTip(
+        b.left + X(at),
+        b.top + Math.min(...o.series.map((q) => Y(q.y[at]))),
+        o.name(at),
+        ...o.series.map((q) => [q.name, o.val(q.y[at]), q.color] as [string, string, string]),
+      );
+    };
+    const hide = () => {
+      [cur, ...dots].forEach((d) => d.setAttribute('visibility', 'hidden'));
+      hideTip();
+    };
+    svg.addEventListener('pointermove', (e) =>
+      show(Math.round(((e.clientX - svg.getBoundingClientRect().left - L) / (W - L - R)) * (n - 1))),
+    );
+    svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('keydown', (e) => {
+      const d = { ArrowLeft: -1, ArrowRight: 1, Home: -1e9, End: 1e9 }[e.key];
+      if (d) {
+        e.preventDefault();
+        show((at < 0 ? n - 1 : at) + d);
+      }
+      if (e.key === 'Escape') hide();
+    });
+    el.replaceChildren(svg);
+  });
+  return enter(el);
+}
+/** Parts of a whole, with their names and shares written beside: the ring is never the only way to read them. */
+export function ring(o: {
+  label: string;
+  rows: { name: string; v: number; color: string }[];
+  pct: (x: number) => string;
+  val: (n: number) => string;
+}) {
+  const all = o.rows.reduce((n, r) => n + r.v, 0) || 1,
+    mid = h('b', null, o.pct(o.rows[0].v / all)),
+    sub = h('span', null, o.rows[0].name);
+  let from = 0;
+  const arcs = o.rows.map((r, i) => {
+    const w = (r.v / all) * 100,
+      c = s('circle', {
+        cx: 60,
+        cy: 60,
+        r: 48,
+        pathLength: 100,
+        stroke: r.color,
+        'stroke-dasharray': `${Math.max(0.3, w - 0.7)} 100`,
+        'stroke-dashoffset': -from,
+        style: { '--i': i },
+      });
+    from += w;
+    return c;
+  });
+  const items = o.rows.map((r, i) => {
+    const li = h(
+      'li',
+      { style: { '--c': r.color, '--i': i } },
+      h('i'),
+      h('span', null, r.name),
+      h('b', { title: o.val(r.v) }, o.pct(r.v / all)),
+    );
+    return li;
+  });
+  const pick = (i: number) => {
+    mid.textContent = o.pct(o.rows[i].v / all);
+    sub.textContent = o.rows[i].name;
+    [...arcs, ...items].forEach((x, j) => x.classList.toggle('on', j % o.rows.length === i));
+  };
+  [arcs, items].forEach((l) => l.forEach((x, i) => x.addEventListener('pointerenter', () => pick(i))));
+  return enter(
+    h(
+      'div',
+      { class: 'ring' },
+      h(
+        'div',
+        { class: 'hoop' },
+        s('svg', { viewBox: '0 0 120 120', role: 'img', 'aria-label': o.label }, arcs),
+        h('p', { 'aria-hidden': 'true' }, mid, sub),
+      ),
+      h('ul', null, items),
+    ),
+  );
+}

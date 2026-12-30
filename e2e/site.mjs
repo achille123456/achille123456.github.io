@@ -310,16 +310,39 @@ test('the search of the header finds a flaw and a group, with the keyboard alone
 });
 test('command centre: a layer turns off and on, a figure gives its definition, the feed can be sorted out', async () => {
   const { p, c, log } = await open('/', { wait: 2500 });
-  const layer = p.locator('.layers button[aria-pressed], #layers button[aria-pressed]').first();
-  if (await layer.isVisible()) {
-    const was = await layer.getAttribute('aria-pressed');
-    await layer.click();
-    assert.notEqual(await layer.getAttribute('aria-pressed'), was);
+  const layer = p.locator('.layers input:enabled').first();
+  if (await p.evaluate(() => !document.body.classList.contains('nogl'))) {
+    await p.locator('.layers li').first().hover();
+    const was = await layer.isChecked();
+    await p.locator('.layers label').first().click();
+    assert.notEqual(await layer.isChecked(), was);
+    // The map becomes a globe and back.
+    for (const on of ['true', 'false']) {
+      await p.locator('#shape').click();
+      assert.equal(await p.locator('#shape').getAttribute('aria-pressed'), on);
+    }
   }
   await p.locator('[data-kpi]').first().click();
   await p.locator('dialog[open]').waitFor({ timeout: 5000 });
   assert.match(await p.locator('dialog[open]').textContent(), /source/i);
   await p.keyboard.press('Escape');
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('the four panels show the figures of the data file, and the settings are kept', async () => {
+  const { p, c, log } = await open('/fr/', { wait: 2500 }),
+    { kpi } = JSON.parse(readFileSync('dist/v1/summary.json', 'utf8')),
+    num = (s) => Number(s.replace(/\D/g, ''));
+  assert.equal(num(await p.locator('[data-k=claims1]').textContent()), kpi.claims1);
+  assert.equal(num(await p.locator('[data-k=ips]').textContent()), kpi.ips);
+  for (const id of ['trend', 'sectors', 'groups', 'papers']) {
+    await p.locator(`#${id}`).scrollIntoViewIfNeeded();
+    assert.ok(await p.locator(`#${id} svg, #${id} li`).first().isVisible(), id);
+  }
+  await p.locator('#set').click();
+  await p.locator('dialog[open] .seg button').nth(3).click();
+  await p.keyboard.press('Escape');
+  assert.equal(await p.evaluate(() => localStorage.getItem('tellurion.view')), 'globe');
   assert.deepEqual(log, []);
   await c.close();
 });

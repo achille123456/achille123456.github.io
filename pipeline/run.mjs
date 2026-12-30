@@ -164,8 +164,15 @@ async function main(dir) {
   const alive = Object.values(state.health).filter((h) => h.ok).length;
   if (!alive) throw new Error('no source has ever answered: nothing is published');
   const net = await readFile(new URL('../src/data/net.bin.gz', import.meta.url)),
-    out = build(state, { now, bin: Buffer.from(ip4, 'base64'), net, days: state.days ?? {} });
+    out = build(state, {
+      now,
+      bin: Buffer.from(ip4, 'base64'),
+      net,
+      days: state.days ?? {},
+      counts: state.counts ?? {},
+    });
   state.days = out.days;
+  state.counts = out.counts;
   // Written aside, then swapped: a crash never leaves half a data set.
   await rm(`${dir}/v1.new`, { recursive: true, force: true });
   await mkdir(`${dir}/v1.new/ioc`, { recursive: true });
