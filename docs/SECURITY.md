@@ -99,16 +99,18 @@ Relevés du 30 décembre 2026, sur les serveurs de GitHub (onglet **Actions → 
 
 | Contrôle | Résultat |
 | --- | --- |
-| Tests unitaires, intégration, sécurité, charge | 44 réussis sur 44 |
-| Attaque du site (Chromium) | 10 essais sur 10 sans effet : aucun code exécuté, aucune requête vers l'extérieur, même la CSP retirée |
-| Sources piratées, simulées à la main : environ un texte sur sept piégé dans les vraies réponses de 21 sources (archives d'ESET, Talos et Unit 42 exclues) | Aucune balise ni lien exécutable publié. Des pièges restent dans des champs de texte libre (noms, titres, descriptions) et s'affichent comme du texte |
+| Tests unitaires, intégration, sécurité, charge | 52 réussis sur 52 |
+| Attaque du site (Chromium), rubrique Monde comprise | 11 essais sur 11 sans effet : aucun code exécuté, aucune requête vers l'extérieur, même la CSP retirée |
+| Sources piratées, simulées à la main : environ un texte sur sept piégé dans les vraies réponses de 21 sources (archives d’ESET, Talos et Unit 42 exclues ; les flux de presse, ajoutés depuis, ne sont couverts que par les tests automatiques) | Aucune balise ni lien exécutable publié. Des pièges restent dans des champs de texte libre (noms, titres, descriptions) et s'affichent comme du texte |
 | Serveurs hostiles, simulés à la main : redirection vers un réseau interne, réponse sans fin, bombe de décompression, JSON imbriqué 200 000 fois | Aucune donnée retenue, aucune redirection suivie, aucune clé dans les messages. Une réponse vide mais bien formée est acceptée au premier passage |
 | zizmor | 0 signalement au niveau normal, après correction de trois avis moyens |
-| Navigateurs réels | 10 parcours sur 10 dans Chromium, Firefox et WebKit (le moteur de Safari) |
+| Navigateurs réels | 10 parcours sur 10 dans Chromium, Edge, Firefox et WebKit (le moteur de Safari) |
 | CodeQL `security-extended` | 0 alerte (une, dans un fichier de test, corrigée) |
-| Semgrep | 0 alerte bloquante. En local, avec toutes les règles d'avertissement : 11 signalements examinés un par un, tous sans effet (entrées bornées et testées, gabarits d'outils internes) |
-| Gitleaks | 0 secret dans l'historique ni dans le site construit |
+| Semgrep | 0 alerte bloquante. En local, avec toutes les règles d'avertissement : 14 signalements examinés un par un, tous sans effet (entrées bornées et testées, gabarits d'outils internes) |
+| Gitleaks | 0 secret du projet dans l'historique ni dans le site construit. Deux fichiers de la branche de données citent des adresses d'attaquants contenant des jetons (rapports publics de Talos et d'Unit 42) : exclus de l'analyse, eux seuls |
 | npm audit | 0 vulnérabilité connue ; signatures des paquets vérifiées |
-| OWASP ZAP (exploration passive de la copie locale) | 0 échec. Trois notes : `frame-ancestors` absent (§ 6.2), et deux textes de CVE qui citent une adresse privée ou un message d'erreur |
+| OWASP ZAP (exploration passive de la copie locale, 860 adresses) | 0 échec. Trois notes : `frame-ancestors` absent (§ 6.2), et deux textes de CVE qui citent une adresse privée ou un message d'erreur |
+
+Performances, mesurées sur la copie locale : contenu principal affiché en 0,3 à 1 s sur ordinateur, 0,9 à 1,5 s sur téléphone simulé (processeur ralenti 4 fois, réseau à 1,6 Mbit/s). Décalage de mise en page inférieur à 0,08. Ce sont des mesures de laboratoire, pas des relevés de visiteurs.
 
 ZAP a été lancé en mode passif : il observe les réponses, il n'attaque pas. Les attaques ont été rejouées par nos propres tests (injections, redirections, réponses infinies, bombes XML, noms piégés). Aucun test d'intrusion n'a été mené par un tiers indépendant.
