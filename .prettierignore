@@ -1,0 +1,9 @@
+dist
+node_modules
+public/data
+public/og
+src/data
+src/i18n
+*.astro
+*.md
+package-lock.json

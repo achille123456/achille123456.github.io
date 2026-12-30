@@ -1,0 +1,24 @@
+---
+// The video wall: every camera is named in the HTML; pictures start moving when they scroll into view.
+import { D, fill, type Lang } from '../i18n';
+import { CAMS, FORM, SPACE, TV, uid, type Cam } from '../lib/lives';
+import { roadCount, roadSample } from '../lib/server';
+import { voice, words } from '../lib/text';
+interface Props { lang: Lang; full?: boolean }
+const { lang, full } = Astro.props, d = D[lang], E = d.eye, W = words(lang, voice(d));
+const tv = [...TV.filter((c) => c.tag === lang), ...TV.filter((c) => c.tag !== lang)];
+const roads = roadSample(full ? 6 : 2), pick = <T,>(l: T[], n: number) => (full ? l : l.slice(0, n));
+// Interleaved so that neighbours never look alike.
+const lots: [string, Cam[]][] = [['city', pick(CAMS.filter((c) => c.tag === 'city'), 5)], ['road', roads], ['wild', pick(CAMS.filter((c) => c.tag === 'wild'), 4)], ['tv', pick(tv, 3)], ['space', SPACE]];
+const all = lots.flatMap(([g, l]) => l.map((c, i) => ({ g, c, o: (i + 0.5) / l.length }))).sort((a, b) => a.o - b.o);
+---
+<section class="wall" id="wall">
+  <header><h2>{E.wall}</h2><p>{E.wallText} {fill(E.roads, { n: W.n(roadCount) })}.</p>
+    <div class="pick" role="group" aria-label={E.wall}>{(['all', 'city', 'wild', 'tv', 'road', 'space'] as const).map((g) => <button type="button" data-g={g} aria-pressed={g === 'all' ? 'true' : 'false'}>{E[g]}</button>)}</div>
+  </header>
+  <ul>{all.map(({ g, c }) => (
+    <li data-g={g}><button type="button" data-cam={uid(c)} data-k={c.k} aria-label={`${E.watch}: ${c.name}`}>
+      <span class="screen">{c.k === 'cam' ? <img src={`https://i.ytimg.com/vi/${c.ref}/hqdefault_live.jpg`} alt="" loading="lazy" decoding="async" width="480" height="360" data-yt={c.ref} /> : c.k === 'tv' && <em>{c.name}</em>}</span>
+      <span class="cap"><b dir="auto">{c.name}</b><small>{[c.cc && W.country(c.cc), E[FORM[c.k]]].filter(Boolean).join(' · ')}</small></span>
+    </button></li>))}</ul>
+</section>

@@ -1,0 +1,25 @@
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(self), camera=(), microphone=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=()
+  Strict-Transport-Security: max-age=31536000
+  Cross-Origin-Opener-Policy: same-origin
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'none'; script-src 'self'; script-src-attr 'none'; worker-src 'self' blob:; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob: https://i.ytimg.com/vi/ https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/ https://weathercam.digitraffic.fi https://images.data.gov.sg https://cdn.star.nesdis.noaa.gov https://sdo.gsfc.nasa.gov; media-src 'self' blob: https://s3-eu-west-1.amazonaws.com/jamcams.tfl.gov.uk/ https://wzmedia.dot.ca.gov https://sdo.gsfc.nasa.gov; frame-src https://www.youtube-nocookie.com; font-src 'self'; manifest-src 'self'; connect-src 'self' https://earthquake.usgs.gov https://eonet.gsfc.nasa.gov https://services.swpc.noaa.gov https://celestrak.org https://api.open-meteo.com https://gibs.earthdata.nasa.gov https://wzmedia.dot.ca.gov https://api.data.gov.sg; base-uri 'none'; form-action 'none'; object-src 'none'
+# The embeddable globe is meant to be framed by other sites.
+/embed/*
+  ! X-Frame-Options
+/a/*
+  Cache-Control: public, max-age=31536000, immutable
+/data/atlas.webp
+  Cache-Control: public, max-age=2592000
+/data/night.webp
+  Cache-Control: public, max-age=2592000
+/data/cities.json
+  Cache-Control: public, max-age=2592000
+/data/earth*
+  Cache-Control: public, max-age=21600
+/data/cams.json
+  Cache-Control: public, max-age=21600
+/data/news/*
+  Cache-Control: public, max-age=120
