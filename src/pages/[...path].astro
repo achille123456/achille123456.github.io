@@ -67,6 +67,8 @@ const glyph = { news: 'news', cams: 'cams', cyber: 'cyber', flights: 'flights', 
   </main>
 </Base>
 <script>
+  import { countVisit } from '../lib/visits';
+  countVisit();
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) b.addEventListener('click', async () => {
     const was = b.textContent; try { await navigator.clipboard.writeText(b.dataset.copy!); b.textContent = b.dataset.done!; setTimeout(() => { b.textContent = was; }, 2500); } catch { getSelection()?.selectAllChildren(document.querySelector('.embed-code pre')!); }
   });
