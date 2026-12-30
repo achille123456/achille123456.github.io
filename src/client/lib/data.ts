@@ -256,6 +256,27 @@ export interface Vuln {
   pr: 1 | 2 | 3 | 4;
   wy: string[];
 }
+export type AlertKind = 'ransom' | 'flaw' | 'group' | 'phish' | 'supply' | 'malware' | 'ioc' | 'vital';
+export interface Alert {
+  id: string;
+  k: AlertKind;
+  sev: Ev['sev'];
+  conf: number;
+  at: string;
+  by: 'official' | 'research' | 'press' | 'claim' | 'count';
+  cc: CC | null;
+  /** The title of the source, or a rule and its values. */
+  t: string | [string, string | number, number?];
+  why: [string, (string | number)?, (string | number)?][];
+  src: [string, string | null][];
+  cve?: string[];
+  act?: [string, string][];
+  to: [string, string] | null;
+}
+export interface Alerts {
+  at: string;
+  rows: Alert[];
+}
 export interface Actor {
   id: string;
   name: string;

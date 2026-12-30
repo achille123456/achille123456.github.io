@@ -5,6 +5,7 @@ import { ofDomain } from './countries.mjs';
 import { networks } from './networks.mjs';
 import { reports as periods } from './reports.mjs';
 import { graph, papers } from './graph.mjs';
+import { atomFeed, jsonFeed, warnings } from './warning.mjs';
 import { atom, leaks, nile, vital } from './leaks.mjs';
 import { problem } from './schema.mjs';
 import { BASE, confidence } from './score.mjs';
@@ -961,7 +962,8 @@ export function build(state, { now, bin, net, days = {}, counts = {}, book = {},
   const C = campaigns({ att, ics, reports: told, now }),
     O = industrial({ advAll, adv, claims, press, ics, vulns, now, sectorOf }),
     S = supply({ packs, vulns, actors, att, news: threats, now }),
-    P = places({ claims, actors, news: threats, press, vulns, now });
+    P = places({ claims, actors, news: threats, press, vulns, now }),
+    W = warnings({ now, events, claims, groups, vulns, news: threats, supply: S, labs: LABS });
   for (const [c, p] of Object.entries(P)) if (p.vx) add(c, 'vx', p.vx.length);
   // Thirty days in one line per figure, and the same figure over the period before: the cards of the home page.
   counts = Object.fromEntries(
@@ -1079,6 +1081,9 @@ export function build(state, { now, bin, net, days = {}, counts = {}, book = {},
       'leaks.atom': feed('leaks.atom', 'Tellurion: claimed data leaks', () => true),
       'leaks-maghreb.atom': feed('leaks-maghreb.atom', 'Tellurion: claimed data leaks, Maghreb and Egypt', nile),
       'leaks-vital.atom': feed('leaks-vital.atom', 'Tellurion: claimed data leaks, essential services', vital),
+      'warning.json': { at: summary.at, rows: W },
+      'warning.feed.json': jsonFeed(W, site),
+      'warning.atom': atomFeed(W, site, now),
       'dz.json': { at: summary.at, ...national },
       'actors.json': knowledge,
       'malware.json': { at: summary.at, rows: M.rows },

@@ -126,6 +126,7 @@ test('hostile text from a source stays text', () =>
       '/vulnerabilities/',
       '/reports/?p=7&a=all',
       '/dark-web-leaks/',
+      '/early-warning/',
       '/correlation/',
     ],
     async (path) => {
@@ -187,6 +188,7 @@ test('no data: the page says so and offers to try again', () =>
       '/incidents/',
       '/ransomware/',
       '/dark-web-leaks/',
+      '/early-warning/',
       '/correlation/',
       '/analytics/',
       '/campaigns/',
@@ -307,7 +309,32 @@ test('a flaw: score explained, evidence with its source, answers kept in the bro
   assert.ok((await read()) < before);
   await p.locator('dialog .x').first().click();
   await p.locator('.filters select[name="l"]').selectOption('mine');
-  assert.match(await p.locator('main').innerText(), /CVE-2025-29927/);
+  await p.waitForFunction(() => document.querySelectorAll('tbody tr').length < 5);
+  assert.match(await p.locator('tbody').first().innerText(), /CVE-2025-29927/);
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('early warning: every alert says how serious, how sure, when, who and why', async () => {
+  const { p, c, log } = await open('/fr/alerte-precoce/', { wait: 1500 }),
+    D = JSON.parse(readFileSync(new URL('../dist/v1/warning.json', import.meta.url)));
+  assert.ok(D.rows.length > 0);
+  const cards = p.locator('.warns .warn');
+  assert.ok((await cards.count()) > 0);
+  for (const x of await cards.all()) {
+    const s = await x.innerText();
+    assert.match(s, /Critique|Élevée|Moyenne|Faible/);
+    assert.match(s, /\d+\/100/);
+    assert.ok((await x.locator('.why').innerText()).length > 5, s);
+    assert.ok((await x.locator('time').innerText()).length > 2, s);
+    assert.doesNotMatch(s, /undefined|NaN|\{[a-z]\}|wr_/);
+  }
+  await p.locator('.filters select[name="by"]').selectOption('claim');
+  const claimed = D.rows.filter((w) => w.by === 'claim').length;
+  assert.match(await p.locator('.filters .count').innerText(), new RegExp(`^${claimed}\\s`));
+  if (claimed) {
+    await cards.first().locator('button').click();
+    assert.match(await p.locator('dialog').innerText(), /Affirmé par des criminels, non vérifié/);
+  }
   assert.deepEqual(log, []);
   await c.close();
 });

@@ -30,6 +30,7 @@ const PAGES = [
   '/industrial-ot-ics/',
   '/supply-chain/',
   '/dark-web-leaks/',
+  '/early-warning/',
   '/correlation/',
   '/reports/?p=7&a=all',
   '/ransomware/#lockbit',
