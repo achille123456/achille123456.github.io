@@ -369,7 +369,7 @@ export default async function (app: HTMLElement) {
         s(
           'text',
           { y: r + 14, 'text-anchor': 'middle', 'font-size': main ? font + 2 : font },
-          text.length > cut ? `${text.slice(0, cut - 1)}…` : text,
+          text.length > cut ? `${text.slice(0, cut - 2).trimEnd()}...` : text,
         ),
       );
     });

@@ -117,7 +117,16 @@ for (const [name, size] of [
     }));
 test('hostile text from a source stays text', () =>
   each(
-    ['/', '/incidents/', '/ransomware/', '/threat-actors/', '/vulnerabilities/', '/reports/?p=7&a=all'],
+    [
+      '/',
+      '/incidents/',
+      '/ransomware/',
+      '/threat-actors/',
+      '/vulnerabilities/',
+      '/reports/?p=7&a=all',
+      '/dark-web-leaks/',
+      '/correlation/',
+    ],
     async (path) => {
       const X = '<img src=x onerror=alert(1)><script>alert(2)</script>',
         evil = (o) =>
@@ -128,20 +137,67 @@ test('hostile text from a source stays text', () =>
                 ? 'javascript:alert(3)'
                 : v,
           );
+      // The lines of the leak monitor are plain arrays: names, group, addresses.
+      const leak = (o) => ({
+        ...evil(o),
+        rows: o.rows.map((r) =>
+          r
+            .with(2, X)
+            .with(3, X)
+            .with(16, [['rlive', 'javascript:alert(3)', r[6]]])
+            .with(17, [['javascript:alert(3)', X, r[6]]]),
+        ),
+      });
       const { p, c, log } = await open(path, {
-        data: { 'events.json': evil, 'actors.json': evil, 'vulns.json': evil },
+        data: { 'events.json': evil, 'actors.json': evil, 'vulns.json': evil, 'leaks.json': leak, 'links.json': evil },
       });
       assert.deepEqual(log, []);
       assert.equal(await p.locator('img[src="x"], main script, [href^="javascript"]').count(), 0);
       await c.close();
     },
   ));
+test('leak monitor: map and list follow the same filters, a sheet says claimed, time can be replayed', async () => {
+  const { p, c, log } = await open('/dark-web-leaks/?c=MA&p=365', { wait: 4000 });
+  const D = JSON.parse(readFileSync(new URL('../dist/v1/leaks.json', import.meta.url))),
+    n = D.d365.cc.find((x) => x[0] === 'MA')?.[1] ?? 0;
+  assert.match(await p.locator('.filters .count').textContent(), new RegExp(`^${n}\\b`));
+  assert.match(await p.locator('.said').textContent(), new RegExp(`\\b${n} claims`));
+  if (n) {
+    await p.locator('.leakfeed button').first().click();
+    assert.match(await p.locator('dialog[open] .verdict').first().textContent(), /claim|confirmed|listed/i);
+    await p.keyboard.press('Escape');
+  }
+  await p.locator('.leakmap .play').click();
+  await p.waitForTimeout(700);
+  assert.match(await p.locator('.said').textContent(), /^Week ending/);
+  await p.locator('.leakmap .play').click();
+  // Turning every kind of alert off empties the list, and the choice is kept.
+  for (const b of await p.locator('.follows button').all()) await b.click();
+  assert.equal(await p.locator('.bells button').count(), 0);
+  await p.reload();
+  await p.waitForTimeout(2500);
+  assert.equal(await p.locator('.follows [aria-pressed="true"]').count(), 0);
+  assert.deepEqual(log, []);
+  await c.close();
+});
 test('no data: the page says so and offers to try again', () =>
-  each(['/incidents/', '/ransomware/', '/analytics/', '/campaigns/', '/malware/', '/mitre-attack/'], async (path) => {
-    const { p, c } = await open(path, { down: true });
-    assert.ok(await p.getByRole('button', { name: /try again/i }).isVisible());
-    await c.close();
-  }));
+  each(
+    [
+      '/incidents/',
+      '/ransomware/',
+      '/dark-web-leaks/',
+      '/correlation/',
+      '/analytics/',
+      '/campaigns/',
+      '/malware/',
+      '/mitre-attack/',
+    ],
+    async (path) => {
+      const { p, c } = await open(path, { down: true });
+      assert.ok(await p.getByRole('button', { name: /try again/i }).isVisible());
+      await c.close();
+    },
+  ));
 test('without WebGL the figures, the alerts and the country lists remain', async () => {
   const { p, c, log } = await open('/', { wait: 0 });
   await p.addInitScript(() => {
