@@ -1,0 +1,47 @@
+/** Writes docs/SOURCES.md from the connectors themselves, so that the document cannot drift from the code. */
+import { writeFile } from 'node:fs/promises';
+import { CONNECTORS, REFUSED } from '../pipeline/connectors/index.mjs';
+
+const every = (m) => (m < 60 ? `${m} min` : m < 2880 ? `${Math.round(m / 60)} h` : `${Math.round(m / 1440)} j`);
+const esc = (s) => String(s ?? '–').replaceAll('|', '\\|');
+const line = (...c) => `| ${c.map(esc).join(' | ')} |`;
+const on = CONNECTORS.filter((c) => !c.key && !c.untested),
+  key = CONNECTORS.filter((c) => c.key),
+  dry = CONNECTORS.filter((c) => c.untested && !c.key);
+const table = (l) =>
+  [
+    '| Source | Apporte | Licence ou conditions | Relevée toutes les | Hôtes autorisés |',
+    '| --- | --- | --- | --- | --- |',
+    ...l.map((c) => line(`[${c.name}](${c.home})`, c.kind, c.licence, every(c.every), c.hosts.join(', '))),
+  ].join('\n');
+await writeFile(
+  new URL('../docs/SOURCES.md', import.meta.url),
+  `# Sources et licences
+
+Fichier produit par \`node scripts/sources.mjs\` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est public sur la page **Sources** du site et dans \`v1/health.json\`.
+
+## Connectées, sans clé (${on.length})
+
+${table(on)}
+
+## Prêtes, en attente d'une clé gratuite (${key.length})
+
+Rien n'est lu et rien n'est affiché comme connecté tant que la clé n'existe pas.
+
+${table(key)}
+
+## Écrites, jamais essayées contre le vrai service (${dry.length})
+
+Éteintes par défaut. La variable \`EXTRA_FEEDS=1\` les allume ; la page Sources dit alors si elles répondent.
+
+${table(dry)}
+
+## Non connectées, et pourquoi (${REFUSED.length})
+
+| Source | Raison |
+| --- | --- |
+${REFUSED.map((r) => line(`[${r.name}](${r.home})`, { terms: 'ses conditions interdisent la reprise des données', paid: 'accès payant, et ses conditions interdisent la copie de ses pages', lookup: 'répond adresse par adresse, avec un quota trop faible pour une plateforme publique', private: 'flux interne : le reprendre serait un détournement' }[r.why] ?? r.why)).join('\n')}
+
+Plusieurs licences (SANS ISC, C2IntelFeeds, Cloudflare Radar, abuse.ch) réservent l'usage **non commercial** : pas de publicité ni de revente sans leur accord.
+`,
+);

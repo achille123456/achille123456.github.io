@@ -1,88 +1,105 @@
-# Tellurion
+# Tellurion · Global Cyber Intelligence Center
 
-Le monde en direct sur un globe : actualités, télévisions, caméras, cyberattaques, avions, séismes, incendies, tempêtes, volcans, aurores, satellites. Français et anglais, 27 pages statiques, aucun compte, aucun traceur.
+Plateforme publique de renseignement sur les menaces cyber : rançongiciels, IP malveillantes, vulnérabilités exploitées, groupes APT, recherche d'IOC. Uniquement des données réelles et sourcées, en français et en anglais, sans compte ni traceur.
 
-## Lancer
+**https://achille123456.github.io**
+
+| Page | Contenu |
+| --- | --- |
+| Carte en direct | Globe WebGL, sept couches indépendantes, fiche par pays, relecture de l'année, briefing du jour |
+| Incidents | Tous les événements des 45 derniers jours, huit filtres, fiche de preuve |
+| Rançongiciels | Organisations citées par les groupes (revendications), profils des groupes |
+| Vulnérabilités | CISA KEV, CVSS, EPSS et CVE critiques récentes |
+| IP malveillantes | Liste fusionnée de plusieurs sources, confiance, export |
+| Acteurs | Groupes MITRE ATT&CK et MISP, techniques, outils, campagnes |
+| Recherche IOC | IP, domaine, URL, empreinte, CVE ; la requête ne quitte pas le navigateur |
+| Analyses | Un an de tendances |
+| Sources | État réel de chaque source à chaque collecte |
+| Méthode | Règles, limites, API ouverte |
+
+Chaque page a sa scène 3D : **un point = une donnée réelle** (une revendication, une adresse, une faille). Rien n'y est simulé.
+
+## Architecture
+
+```
+Fournisseurs → connecteurs → nettoyage → fusion, corrélation, confiance → historique
+              (GitHub Actions, toutes les 10 min, clés chiffrées)              │
+Navigateur  ←  CDN  ←  API en lecture seule (branche live, v1/*.json)  ←───────┘
+```
+
+| Dossier | Rôle |
+| --- | --- |
+| `pipeline/connectors/` | Un connecteur par source : hôtes autorisés, fréquence, licence |
+| `pipeline/net.mjs`, `clean.mjs`, `indicator.mjs` | Porte réseau, nettoyage des textes, reconnaissance des IOC |
+| `pipeline/build.mjs`, `score.mjs` | Fusion, corrélation, confiance, fichiers publics |
+| `src/client/globe.ts`, `stage.ts` | Moteur du globe |
+| `src/client/scene.ts`, `shapes.ts`, `scenes.ts` | Moteur des scènes 3D et mise en espace des données |
+| `src/client/pages/` | Une page, un module |
+| `test/`, `e2e/` | Tests unitaires, d'intégration, de sécurité ; tests dans un vrai navigateur |
+
+Documents : [diagnostic et choix](docs/DIAGNOSTIC.md) · [sources et licences](docs/SOURCES.md) · [sécurité, modèle de menaces, résultats des tests](docs/SECURITY.md)
+
+## Lancer chez soi
+
+Node 22 ou plus récent.
 
 ```bash
-npm install
+npm ci
 ```
 
 ```bash
-npm run dev
+npm run collect
 ```
 
-`npm run build` télécharge l'état du monde puis génère `dist/`. `npm test` lance les tests.
+```bash
+npm run build && npm run preview
+```
 
-## Mettre en ligne (GitHub Pages, gratuit)
+`npm run collect` lit les sources dans `live/`. Aucune clé n'est nécessaire. Les réglages facultatifs sont dans [.env.example](.env.example).
 
-Le site est servi par le dépôt public `<pseudo>.github.io`, sans serveur :
+```bash
+npm test
+```
 
-- branche `source` : ce code ;
-- branche `main` : le site construit et les deux tâches planifiées. `site.yml` reconstruit et publie toutes les trois heures, `live.yml` relève actualités, cyberattaques et avions toutes les dix minutes environ (GitHub peut prendre du retard) ;
-- branche `live` : les fichiers relevés, lus par le navigateur (`PUBLIC_LIVE`).
+```bash
+npm run e2e
+```
 
-Pour modifier le site : poussez `source`, puis lancez **Actions → Site → Run workflow**. Une modification des tâches planifiées doit aussi être copiée dans `main`. GitHub suspend les tâches planifiées après 60 jours sans activité et prévient par e-mail. Usage non commercial, 100 Go de transfert par mois.
+## Mise en ligne
 
-## Autre hébergeur (Vercel, gratuit)
+Tout est gratuit et sans serveur. Le dépôt public `<pseudo>.github.io` contient quatre branches :
 
-1. Mettez ce dossier dans un dépôt GitHub.
-2. Sur vercel.com, connectez-vous avec GitHub (offre Hobby), puis Add New → Project → Import.
-3. Cliquez sur Deploy. Tout est déjà réglé dans `vercel.json`, et l'adresse `….vercel.app` est reprise toute seule pour le référencement.
-4. Domaine personnel : Settings → Domains, puis relancez un déploiement.
-
-L'offre Hobby est réservée à un usage non commercial et comprend 100 Go de transfert par mois.
-
-Cloudflare Pages fonctionne aussi (commande `npm run build`, dossier `dist`, variables `NODE_VERSION` = `22` et `SITE_URL`). Attention : son offre gratuite limite chaque appel à 10 ms de calcul, et la liste des avions en demande 25 à 60. Prévoyez l'offre Workers payante. Sur un autre hébergement purement statique, il faut aussi des fichiers relevés et `PUBLIC_LIVE`, sinon les actualités et les cyberattaques datent du dernier build et les avions n'apparaissent pas.
-
-## Réglages utiles
-
-| Variable | Effet |
+| Branche | Contenu |
 | --- | --- |
-| `SITE_URL` | Adresse publique (référencement et code d'intégration). Mettez uniquement un domaine qui vous appartient ; sur Vercel, elle est reprise toute seule |
-| `PUBLIC_COUNTER` | Compteur de visites : nom du site chez GoatCounter (sans cookie). Vide : aucune mesure. Sur GitHub Pages, à écrire dans `site.yml` |
-| `CLOUDFLARE_RADAR_TOKEN` | Active les arcs « pays d'origine → pays visé ». Jeton gratuit avec la permission *Radar: Read* |
+| `source` | Ce code. C'est ici qu'on travaille |
+| `main` | Le dernier site construit à la main et une copie de `.github/` (GitHub n'exécute les tâches planifiées que depuis la branche par défaut) |
+| `live` | Les données, remplacées toutes les 10 minutes environ |
+| `live-backup` | Une copie des données par jour |
 
-Sur GitHub Pages, ce jeton se met dans Settings → Secrets and variables → Actions. `PUBLIC_LIVE` (adresse des fichiers relevés) est remplie par `site.yml`.
+| Tâche | Quand | Rôle |
+| --- | --- | --- |
+| `live.yml` | toutes les 10 min | Collecte. Seule à voir les clés |
+| `site.yml` | toutes les 3 h, et à chaque changement de `main` | Teste, construit, publie |
+| `security.yml` | à chaque changement de `source`, et le lundi | CodeQL, Semgrep, Gitleaks, npm audit, SBOM, trois navigateurs, ZAP |
 
-## Sécurité
+Modifier le site : pousser `source`, puis **Actions → Site → Run workflow**. Si `.github/` change, le copier aussi dans `main`.
 
-- Politique de sécurité stricte (`vercel.json` et `public/_headers`, un test vérifie qu'elles restent identiques) : aucun script intégré, seuls les services utilisés sont autorisés. Une nouvelle source doit y être ajoutée.
-- GitHub Pages n'envoie pas d'en-têtes : `src/lib/policy.ts` place la même politique dans la page. Seule l'interdiction d'être affiché dans un cadre (`frame-ancestors`) n'y est pas possible.
-- `src/lib/guard.mjs` protège les trois points d'accès : taille et durée limitées, une seule lecture des sources quel que soit le nombre de visiteurs.
-- `test/security.test.mjs` rejoue les attaques connues. Lancez `npm test` et `npm audit` avant chaque mise en ligne.
-- Le jeton Radar se met dans les variables de l'hébergeur, jamais dans le code. Donnez-lui la seule permission *Radar: Read*.
-- En cas d'afflux malveillant sur Vercel : Firewall → Attack Challenge Mode.
+Revenir aux données de la veille : **Actions → Live data → Disable**, puis remettre `live-backup` à la place de `live`, puis réactiver.
 
-## Être trouvé
+```bash
+git fetch origin live-backup && git push --force origin FETCH_HEAD:refs/heads/live
+```
 
-1. Google Search Console et Bing Webmaster Tools : ajoutez le domaine, envoyez `/sitemap.xml`.
-2. Proposez le code d'intégration (bas de la page d'accueil) à des médias, écoles et blogs : chaque intégration est un lien.
+**Ajouter une clé** : dépôt → Settings → Secrets and variables → Actions → New repository secret, avec un nom de `.env.example`. La source s'allume à la collecte suivante. Pour changer une clé : la révoquer chez le fournisseur, puis remplacer le secret.
 
-## Où est quoi
+**Limites de l'offre gratuite** : GitHub retarde parfois les tâches planifiées de plusieurs minutes, les suspend après 60 jours sans activité (un e-mail prévient) et conseille moins de 100 Go de trafic par mois. Usage non commercial, comme plusieurs licences de données.
 
-| Fichier | Rôle |
-| --- | --- |
-| `src/client/globe.ts` | Moteur WebGL du globe |
-| `src/client/app.ts` | Interactions, listes, fiches, frise |
-| `src/client/video.ts` | Lecteur commun à toutes les caméras |
-| `src/lib/lives.ts` | Chaînes et webcams YouTube, satellites, Soleil : la liste à compléter |
-| `src/lib/cams.mjs` | Caméras routières publiques (Londres, Californie, Finlande) |
-| `src/lib/news.mjs`, `cyber.mjs`, `flights.mjs` | Actualités, cyberattaques et avions, partagés entre le build et l'API |
-| `functions/api`, `api` | Points d'accès en direct pour Cloudflare et Vercel |
-| `src/i18n` | Textes français et anglais |
-| `scripts/live.mjs` | Relève des données pour GitHub Pages |
-| `scripts/snapshot.mjs` | Copie de l'état du monde faite à chaque build |
-| `scripts/earth.mjs` | Photo de la planète de la veille (NASA) et lumières des villes |
-| `scripts/make-atlas.mjs` | Fabrique la carte, les villes et la table IP → pays (`npm run assets`) |
-| `scripts/share-images.mjs` | Refait les images de partage de `public/og` (demande Playwright) |
+## Règles
 
-## Limites à connaître
+1. Une revendication criminelle n'est pas un incident confirmé. Les compteurs ne sont jamais mélangés.
+2. Le pays d'une adresse IP est celui de son enregistrement. Ce n'est pas une attribution.
+3. Un arc relie deux pays publiés par une source, sinon il n'existe pas.
+4. Une source non connectée est affichée comme telle.
+5. Un indicateur malveillant n'est jamais cliquable.
 
-- Le pays d'une cyberattaque est celui de la machine, pas forcément celui de l'attaquant.
-- La liste d'incendies de la NASA couvre surtout l'Amérique du Nord.
-- CelesTrak et Open-Meteo sont gratuits pour un usage non commercial ou modéré : vérifiez leurs conditions avant de monétiser.
-- Un direct YouTube peut s'arrêter ou interdire l'intégration : le lecteur passe alors au suivant. Vérifiez la liste de temps en temps.
-- Les clips de Londres ont quelques minutes, les photos de Finlande une dizaine : chaque image porte sa mention.
-- adsb.lol (avions) est bénévole, sous licence ODbL, et couvre mal les océans.
-- Ce n'est pas un service d'alerte officiel.
+Retirer un nom : l'ajouter à `pipeline/withheld.json`.
