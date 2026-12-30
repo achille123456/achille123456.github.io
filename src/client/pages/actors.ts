@@ -1,7 +1,12 @@
-import { load, type Actor, type Knowledge } from '../lib/data';
+import { load, type Actor, type Infra, type Knowledge, type News, type Ransom } from '../lib/data';
 import { $, fill, h, out, s } from '../lib/dom';
 import { facts } from '../lib/events';
+import { bars } from '../lib/charts';
+import { life } from '../lib/life';
+import { gather, links, type Tie } from '../lib/links';
 import { saver } from '../lib/save';
+import { ties as asStix } from '../lib/stix';
+import { relations } from '../lib/ties';
 import { day, HUE, lang, num, place, SOURCE, t } from '../lib/fmt';
 import { web } from '../scenes';
 import { filters, fold } from '../lib/table';
@@ -118,7 +123,114 @@ export default async function (app: HTMLElement) {
       ),
     );
   }
+  /**
+   * What other files say about the group, once its sheet is on screen: claims made under the same name, servers that
+   * run its tools, articles, and every link with its source. None of it is an attribution.
+   */
+  async function more(a: Actor, room: Record<'life' | 'claims' | 'servers' | 'links', Element>) {
+    const me = a.id,
+      gone = () => card.dataset.id !== me,
+      none = () => null;
+    const [W, I, N] = await Promise.all([
+      links().catch(none),
+      load<Infra>('infra.json').catch(none),
+      load<{ items: News[] }>('news.json').catch(none),
+    ]);
+    if (gone()) return;
+    const node = W?.get(`a:${me}`),
+      twin = node && W!.of(node).find((e) => e.rel === 'same'),
+      key = twin && (twin.a.i === node.i ? twin.b.key : twin.a.key),
+      R = key ? await load<Ransom>('ransomware.json').catch(none) : null,
+      g = R?.groups.find((x) => x.g === key),
+      told = (N?.items ?? []).filter((n) => n.act?.includes(me)),
+      reps = K.reports.filter((r) => r.act?.includes(me) && r.at);
+    if (gone()) return;
+    fill(
+      room.life,
+      life(
+        [
+          ...a.c
+            .map((c) => camp.get(c))
+            .filter((c) => !!c?.from)
+            .sort((x, y) => x!.from!.localeCompare(y!.from!))
+            .slice(-12)
+            .map((c) => ({ name: c!.name, marks: [[c!.from!, c!.to ?? c!.from!] as [string, string]] })),
+          { name: t('a_reports'), marks: reps.map((r) => [r.at!, r.at!, r.title] as [string, string, string]) },
+          {
+            name: t('a_told'),
+            kind: 'press' as const,
+            marks: told.map((n) => [n.at.slice(0, 10), n.at.slice(0, 10), n.title] as [string, string, string]),
+          },
+          {
+            name: t('a_claims'),
+            kind: 'claim' as const,
+            marks: g?.first && g.last ? [[g.first.slice(0, 10), g.last.slice(0, 10)] as [string, string]] : [],
+          },
+        ],
+        t('a_life'),
+        365,
+      ),
+    );
+    if (g)
+      fill(
+        room.claims,
+        h('h3', null, t('a_victims')),
+        h('p', null, t('a_victims_n', { n: num(g.n), m: num(g.n30) })),
+        h('p', { class: 'note' }, t('a_victims_s', { n: twin!.conf })),
+        h(
+          'p',
+          { class: 'go' },
+          h('a', { href: `${path(lang, 'ransomware')}#${encodeURIComponent(g.g)}` }, t('a_victims_go')),
+        ),
+      );
+    const on = new Map<string, number>();
+    for (const c of I?.c2 ?? []) if (c.soft && a.s.includes(c.soft)) on.set(c.soft, (on.get(c.soft) ?? 0) + 1);
+    if (on.size)
+      fill(
+        room.servers,
+        h('h3', null, t('a_servers')),
+        h('p', { class: 'note' }, t('a_servers_s')),
+        h(
+          'ul',
+          null,
+          [...on]
+            .sort((x, y) => y[1] - x[1])
+            .map(([x, n]) =>
+              h(
+                'li',
+                null,
+                h('a', { href: `${path(lang, 'malware')}#${encodeURIComponent(soft.get(x) ?? x)}` }, soft.get(x) ?? x),
+                h('span', { class: 'note' }, ` · ${t('a_servers_n', { n: num(n) })}`),
+              ),
+            ),
+        ),
+      );
+    if (!node) return;
+    await relations(room.links, [`a:${me}`]);
+    const all: Tie[] = gather(W!.of(node), node).flatMap(({ e, also }) => [e, ...also]);
+    room.links.append(
+      saver(
+        `actor-${me}`,
+        () => ({
+          head: ['from', 'relation', 'to', 'nature', 'source', 'date', 'confidence'],
+          rows: all.map((e) => [e.a.name, e.rel, e.b.name, e.how, SOURCE[e.src] ?? e.src, e.date, e.conf]),
+          stix: () => asStix(all, W!.at),
+        }),
+        true,
+      ),
+    );
+  }
   function show(a: Actor, push = true) {
+    card.dataset.id = a.id;
+    const room = {
+      life: h('section', { class: 'late' }),
+      claims: h('section', { class: 'late' }),
+      servers: h('section', { class: 'late' }),
+      links: h('section', { class: 'late' }),
+    };
+    const phases = K.tactics
+      .map(([id, name]) => ({ name, v: a.t.filter((x) => tech.get(x)?.[2].includes(id)).length }))
+      .filter((x) => x.v);
     if (push) history.replaceState(null, '', `${location.pathname}${location.search}#${a.id}`);
     pick.querySelectorAll('[aria-current]').forEach((x) => x.removeAttribute('aria-current'));
     pick.querySelector(`[data-id="${a.id}"]`)?.setAttribute('aria-current', 'true');
@@ -154,13 +266,19 @@ export default async function (app: HTMLElement) {
         ],
         [t('a_to'), a.to.map(place).join(', ')],
         [t('r_sectors'), a.sectors.join(', ')],
+        [t('a_mod'), a.mod && day(a.mod)],
       ]),
+      a.from ? h('p', { class: 'note' }, t('a_from_s')) : null,
+      room.life,
+      room.claims,
       g ? h('section', null, h('h3', null, t('a_graph')), h('p', { class: 'note' }, t('a_graph_s')), g) : null,
       a.t.length
         ? h(
             'section',
             null,
             h('h3', null, `${t('a_tech')} (${a.t.length})`),
+            h('p', { class: 'note' }, t('a_phases')),
+            bars({ rows: phases, color: HUE.attack, val: num }),
             h(
               'details',
               null,
@@ -187,6 +305,7 @@ export default async function (app: HTMLElement) {
             ),
           )
         : null,
+      room.servers,
       a.v?.length
         ? h(
             'section',
@@ -243,13 +362,16 @@ export default async function (app: HTMLElement) {
             ),
           )
         : null,
+      room.links,
+      h('h3', null, t('k_refs')),
       h(
         'p',
         { class: 'go' },
         out(a.url, a.id.startsWith('G') ? 'MITRE ATT&CK' : 'MISP Galaxy'),
-        a.refs.slice(0, 3).map((u) => out(u, new URL(u).hostname)),
+        a.refs.slice(0, 6).map((u) => out(u, new URL(u).hostname)),
       ),
     );
+    void more(a, room).catch(() => {});
   }
   const from = [...new Set(K.actors.map((a) => a.from).filter((x) => !!x))] as string[],
     to = [...new Set(K.actors.flatMap((a) => a.to))],

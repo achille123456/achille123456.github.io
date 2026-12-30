@@ -2,8 +2,9 @@ import { path, type Key } from '../../i18n';
 import { indicator, type Kind } from '../../../pipeline/indicator.mjs';
 import { confidence, freshness, risk } from '../../../pipeline/score.mjs';
 import { load, type Campaigns, type Infra, type Ip, type Knowledge, type Summary, type Vuln } from '../lib/data';
-import { $, fill, h, onWidth, out, s } from '../lib/dom';
+import { $, fill, h, out } from '../lib/dom';
 import { facts, meter } from '../lib/events';
+import { life } from '../lib/life';
 import { relations } from '../lib/ties';
 import { ago, day, defang, lang, num, pct, place, SOURCE, t, when } from '../lib/fmt';
 import { vault } from '../scenes';
@@ -55,46 +56,6 @@ export default async function (app: HTMLElement) {
   };
   const tile = (k: Key, v: string, cls: string, note: string) =>
     h('li', { class: `is-${cls}` }, h('span', null, t(k)), h('b', null, v), h('small', null, note));
-  /** When each source saw it. Only the dates they give: a source without a date has no mark. */
-  const life = (recs: Rec[]) => {
-    const l = recs
-      .map((r) => ({ n: SOURCE[r[0]] ?? r[0], a: full(r[2] ?? r[3]), b: full(r[3] ?? r[2]) }))
-      .filter((r) => r.a && r.b)
-      .slice(0, 10);
-    if (!l.length) return null;
-    const lo = Math.min(...l.map((r) => Date.parse(r.a!)), Date.now() - 7 * 864e5),
-      hi = Date.now(),
-      box = h('div', { class: 'life' });
-    onWidth(box, (w) => {
-      const left = Math.min(150, w * 0.36),
-        x = (d: string) => left + ((Math.min(Date.parse(d), hi) - lo) / (hi - lo)) * (w - left - 14);
-      fill(
-        box,
-        s(
-          'svg',
-          { width: w, height: l.length * 26 + 24, role: 'img', 'aria-label': t('i_life') },
-          l.map((r, i) =>
-            s(
-              'g',
-              null,
-              s('text', { x: 0, y: i * 26 + 17 }, r.n),
-              s('line', { class: 'rail', x1: left, x2: w - 14, y1: i * 26 + 13, y2: i * 26 + 13 }),
-              s('line', { class: 'span', x1: x(r.a!), x2: x(r.b!), y1: i * 26 + 13, y2: i * 26 + 13 }),
-              s('circle', { cx: x(r.a!), cy: i * 26 + 13, r: 4 }),
-              s('circle', { class: 'end', cx: x(r.b!), cy: i * 26 + 13, r: 5 }),
-            ),
-          ),
-          s('text', { class: 'day', x: left, y: l.length * 26 + 18 }, day(new Date(lo).toISOString())),
-          s(
-            'text',
-            { class: 'day', x: w - 14, y: l.length * 26 + 18, 'text-anchor': 'end' },
-            day(new Date(hi).toISOString()),
-          ),
-        ),
-      );
-    });
-    return h('div', null, h('h3', null, t('i_life')), box);
-  };
   /** From one indicator to others. Each way of getting there says what the two have in common, and nothing more. */
   const pivots = (
     x: { kind: Kind; value: string },
@@ -395,7 +356,13 @@ export default async function (app: HTMLElement) {
                 ),
               )
             : null,
-          recs.length ? life(recs) : null,
+          life(
+            recs.slice(0, 10).map((r) => {
+              const [a, b] = [full(r[2] ?? r[3]), full(r[3] ?? r[2])];
+              return { name: SOURCE[r[0]] ?? r[0], marks: a && b ? [[a, b]] : [] };
+            }),
+            t('i_life'),
+          ),
           linked,
           turns,
           users && soft ? h('p', { class: 'note' }, t('i_uses', { s: soft[1], n: users })) : null,

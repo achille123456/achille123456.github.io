@@ -195,7 +195,7 @@ test('no data: the page says so and offers to try again', () =>
     ],
     async (path) => {
       const { p, c } = await open(path, { down: true });
-      assert.ok(await p.getByRole('button', { name: /try again/i }).isVisible());
+      await p.getByRole('button', { name: /try again/i }).waitFor({ timeout: 10000 });
       await c.close();
     },
   ));
@@ -264,6 +264,27 @@ test('a search finds a known address, disarmed, and sends only two characters of
     await p.waitForFunction((v) => !document.querySelector('.res .val')?.textContent.includes(v), ip.split('.').pop());
   }
   assert.ok(asked.length && asked.every((u) => !u.includes(ip)), asked.join(' '));
+  await c.close();
+});
+test('a group: activity in time, claims told as claims, servers never attributed, every link with its source', async () => {
+  const { p, c, log } = await open('/fr/acteurs-de-menace/#G1024'),
+    card = p.locator('.card');
+  await card.getByRole('heading', { name: 'Victimes revendiquées' }).waitFor({ timeout: 10000 });
+  assert.match(await card.innerText(), /Affirmé par les criminels, non vérifié/);
+  await card.getByRole('heading', { name: /Liens documentés/ }).waitFor({ timeout: 10000 });
+  for (const r of await card.locator('.late tbody tr').all()) {
+    const l = await r.locator('td').allInnerTexts();
+    assert.ok(
+      l.slice(2, 6).every((x) => x.trim()),
+      l.join(' | '),
+    );
+  }
+  // Another group replaces everything: nothing of the first one stays.
+  await p.locator('.pick button[data-id="G0034"]').click();
+  await card.getByRole('heading', { name: 'Sandworm Team' }).waitFor();
+  await p.waitForTimeout(900);
+  assert.equal(await card.getByRole('heading', { name: 'Victimes revendiquées' }).count(), 0);
+  assert.deepEqual(log, []);
   await c.close();
 });
 test('filters narrow the list and stay in the address', async () => {

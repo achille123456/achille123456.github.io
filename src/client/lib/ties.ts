@@ -16,18 +16,17 @@ import {
   verb,
   type Item,
   type Tie,
-  type Web,
 } from './links';
 import { grow, table } from './table';
 
 type Row = { x: Item; y: Item; e: Tie; also: Tie[] };
 /** Draws nothing when the correlation file knows none of them: an empty table would look like an answer. */
-export async function relations(box: Element, ids: string[], keep: (y: Item, e: Tie, W: Web) => boolean = () => true) {
+export async function relations(box: Element, ids: string[], keep: (y: Item, e: Tie) => boolean = () => true) {
   const W = await links(),
     from = ids.map((id) => W.get(id)).filter((x) => !!x),
     rows: Row[] = from.flatMap((x) =>
       gather(
-        W.of(x).filter((e) => keep(e.a.i === x.i ? e.b : e.a, e, W)),
+        W.of(x).filter((e) => keep(e.a.i === x.i ? e.b : e.a, e)),
         x,
       ).map((g) => ({ ...g, x })),
     );
@@ -39,23 +38,19 @@ export async function relations(box: Element, ids: string[], keep: (y: Item, e: 
         'tr',
         null,
         h('td', null, from.length > 1 ? h('small', { class: 'note cut' }, `${label(x)} · `) : null, verb(e, x)),
-        h('td', { class: 'cut' }, to ? h('a', { class: 'k', href: to }, label(y)) : label(y)),
-        h('td', null, kindName(y.kind)),
+        h(
+          'td',
+          { class: 'what' },
+          to ? h('a', { class: 'k', href: to }, label(y)) : label(y),
+          h('small', { class: 'note' }, kindName(y.kind)),
+        ),
         h('td', null, howTag(e.how)),
         h('td', null, [...new Set([e, ...also].map(origin))].join(', ')),
         h('td', { class: 'r' }, dated(e.date)),
         h('td', { class: 'r' }, meter(e.conf)),
       );
     },
-    table([
-      [t('lk_rel')],
-      [t('lk_with')],
-      [t('f_type')],
-      [t('lk_nature')],
-      [t('source')],
-      [t('r_date'), 'r'],
-      [t('f_conf'), 'r'],
-    ]),
+    table([[t('lk_rel')], [t('lk_with')], [t('lk_nature')], [t('source')], [t('r_date'), 'r'], [t('f_conf'), 'r']]),
     12,
   );
   list.show(rows);

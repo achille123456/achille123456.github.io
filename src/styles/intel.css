@@ -897,3 +897,25 @@ h2.sec[id] {
   color: var(--dim);
   font-size: 12.5px;
 }
+.life .claim circle,
+.life .claim .end {
+  fill: var(--crit);
+}
+.life .claim .span {
+  stroke: var(--crit);
+  stroke-dasharray: 2 5;
+}
+.life .press .end {
+  fill: #fff;
+}
+.late:empty {
+  display: none;
+}
+.linked td.what,
+.late td.what {
+  min-width: 170px;
+}
+.linked td.what small,
+.late td.what small {
+  display: block;
+}
