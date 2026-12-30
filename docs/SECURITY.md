@@ -84,3 +84,17 @@ Aucun test n'a visé un site tiers, ni l'infrastructure de GitHub.
 8. **Dépendances de construction.** Un paquet piraté pourrait modifier les pages à la construction. Il ne verrait aucune clé.
 
 ## 7. Derniers résultats
+
+Relevés du 30 décembre 2026, sur les serveurs de GitHub (onglet **Actions → Security**, consultable par tous) :
+
+| Contrôle | Résultat |
+| --- | --- |
+| Tests unitaires, intégration, sécurité, charge | 43 réussis sur 43 |
+| Navigateurs réels | 10 parcours sur 10 dans Chromium, Firefox et WebKit (le moteur de Safari) |
+| CodeQL `security-extended` | 0 alerte (une, dans un fichier de test, corrigée) |
+| Semgrep | 0 alerte bloquante. En local, avec toutes les règles d'avertissement : 11 signalements examinés un par un, tous sans effet (entrées bornées et testées, gabarits d'outils internes) |
+| Gitleaks | 0 secret dans l'historique ni dans le site construit |
+| npm audit | 0 vulnérabilité connue ; signatures des paquets vérifiées |
+| OWASP ZAP (exploration passive de la copie locale) | 0 échec. Trois notes : `frame-ancestors` absent (§ 6.2), et deux textes de CVE qui citent une adresse privée ou un message d'erreur |
+
+ZAP a été lancé en mode passif : il observe les réponses, il n'attaque pas. Les attaques ont été rejouées par nos propres tests (injections, redirections, réponses infinies, bombes XML, noms piégés). Aucun test d'intrusion n'a été mené par un tiers indépendant.

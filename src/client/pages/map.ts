@@ -96,8 +96,15 @@ function follow(now: number) {
     age = now - held.at,
     on = age < 2000 && p.vis && !st.picked && !playing;
   flash.classList.toggle('on', on);
-  flash.classList.toggle('flip', p.x > innerWidth - 260);
-  if (on) flash.style.setProperty('translate', `${Math.round(p.x)}px ${Math.round(p.y)}px`);
+  const flip = p.x > innerWidth - 260 && p.x > innerWidth / 2;
+  // Too near the top there is no room above the point: the label goes under it.
+  const low = p.y < 135;
+  flash.classList.toggle('flip', flip);
+  flash.classList.toggle('low', low);
+  if (on) {
+    flash.style.setProperty('--room', `${Math.round((flip ? p.x : innerWidth - p.x) - 8)}px`);
+    flash.style.setProperty('translate', `${Math.round(p.x)}px ${Math.round(low ? p.y + 92 : p.y)}px`);
+  }
   if (age > 2400) held = null;
 }
 // ── a quiet echo of the last day: each recent event pings its country in turn ──
