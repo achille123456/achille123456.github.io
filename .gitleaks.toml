@@ -1,0 +1,9 @@
+[extend]
+useDefault = true
+
+# Copies of public research reports (Cisco Talos, Unit 42) kept in the data branch. The addresses used by attackers
+# that they list carry tokens. These are indicators, not keys of this project.
+[[allowlists]]
+description = "indicators quoted from public reports"
+targetRules = ["generic-api-key", "aws-access-token"]
+paths = ['''^state/(talos|unit42)\.json$''']
