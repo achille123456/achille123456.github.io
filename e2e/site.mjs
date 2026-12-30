@@ -134,6 +134,27 @@ test('without WebGL the figures, the alerts and the country lists remain', async
   );
   await c.close();
 });
+test('the scene says what a point is, changes shape on demand, and its page works without it', async () => {
+  const { p, c, log } = await open('/ransomware/', { wait: 3000 });
+  if (await p.evaluate(() => !document.documentElement.classList.contains('flat'))) {
+    assert.match(await p.locator('.under3 .note').textContent(), /one organisation/);
+    await p.locator('[data-m=p]').click();
+    assert.equal(await p.locator('[data-m=p]').getAttribute('aria-pressed'), 'true');
+    assert.equal(await p.locator('[data-m=g]').getAttribute('aria-pressed'), 'false');
+  }
+  await p.addInitScript(() => {
+    HTMLCanvasElement.prototype.getContext = () => null;
+  });
+  await p.reload();
+  await p.waitForTimeout(1500);
+  assert.ok(await p.evaluate(() => document.documentElement.classList.contains('flat')));
+  assert.ok(await p.locator('.tb tbody tr').first().isVisible());
+  assert.deepEqual(
+    log.filter((l) => /page error/.test(l)),
+    [],
+  );
+  await c.close();
+});
 test('a search finds a known address, disarmed, and sends only two characters of a fingerprint', async () => {
   const { p, c } = await open('/ioc-search/'),
     asked = [];
