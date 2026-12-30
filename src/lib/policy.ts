@@ -18,5 +18,4 @@ export const policy = [
   "object-src 'none'",
   "require-trusted-types-for 'script'",
   "trusted-types 'none'",
-  'upgrade-insecure-requests',
 ].join('; ');
