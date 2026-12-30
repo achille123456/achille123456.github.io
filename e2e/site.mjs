@@ -10,7 +10,8 @@ import * as pw from 'playwright';
 import { serve } from '../scripts/serve.mjs';
 
 const NAME = process.env.BROWSER ?? 'chromium',
-  PORT = 4400 + ['chromium', 'firefox', 'webkit', 'msedge'].indexOf(NAME),
+  // SHIFT lets two halves of the suite run side by side.
+  PORT = 4400 + ['chromium', 'firefox', 'webkit', 'msedge'].indexOf(NAME) + 10 * Number(process.env.SHIFT ?? 0),
   URL0 = `http://localhost:${PORT}`;
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
 const under = (d) =>
@@ -115,23 +116,28 @@ for (const [name, size] of [
       }
     }));
 test('hostile text from a source stays text', () =>
-  each(['/', '/incidents/', '/ransomware/', '/threat-actors/', '/vulnerabilities/'], async (path) => {
-    const X = '<img src=x onerror=alert(1)><script>alert(2)</script>',
-      evil = (o) =>
-        JSON.parse(JSON.stringify(o), (k, v) =>
-          ['title', 'who', 'sum', 'name', 'what', 'w', 'n', 'v'].includes(k) && typeof v === 'string'
-            ? X
-            : k === 'url' || k === 'press'
-              ? 'javascript:alert(3)'
-              : v,
-        );
-    const { p, c, log } = await open(path, { data: { 'events.json': evil, 'actors.json': evil, 'vulns.json': evil } });
-    assert.deepEqual(log, []);
-    assert.equal(await p.locator('img[src="x"], main script, [href^="javascript"]').count(), 0);
-    await c.close();
-  }));
+  each(
+    ['/', '/incidents/', '/ransomware/', '/threat-actors/', '/vulnerabilities/', '/reports/?p=7&a=all'],
+    async (path) => {
+      const X = '<img src=x onerror=alert(1)><script>alert(2)</script>',
+        evil = (o) =>
+          JSON.parse(JSON.stringify(o), (k, v) =>
+            ['title', 'who', 'sum', 'name', 'what', 'w', 'n', 'v'].includes(k) && typeof v === 'string'
+              ? X
+              : k === 'url' || k === 'press'
+                ? 'javascript:alert(3)'
+                : v,
+          );
+      const { p, c, log } = await open(path, {
+        data: { 'events.json': evil, 'actors.json': evil, 'vulns.json': evil },
+      });
+      assert.deepEqual(log, []);
+      assert.equal(await p.locator('img[src="x"], main script, [href^="javascript"]').count(), 0);
+      await c.close();
+    },
+  ));
 test('no data: the page says so and offers to try again', () =>
-  each(['/incidents/', '/ransomware/', '/analytics/'], async (path) => {
+  each(['/incidents/', '/ransomware/', '/analytics/', '/campaigns/', '/malware/', '/mitre-attack/'], async (path) => {
     const { p, c } = await open(path, { down: true });
     assert.ok(await p.getByRole('button', { name: /try again/i }).isVisible());
     await c.close();
@@ -217,12 +223,104 @@ test('keyboard: skip link first, focus always visible, a sheet opens and gives f
   const b = p.locator('main li button').first();
   await b.focus();
   await p.keyboard.press('Enter');
-  await p.waitForTimeout(400);
-  assert.ok(await p.locator('dialog[open]').isVisible());
+  await p.locator('dialog[open]').waitFor({ timeout: 5000 });
   await p.keyboard.press('Escape');
-  await p.waitForTimeout(400);
-  assert.equal(await p.locator('dialog[open]').count(), 0);
+  await p.locator('dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
   assert.ok(await b.evaluate((e) => e === document.activeElement));
+  await c.close();
+});
+test('every download holds the data it announces, never the page', () =>
+  each(
+    [
+      ['/incidents/', '#app .save'],
+      ['/vulnerabilities/', '#app .save'],
+      ['/sources/', '#app .save'],
+      ['/malicious-ips/', '#app .save'],
+      ['/reports/?p=30&a=all', '.made .save'],
+    ],
+    async ([path, sel]) => {
+      const { p, c } = await open(path, { acceptDownloads: true }),
+        got = {};
+      await p.locator(sel).waitFor({ timeout: 15000 });
+      for (const b of await p.locator(`${sel} button`).all()) {
+        const [d] = await Promise.all([p.waitForEvent('download'), b.click()]);
+        got[d.suggestedFilename().split('.').slice(1).join('.')] = readFileSync(await d.path(), 'utf8');
+      }
+      const [head, first] = got.csv.replace(/^\ufeff/, '').split('\r\n');
+      assert.ok(first && head.includes(',') && !/<html/i.test(got.csv));
+      // Text from outside that a spreadsheet would run as a formula.
+      assert.ok(!/(^|,|\n)"?[=+@-](?![\d.,\n\r]|$)/m.test(got.csv), 'a cell starts like a formula');
+      const j = JSON.parse(got.json);
+      assert.ok(j.items.length && j.made && j.note);
+      if (got['stix.json']) {
+        const b = JSON.parse(got['stix.json']),
+          ids = b.objects.map((o) => o.id);
+        assert.equal(b.type, 'bundle');
+        assert.equal(new Set(ids).size, ids.length);
+        for (const o of b.objects) assert.match(o.id, new RegExp(`^${o.type}--[\\da-f-]{36}$`));
+        assert.ok(!JSON.stringify(b).includes('claimed'));
+      }
+      await c.close();
+    },
+  ));
+test('a report keeps facts, interpretation and limits apart', async () => {
+  const { p, c, log } = await open('/fr/rapports/?p=30&a=maghreb');
+  await p.locator('.made .report').waitFor({ timeout: 10000 });
+  const heads = await p.locator('.made .big').allTextContents();
+  assert.deepEqual(heads, ['Faits observés', 'Interprétation', 'Limites']);
+  await p.locator('.compose select').nth(1).selectOption('c:DZ');
+  await p.locator('.compose button[type=submit]').click();
+  await p.getByRole('heading', { name: /Algérie, 30 derniers jours/ }).waitFor({ timeout: 10000 });
+  assert.match(p.url(), /a=c%3ADZ/);
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('when the collection stops, no source is shown as working', async () => {
+  const old = (h) => {
+    for (const s of h.sources) if (s.ok) s.ok = new Date(Date.now() - 90 * 864e5).toISOString();
+    return h;
+  };
+  const { p, c } = await open('/sources/', {
+    data: {
+      'health.json': old,
+      'summary.json': (s) => ({
+        ...s,
+        at: new Date(Date.now() - 90 * 864e5).toISOString(),
+        srcs: s.srcs.map((x) => [x[0], x[1], '2026-01-01T00:00:00Z', 0, '11111']),
+      }),
+    },
+  });
+  assert.equal(await p.locator('.states .s-on b').textContent(), '0');
+  assert.equal(await p.locator('.state.s-on').count(), 0);
+  assert.equal(await p.locator('#health').getAttribute('data-s'), 'stale');
+  await c.close();
+});
+test('the search of the header finds a flaw and a group, with the keyboard alone', async () => {
+  const { p, c } = await open('/incidents/');
+  await p.keyboard.press('/');
+  const box = p.locator('dialog[open] input');
+  await box.waitFor({ timeout: 5000 });
+  await box.fill('lazarus');
+  await p.locator('dialog[open] a', { hasText: 'Lazarus' }).first().waitFor({ timeout: 8000 });
+  await box.fill('CVE-2021-44228');
+  await p.locator('dialog[open] a', { hasText: 'CVE-2021-44228' }).first().waitFor({ timeout: 8000 });
+  await p.keyboard.press('Escape');
+  await p.locator('dialog[open]').waitFor({ state: 'detached', timeout: 5000 });
+  await c.close();
+});
+test('command centre: a layer turns off and on, a figure gives its definition, the feed can be sorted out', async () => {
+  const { p, c, log } = await open('/', { wait: 2500 });
+  const layer = p.locator('.layers button[aria-pressed], #layers button[aria-pressed]').first();
+  if (await layer.isVisible()) {
+    const was = await layer.getAttribute('aria-pressed');
+    await layer.click();
+    assert.notEqual(await layer.getAttribute('aria-pressed'), was);
+  }
+  await p.locator('[data-kpi]').first().click();
+  await p.locator('dialog[open]').waitFor({ timeout: 5000 });
+  assert.match(await p.locator('dialog[open]').textContent(), /source/i);
+  await p.keyboard.press('Escape');
+  assert.deepEqual(log, []);
   await c.close();
 });
 test('an unknown address gets our own page, with a way back', async () => {

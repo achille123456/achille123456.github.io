@@ -12,7 +12,7 @@ const quick = GROUPS.filter(([id]) => ['home', 'attacks', 'vulns'].includes(id))
 <header class="top">
   <a class="brand" href={home(lang)}><Logo /><span><b>Tellurion</b><small lang="en">Global Cyber Threat Intelligence Center</small></span></a>
   <button type="button" class="find" id="find" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K" aria-label={t('q_open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.search} /></svg><span>{t('q_open')}</span><kbd aria-hidden="true">/</kbd></button>
-  <a class="health" id="health" href={path(lang, 'sources')}><i></i><span><b data-h="n">{t('sources')}</b><small data-h="t">{t('h_wait')}</small></span></a>
+  <a class="health" id="health" href={path(lang, 'sources')}><i></i><span><b data-h="n">{t('sources')}</b> <small data-h="t">{t('h_wait')}</small></span></a>
   <p class="clocks"><span>UTC <time class="clock" data-z="UTC"></time></span><span>{t('local')} <time class="clock"></time></span></p>
   <a class="dz" href={path(lang, 'algeria')}><img src="/flag-dz.svg" width="33" height="22" alt={t('flag')} /><span>{t('dz_project')}<small lang="ar" dir="rtl">مشروع جزائري</small></span></a>
   {LANGS.filter((l) => l !== lang).map((l) => <a class="lang" href={to[l]} lang={l} hreflang={l}><span class="sr">{NAMES[l]} </span>{l.toUpperCase()}</a>)}

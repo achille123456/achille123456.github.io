@@ -25,7 +25,6 @@ function health() {
     age > 864e5 || good < l.length / 2 ? 'stale' : age > 75 * 6e4 || good < l.length * 0.8 ? 'late' : 'on';
   $('[data-h="n"]', badge)!.textContent = `${good}/${l.length} ${t('sources').toLowerCase()}`;
   $('[data-h="t"]', badge)!.textContent = ago(last.at);
-  badge.setAttribute('aria-label', `${t('h_srcs', { n: good, m: l.length })}. ${t('h_last', { t: ago(last.at) })}.`);
   badge.title = `${t('h_srcs', { n: good, m: l.length })}\n${t('h_last', { t: ago(last.at) })}`;
 }
 if (badge) {

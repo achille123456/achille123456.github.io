@@ -2369,6 +2369,7 @@ details summary {
   .report .btn,
   .report .mini,
   .near,
+  .skip,
   .save,
   .compose > :not(.made),
   body:has(.made .report) .split,
@@ -2904,7 +2905,7 @@ details summary {
   gap: 4px;
   align-content: start;
 }
-.mx h3 {
+.mx h2 {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -2914,7 +2915,7 @@ details summary {
   line-height: 1.25;
   min-height: 66px;
 }
-.mx h3 small {
+.mx h2 small {
   display: block;
   font: 500 12px/1.5 var(--mono);
   color: var(--dim);
@@ -3025,7 +3026,7 @@ details summary {
 /* ── states of the sources ── */
 .states {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(136px, 1fr));
   gap: 10px;
   margin-block: 6px 22px;
 }
@@ -3092,4 +3093,14 @@ details summary {
 .multi + .multi,
 .seg + .multi {
   margin-top: 16px;
+}
+@media print {
+  .report li,
+  .report .cols {
+    break-inside: avoid;
+  }
+  .report svg {
+    max-width: 100%;
+    height: auto;
+  }
 }

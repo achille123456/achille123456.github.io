@@ -23,6 +23,14 @@ const PAGES = [
   '/reports/',
   '/algeria/',
   '/country/france/',
+  '/africa-maghreb/',
+  '/campaigns/',
+  '/malware/',
+  '/mitre-attack/',
+  '/industrial-ot-ics/',
+  '/supply-chain/',
+  '/reports/?p=7&a=all',
+  '/ransomware/#lockbit',
 ];
 const XSS = [
   '"><img src=x onerror=pwn(1)>',

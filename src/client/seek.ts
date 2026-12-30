@@ -139,6 +139,11 @@ export function open() {
     });
     input.addEventListener('input', draw);
     input.addEventListener('keydown', (e) => {
+      // Some browsers keep Escape to empty the field: here it closes, at the first press.
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        return box!.close();
+      }
       if (!hits.length || (e.key !== 'ArrowDown' && e.key !== 'ArrowUp')) return;
       e.preventDefault();
       move(at + (e.key === 'ArrowDown' ? 1 : -1));

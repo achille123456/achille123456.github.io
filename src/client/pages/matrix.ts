@@ -150,7 +150,7 @@ export default async function (app: HTMLElement) {
         return h(
           'section',
           null,
-          h('h3', null, name, h('small', null, `${id} · ${num(l.length)}`)),
+          h('h2', null, name, h('small', null, `${id} · ${num(l.length)}`)),
           l.map((x) =>
             h(
               'button',
@@ -205,7 +205,7 @@ export default async function (app: HTMLElement) {
         h(
           'li',
           null,
-          h('h3', null, a.name),
+          h('h2', null, a.name),
           h('p', { lang: 'en' }, a.what),
           h('p', { class: 'go' }, out(`https://attack.mitre.org/assets/${a.id}/`, a.id)),
         ),

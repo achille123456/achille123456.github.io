@@ -1,6 +1,7 @@
 import { path } from '../../i18n';
 import { bars, figure } from '../lib/charts';
 import { load, watch, type Infra, type Ip, type Summary } from '../lib/data';
+import { saver } from '../lib/save';
 import { $, h } from '../lib/dom';
 import { meter } from '../lib/events';
 import { ago, defang, HUE, lang, num, place, t } from '../lib/fmt';
@@ -101,6 +102,7 @@ export default async function (app: HTMLElement) {
     ],
     draw,
   );
+  let shown = rows;
   function draw(v = f.read()) {
     const q = fold(v.q).replace(/\[\.\]/g, '.'),
       since = v.p ? Date.now() - Number(v.p) * 864e5 - 864e5 * (v.p === '7' ? 1 : 0) : 0,
@@ -114,6 +116,7 @@ export default async function (app: HTMLElement) {
         (!v.conf || r[6] >= Number(v.conf)) &&
         (!q || (addr ? r[0].startsWith(q) : fold(`${r[3]} ${r[1] ? place(r[1]) : ''} ${op(r)} as${r[7]}`).includes(q))),
     );
+    shown = l;
     f.count(l.length, rows.length);
     list.show(l);
   }
@@ -126,6 +129,33 @@ export default async function (app: HTMLElement) {
       ['incident', num(rows.filter((r) => many(r[2])).length), t('x_two')],
     ),
     f.el,
+    saver('addresses', () => ({
+      head: [
+        'ip',
+        'country_of_registration',
+        'operator',
+        'as',
+        'reported_for',
+        'detail',
+        'other_lists',
+        'last_seen',
+        'confidence',
+      ],
+      rows: shown.map((r) => [
+        r[0],
+        r[1],
+        op(r),
+        r[7],
+        BITS.filter((b) => r[2] & b[0])
+          .map((b) => t(b[1]))
+          .join('; '),
+        r[3],
+        r[4],
+        last(r[5]),
+        r[6],
+      ]),
+    })),
+    h('p', { class: 'note' }, t('i_block')),
     list.el,
     h('p', { class: 'note sec' }, t('i_never')),
     h(

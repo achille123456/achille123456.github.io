@@ -1,6 +1,7 @@
 ---
 import Base from '../layouts/Base.astro';
 import { dict, path, type Lang } from '../i18n';
+import Tabs from './Tabs.astro';
 import { COUNTER } from '../lib/visits';
 const { lang } = Astro.props as { lang: Lang };
 const t = dict(lang), fr = lang === 'fr', url = new URL(path(lang, 'method'), Astro.site).href;
@@ -15,6 +16,7 @@ const FAQ: [string, string][] = [
 ---
 <Base lang={lang} title={`${t('t_method')} | Tellurion`} desc={t('d_method')} at="method" data={[{ '@type': 'FAQPage', '@id': url, url, inLanguage: lang, mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }]}>
   <main id="main" class="wrap">
+    <Tabs lang={lang} at="method" />
     <div class="intro"><h1>{t('t_method')}</h1><p>{t('d_method')}</p></div>
     <div class="prose">
       {FAQ.map(([q, a], i) => <Fragment><h2>{q}</h2><p>{a}</p>{i === 0 && <p><a href={path(lang, 'sources')}>{t('t_sources')}</a></p>}</Fragment>)}
@@ -29,8 +31,22 @@ const FAQ: [string, string][] = [
       <h2>{L('How confidence is computed', 'Comment la confiance est calculée')}</h2>
       <p>{L('Same rule for everyone, from 0 to 100. Each source has a starting value: 98 for the CISA list of exploited flaws, 40 for a claim made by criminals. A second independent source adds 15; a claim that the press has covered gains 25. For an indicator, age then takes away: an IP address loses half its value in 14 days, a link in 30, a domain in 60, because they change hands. A file fingerprint does not age. The score measures how solid the evidence is, not how dangerous the thing is.', 'La même règle pour tous, de 0 à 100. Chaque source a une valeur de départ : 98 pour la liste CISA des failles exploitées, 40 pour une revendication de criminels. Une deuxième source indépendante ajoute 15 ; une revendication dont la presse a parlé gagne 25. Pour un indicateur, l’âge retire ensuite : une adresse IP perd la moitié de sa valeur en 14 jours, un lien en 30, un domaine en 60, car ils changent de main. Une empreinte de fichier ne vieillit pas. La note mesure la solidité de la preuve, pas le danger.')}</p>
 
-      <h2>{L('How severity is chosen', 'Comment la gravité est choisie')}</h2>
-      <p>{L('Critical: a flaw already exploited, or an official alert from CERT-FR. High: a new flaw scored 9 or more, an attack covered by the press, a CISA alert. Medium: a claim, an ordinary bulletin, an investigation. It is a sorting rule, not an assessment of each case.', 'Critique : une faille déjà exploitée, ou une alerte officielle du CERT-FR. Élevée : une faille nouvelle notée 9 ou plus, une attaque relatée par la presse, une alerte de la CISA. Moyenne : une revendication, un bulletin ordinaire, une enquête. C’est une règle de tri, pas une évaluation de chaque cas.')}</p>
+      <h2>{L('Severity, confidence, priority', 'Gravité, confiance, priorité')}</h2>
+      <p>{L('Three separate measures, always shown apart.', 'Trois mesures distinctes, toujours affichées à part.')}</p>
+      <ul>
+        <li><strong>{L('Severity', 'Gravité')}</strong> : {L('how much harm the thing can do. For a flaw, its CVSS score. For an incident, high when it stops a service or hits health, energy, transport or a public body, medium otherwise. For a claim, medium: nothing proves its extent.', 'le mal que la chose peut faire. Pour une faille, sa note CVSS. Pour un incident, élevée s’il arrête un service ou touche la santé, l’énergie, les transports ou un organisme public, moyenne sinon. Pour une revendication, moyenne : rien n’en prouve l’ampleur.')}</li>
+        <li><strong>{L('Confidence', 'Confiance')}</strong> : {L('how far the information can be trusted, from 0 to 100, by the rule above.', 'à quel point on peut se fier à l’information, de 0 à 100, selon la règle ci-dessus.')}</li>
+        <li><strong>{L('Priority', 'Priorité')}</strong> : {L('how soon to look into it, from P1 to P4. Its reasons are always written next to it. P1: exploitation proven less than 30 days ago, or less than a year ago with ransomware or an EPSS of 50% or more. P2: exploited, or a public exploit with an EPSS of 10% or more. P3: one of these signs alone, or a CVSS of 9 or more. P4: the rest. We know nothing of your machines: a P3 on a server open to the Internet can come before a P1 on software you do not have.', 'dans quel délai s’en occuper, de P1 à P4. Ses raisons sont toujours écrites à côté. P1 : exploitation avérée depuis moins de 30 jours, ou depuis moins d’un an avec un rançongiciel ou un EPSS de 50 % ou plus. P2 : exploitée, ou exploit public avec un EPSS de 10 % ou plus. P3 : un seul de ces signes, ou un CVSS de 9 ou plus. P4 : le reste. Nous ne savons rien de vos machines : un P3 sur un serveur ouvert sur Internet peut passer avant un P1 sur un logiciel que vous n’avez pas.')}</li>
+      </ul>
+
+      <h2>{L('Harmless addresses', 'Les adresses inoffensives')}</h2>
+      <p>{L('Investigation reports also quote ordinary services that malware contacts, such as Google’s DNS or a site that tells you your address. They are removed with the MISP warning lists. An address reported by one source only stays marked as such: it is a lead, never a verdict. This site blocks nothing by itself, and an address should not be blocked on this evidence alone.', 'Les rapports d’enquête citent aussi des services ordinaires contactés par les malware, comme le DNS de Google ou un site qui vous donne votre adresse. Ils sont retirés grâce aux listes d’alerte de MISP. Une adresse signalée par une seule source reste affichée comme telle : c’est une piste, jamais un verdict. Ce site ne bloque rien, et une adresse ne devrait pas être bloquée sur cette seule base.')}</p>
+
+      <h2>{L('State of the sources', 'L’état des sources')}</h2>
+      <p>{L('The state is worked out from the last successful answer, never declared. Beyond twice its usual rhythm, a source is late; beyond a longer delay its data is marked out of date and must be read as history. The page works the states out again while it is open: if collection stops, the lights change.', 'L’état est calculé d’après la dernière réponse réussie, jamais déclaré. Quand une source dépasse nettement son rythme, elle passe en retard ; au-delà, ses données sont marquées périmées et se lisent comme de l’historique. La page recalcule les états tant qu’elle est ouverte : si la collecte s’arrête, les voyants changent.')} <a href={path(lang, 'sources')}>{t('t_sources')}</a></p>
+
+      <h2>{L('Reports and downloads', 'Rapports et téléchargements')}</h2>
+      <p>{L('A report made on this site is worked out in your browser. Facts, interpretation and limits are in separate parts. Files exist in CSV, JSON and, where it makes sense, STIX 2.1 for security tools. Claims made by criminals are never turned into STIX indicators.', 'Un rapport composé ici est calculé dans votre navigateur. Les faits, l’interprétation et les limites y sont séparés. Les fichiers existent en CSV, en JSON et, quand cela a un sens, en STIX 2.1 pour les outils de sécurité. Les revendications des criminels ne deviennent jamais des indicateurs STIX.')} <a href={path(lang, 'reports')}>{t('t_reports')}</a></p>
 
       <h2>{L('What a country means', 'Ce que veut dire un pays')}</h2>
       <p>{L('For a ransomware claim or a press report: the country of the victim, when the source gives it. For an address or a server: the country where the address is registered. It says where the machine is on paper, not who controls it. No attack is ever attributed to a government from an address; the attributions shown are those published by researchers and authorities.', 'Pour une revendication ou un article : le pays de la victime, quand la source le donne. Pour une adresse ou un serveur : le pays où l’adresse est enregistrée. Cela dit où est la machine sur le papier, pas qui la contrôle. Aucune attaque n’est attribuée à un gouvernement à partir d’une adresse ; les attributions affichées sont celles publiées par des chercheurs et des autorités.')}</p>
