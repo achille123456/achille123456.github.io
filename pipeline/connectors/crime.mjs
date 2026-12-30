@@ -149,6 +149,7 @@ export function report(v, now) {
 export const incidents = {
   ...base,
   id: 'rpress',
+  shape: 2,
   name: 'ransomware.live (press)',
   parent: 'rlive',
   kind: 'incident',

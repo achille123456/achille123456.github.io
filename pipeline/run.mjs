@@ -49,9 +49,11 @@ export async function collect(
   const one = async (c) => {
     for (const a of c.after ?? []) await done.get(a);
     const h = (health[c.id] ??= { ok: null, tried: null, err: '', fails: 0, runs: '' });
+    // What was kept by an older version of the connector no longer has the right fields: read again now.
+    const old = state[c.id] && (state[c.id].shape ?? 1) !== (c.shape ?? 1);
     // A minute of tolerance, so that a source due at :00 is not skipped by a run starting at :59.
-    if (!force && h.tried && h.err === '' && now - h.ok < c.every * 6e4 - 6e4) return;
-    if (!force && h.err && now - h.tried < Math.min(c.every, 15 * h.fails) * 6e4 - 6e4) return;
+    if (!force && !old && h.tried && h.err === '' && now - h.ok < c.every * 6e4 - 6e4) return;
+    if (!force && !old && h.err && now - h.tried < Math.min(c.every, 15 * h.fails) * 6e4 - 6e4) return;
     const t0 = performance.now(),
       open = door(c.hosts, { fetch });
     let calls = 0,
@@ -72,7 +74,7 @@ export async function collect(
         h.low = (h.low ?? 0) + 1;
         throw new Error(`suspiciously short answer: ${r.n} instead of ${h.n}`);
       }
-      state[c.id] = { at: now, data: r.data };
+      state[c.id] = { at: now, shape: c.shape, data: r.data };
       Object.assign(h, { ok: now, err: '', fails: 0, low: 0, n: r.n });
       h.runs = (h.runs + '1').slice(-60);
     } catch (e) {

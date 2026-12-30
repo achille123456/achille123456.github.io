@@ -112,6 +112,7 @@ export function readAttack(json, now) {
 }
 export const attack = {
   id: 'attack',
+  shape: 2,
   name: 'MITRE ATT&CK',
   kind: 'actor',
   home: 'https://attack.mitre.org/',

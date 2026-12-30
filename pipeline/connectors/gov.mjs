@@ -3,6 +3,7 @@ import { country, cve, cves, date, feed, id, link, list, text } from '../clean.m
 
 export const kev = {
   id: 'kev',
+  shape: 2,
   name: 'CISA KEV',
   kind: 'vuln',
   home: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
@@ -114,6 +115,7 @@ export function nvdItem(c, now) {
 const nvdHeaders = (env) => (env.NVD_API_KEY ? { apiKey: env.NVD_API_KEY } : {});
 export const nvd = {
   id: 'nvd',
+  shape: 2,
   name: 'NIST NVD',
   kind: 'vuln',
   home: 'https://nvd.nist.gov/',
@@ -142,6 +144,7 @@ export const nvd = {
 };
 export const nvdkev = {
   id: 'nvdkev',
+  shape: 2,
   name: 'NIST NVD (KEV)',
   kind: 'vuln',
   parent: 'nvd',

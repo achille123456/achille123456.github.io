@@ -187,6 +187,26 @@ test('a list that suddenly shrinks is not believed at once', async () => {
   await go();
   assert.deepEqual(state.big.data, [3]);
 });
+test('a source is read again at once when its connector starts to keep more', async () => {
+  let calls = 0;
+  const c = {
+      id: 'grown',
+      name: 'g',
+      kind: 'x',
+      home: '',
+      every: 10080,
+      hosts: ['g.example'],
+      run: async () => ({ data: [++calls], n: 1 }),
+    },
+    state = {},
+    go = (o) => collect(state, { now: NOW, env: {}, connectors: [{ ...c, ...o }], pause: quick });
+  await go();
+  await go();
+  assert.equal(calls, 1);
+  await go({ shape: 2 });
+  await go({ shape: 2 });
+  assert.equal(calls, 2);
+});
 test('keys and addresses never reach a public error message', () => {
   const env = { CLOUDFLARE_RADAR_TOKEN: 'super-secret-token', NVD_API_KEY: 'another-secret' };
   assert.doesNotMatch(

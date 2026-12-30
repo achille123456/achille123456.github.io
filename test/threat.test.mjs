@@ -231,7 +231,7 @@ test('a harmless address quoted by a report never becomes an indicator', async (
           : [],
     }),
   });
-  assert.ok(lists.data.name.includes('ipecho.net') && !lists.data.name.includes(EVIL));
+  assert.deepEqual(lists.data.name, ['ipecho.net']);
   const ioc = ['8.8.8.8', '9.0.7.9', 'ipecho.net', '45.155.205.233', 'bad-thing.example-evil.top'],
     out = build(
       {
