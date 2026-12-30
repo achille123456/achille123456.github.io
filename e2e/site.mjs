@@ -253,6 +253,16 @@ test('a search finds a known address, disarmed, and sends only two characters of
     .getByText(ip.replace(/\.(\d+)$/, '[.]$1'), { exact: true })
     .first()
     .waitFor({ timeout: 5000 });
+  // Risk, confidence and freshness are told apart, each with its reason; other indicators are one click away.
+  assert.equal(await p.locator('.lab li').count(), 3);
+  for (const x of await p.locator('.lab small').allTextContents()) assert.ok(x.length > 10, x);
+  const next = p.locator('.res .btns button', { hasText: 'Same network' });
+  if (await next.count()) {
+    await next.click();
+    assert.ok((await p.locator('.pivs li').count()) > 0);
+    await p.locator('.pivs button').first().click();
+    await p.waitForFunction((v) => !document.querySelector('.res .val')?.textContent.includes(v), ip.split('.').pop());
+  }
   assert.ok(asked.length && asked.every((u) => !u.includes(ip)), asked.join(' '));
   await c.close();
 });

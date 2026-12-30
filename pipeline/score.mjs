@@ -51,3 +51,38 @@ export function confidence(records, kind, now = Date.now()) {
   }
   return Math.round(Math.min(99, top + (from.size > 1 ? 15 : 0)));
 }
+/** Sources that looked at the thing itself, and for which it belongs to the attack. The others only saw it take part. */
+const OWN = new Set([
+    'c2intel',
+    'feodo',
+    'threatfox',
+    'urlhaus',
+    'bazaar',
+    'phishdb',
+    'talos',
+    'unit42',
+    'eset',
+    'otx',
+  ]),
+  CHECKED = new Set(['feodo', 'urlhaus', 'bazaar', 'talos', 'unit42', 'eset']);
+/**
+ * How worried to be, with the reasons. One source that checks nothing is never enough to call a thing malicious:
+ * it stays "to be checked", whatever its score. A single source that examined it stops at "moderate".
+ */
+export function risk(records, conf) {
+  const from = new Set(records.map((r) => r.src)),
+    own = [...from].some((s) => OWN.has(s)),
+    checked = [...from].some((s) => CHECKED.has(s)),
+    why = [`${from.size > 1 ? 'many' : 'one'}_${checked ? 'checked' : 'seen'}`, own ? 'own' : 'part'];
+  if (!from.size) return { level: 'none', why: [] };
+  if (conf < 50) return { level: 'check', why: [...why, 'faded'] };
+  if (from.size < 2 && !checked) return { level: 'check', why };
+  return { level: own && from.size > 1 && conf >= 70 ? 'high' : 'medium', why };
+}
+/** Age of the last sighting. A file never changes: its fingerprint keeps its meaning. */
+export function freshness(last, kind, now = Date.now()) {
+  if (!HALF[kind]) return 'still';
+  if (!last) return 'undated';
+  const d = (now - Date.parse(last)) / 864e5;
+  return d <= 2 ? 'fresh' : d <= 30 ? 'recent' : d <= 90 ? 'old' : 'past';
+}

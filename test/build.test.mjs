@@ -8,7 +8,7 @@ import { networks } from '../pipeline/networks.mjs';
 import { reports, week } from '../pipeline/reports.mjs';
 import { readFileSync } from 'node:fs';
 import { problem } from '../pipeline/schema.mjs';
-import { confidence } from '../pipeline/score.mjs';
+import { confidence, freshness, risk } from '../pipeline/score.mjs';
 import { NOW } from './helpers.mjs';
 
 const bin = Buffer.from(ip4, 'base64'),
@@ -255,4 +255,24 @@ test('time windows never overlap in meaning: an hour is inside a day, a day insi
   assert.equal(w.d1.all.a, 1);
   assert.equal(w.d7.all.a, 2);
   assert.equal(w.d30.all.rwAll, 3);
+});
+test('risk: one source that checks nothing is never enough, whatever its score', () => {
+  const r = (...src) => src.map((x) => ({ src: x }));
+  assert.equal(risk([], 0).level, 'none');
+  for (const x of ['blocklist', 'dshield', 'ipsum', 'c2intel', 'phishdb', 'tweetfeed', 'otx', 'someone-new'])
+    assert.equal(risk(r(x), 99).level, 'check', x);
+  assert.equal(risk(r('blocklist', 'blocklist'), 99).level, 'check');
+  assert.equal(risk(r('blocklist', 'ipsum'), 90).level, 'medium');
+  assert.equal(risk(r('c2intel', 'ipsum'), 80).level, 'high');
+  assert.equal(risk(r('talos'), 90).level, 'medium');
+  assert.equal(risk(r('talos', 'eset'), 20).level, 'check');
+});
+test('freshness: an address ages, a file does not, and a missing date is said', () => {
+  const at = (d) => new Date(NOW - d * 864e5).toISOString();
+  assert.deepEqual(
+    [1, 10, 60, 400].map((d) => freshness(at(d), 'ip', NOW)),
+    ['fresh', 'recent', 'old', 'past'],
+  );
+  assert.equal(freshness(at(400), 'sha256', NOW), 'still');
+  assert.equal(freshness(null, 'domain', NOW), 'undated');
 });

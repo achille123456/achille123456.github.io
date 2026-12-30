@@ -291,7 +291,7 @@ export function vault(count: number[]) {
         return s === hit
           ? [...C.white, 1]
           : hit >= 0
-            ? [0.05, 0.2, 0.32, 0]
+            ? [0.05, 0.32, 0.18, 0]
             : [0.12 + y * 0.5, 0.72 + y * 0.1, 0.44 + y * 0.3, 0.12];
       }),
     );

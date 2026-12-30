@@ -182,6 +182,6 @@ test('the feeds are well-formed whatever the names contain', () => {
       title: 'T',
       keep: () => true,
     });
-  assert.doesNotMatch(x, /<script>/);
+  assert.doesNotMatch(x, /<script/i);
   assert.doesNotMatch(x, /&(?!amp;|lt;|gt;|quot;|#)/);
 });

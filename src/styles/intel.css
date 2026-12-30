@@ -801,3 +801,99 @@ h2.sec[id] {
     animation: none;
   }
 }
+
+/* ── indicator sheet ── */
+.lab {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 10px;
+}
+.lab li {
+  --s: var(--dim);
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 14px 16px;
+  background: var(--lift);
+  border: 1px solid var(--line);
+  border-inline-start: 3px solid var(--s);
+  border-radius: var(--r);
+}
+.lab span {
+  font-size: 13px;
+  color: var(--dim);
+}
+.lab b {
+  font-size: 22px;
+  line-height: 1.2;
+}
+.lab small {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+.lab .is-high {
+  --s: var(--crit);
+}
+.lab .is-medium {
+  --s: #f0862a;
+}
+.lab .is-check {
+  --s: var(--warn);
+}
+.lab .is-a-fresh {
+  --s: var(--ok);
+}
+.lab .is-a-recent,
+.lab .is-a-still {
+  --s: var(--blue);
+}
+.res h3 {
+  margin-block: 8px 6px;
+}
+.life svg {
+  display: block;
+  overflow: visible;
+}
+.life text {
+  fill: var(--soft);
+  font-size: 12.5px;
+}
+.life .day {
+  fill: var(--dim);
+  font-size: 12px;
+}
+.life .rail {
+  stroke: var(--line);
+}
+.life .span {
+  stroke: var(--cyan);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.life circle {
+  fill: var(--blue);
+}
+.life .end {
+  fill: var(--cyan);
+}
+.pivs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 6px 18px;
+  margin-block: 10px;
+}
+.pivs li {
+  min-width: 0;
+}
+.pivs button {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pivs small {
+  display: block;
+  color: var(--dim);
+  font-size: 12.5px;
+}
