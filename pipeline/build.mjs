@@ -3,6 +3,7 @@ import { id, ip4, ip6, sha } from './clean.mjs';
 import { ofDomain } from './countries.mjs';
 import { networks } from './networks.mjs';
 import { reports as periods } from './reports.mjs';
+import { graph, papers } from './graph.mjs';
 import { problem } from './schema.mjs';
 import { BASE, confidence } from './score.mjs';
 import { SERVICES } from './connectors/network.mjs';
@@ -120,16 +121,18 @@ export function build(state, { now, bin, net, days = {}, counts = {} }) {
     epss = data('epss')?.scores ?? {},
     att = data('attack') ?? { groups: [], tech: [], soft: [], camps: [], tactics: [] },
     misp = data('misp') ?? [],
-    c2 = data('c2intel') ?? { items: [], first: {} },
+    quiet = harmless(data('warn')),
+    // An address that a list or a report merely quotes, such as a public DNS server, is not an indicator.
+    c2 = ((d) => ({ ...d, items: d.items.filter((x) => !quiet.has(x.v)) }))(
+      data('c2intel') ?? { items: [], first: {} },
+    ),
     feodo = data('feodo') ?? [],
     phish = data('phishdb') ?? { items: [], first: {} },
     block = data('blocklist') ?? {},
     shield = data('dshield') ?? { ips: [], ports: [], level: null },
     radar = data('radar'),
-    fine = harmless(data('warn')),
-    // An address that a report merely quotes, such as a public DNS server, is not an indicator.
     reports = ['talos', 'unit42', 'eset', 'otx'].flatMap((s) =>
-      (data(s) ?? []).map((r) => ({ ...r, src: s, ioc: (r.ioc ?? []).filter((v) => !fine.has(v)) })),
+      (data(s) ?? []).map((r) => ({ ...r, src: s, ioc: (r.ioc ?? []).filter((v) => !quiet.has(v)) })),
     ),
     ics = data('attackics') ?? { groups: [], tech: [], soft: [], camps: [], tactics: [], assets: [] },
     adv = Object.values(data('csaf')?.list ?? {}),
@@ -907,12 +910,28 @@ export function build(state, { now, bin, net, days = {}, counts = {} }) {
   const national = home('DZ', { claims, press, ips, infraC2, nets, news, misp, windows, cc, where, who, inPress });
   const crit7 = vulns.filter((v) => v.s >= 9 && v.pub >= ago(7).slice(0, 10)).length,
     kev30 = kev.filter((v) => v.added >= ago(30).slice(0, 10)).length;
+  const told = reports.map((r) => ({ ...r, act: mentioned(r.title) })),
+    links = graph({
+      now,
+      att,
+      ics,
+      actors,
+      groups,
+      claims,
+      reports: told,
+      news: threats,
+      advisories,
+      adv,
+      vulns,
+      servers: infraC2.map((x) => ({ ...x, src: 'on' in x ? 'feodo' : 'c2intel' })),
+      M,
+    });
   const actors30 = groups.filter((g) => g.n30).length;
   // Groups are given with their name: a reader should not need a second file to know who G0032 is.
   const nameBy = new Map(actors.map((a) => [a.id, a.name]));
   for (const e of events) if (e.act) e.act = e.act.length ? e.act.map((a) => [a, nameBy.get(a) ?? a]) : undefined;
   for (const c of claims) if (INDUSTRY.has(c.sector) && c.pub > ago(30)) add(c.cc, 'ot30');
-  const C = campaigns({ att, ics, reports: reports.map((r) => ({ ...r, act: mentioned(r.title) })), now }),
+  const C = campaigns({ att, ics, reports: told, now }),
     O = industrial({ advAll, adv, claims, press, ics, vulns, now, sectorOf }),
     S = supply({ packs, vulns, actors, att, news: threats, now }),
     P = places({ claims, actors, news: threats, press, vulns, now });
@@ -1037,6 +1056,7 @@ export function build(state, { now, bin, net, days = {}, counts = {} }) {
       'ot.json': { at: summary.at, ...O },
       'supply.json': { at: summary.at, ...S },
       'places.json': { at: summary.at, places: P },
+      'links.json': { at: summary.at, ...links, urls: papers(told, threats, advisories, adv) },
       'africa.json': { at: summary.at, ...africa({ claims, press, news: threats, months, countries: cc, windows }) },
       // The few flaws shown on the home page, so that it does not need the whole catalogue.
       'first.json': {
@@ -1056,7 +1076,7 @@ export function build(state, { now, bin, net, days = {}, counts = {} }) {
           press,
           months,
           adv,
-          reports: reports.map((r) => ({ ...r, act: mentioned(r.title) })),
+          reports: told,
           packs,
         }),
       },

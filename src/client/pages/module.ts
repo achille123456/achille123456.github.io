@@ -15,6 +15,7 @@ const pages = {
   region: () => import('./region'),
   ot: () => import('./ot'),
   supply: () => import('./supply'),
+  graph: () => import('./graph'),
   campaigns: () => import('./campaigns'),
   matrix: () => import('./matrix'),
   malware: () => import('./malware'),

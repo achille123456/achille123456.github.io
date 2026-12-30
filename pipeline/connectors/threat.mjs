@@ -429,6 +429,8 @@ export const ALWAYS = [
   '208.67.220.220',
   '114.114.114.114',
   '223.5.5.5',
+  // Written in examples, and left in some lists by mistake.
+  '1.2.3.4',
   'dns.google',
   'one.one.one.one',
   'storage.googleapis.com',

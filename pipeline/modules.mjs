@@ -127,7 +127,17 @@ export function malware({ list, att, c2, groups, reports, actors, plain }) {
         (x.w ? 1 : 0) + (x.ot ? 2 : 0),
       ];
     });
-  return { rows, shards, named };
+  const byAtt = new Map(all.filter((x) => x.s).map((x) => [x.s, x.n])),
+    byGroup = new Map(all.filter((x) => x.g).map((x) => [x.g, x.n]));
+  return {
+    rows,
+    shards,
+    named,
+    /** The name shown on the site for an ATT&CK number, for a ransomware group, or for any other spelling. */
+    nameOf: (id) => byAtt.get(id) ?? null,
+    ofGroup: (g) => byGroup.get(g) ?? null,
+    ofName: (n) => names.get(flat(n))?.n ?? null,
+  };
 }
 
 // ── campaigns ─────────────────────────────────────────────────────────────
