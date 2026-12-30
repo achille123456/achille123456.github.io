@@ -1,0 +1,85 @@
+/** ransomware.live: what criminal groups claim, and what the press reports. Two different things, never added together. */
+import { country, date, id, link, list, sha, text } from '../clean.mjs';
+import { ofDomain } from '../countries.mjs';
+
+const API = 'https://api.ransomware.live/v2',
+  base = { home: 'https://www.ransomware.live/', licence: 'Free API, attribution', hosts: ['api.ransomware.live'] };
+const SECTORS = { 'Not Found': null, Other: null, '': null };
+const sector = (s) => { const t = text(s, 50); return t in SECTORS ? null : t; };
+const group = (s) => text(s, 40).toLowerCase();
+/** Victims' names stay out: a claim is an accusation by criminals. A fingerprint of the domain is kept, only to match press reports. */
+export function claim(v, now) {
+  const pub = date(v.discovered, now), g = group(v.group);
+  if (!pub || !g) return null;
+  const at = date(v.attackdate, now);
+  const press = Array.isArray(v.press) ? v.press[0] : v.press;
+  return {
+    id: id('rw', `${v.url || `${v.victim}@${v.group}`}`), g, pub, at: at && Date.parse(at) <= Date.parse(pub) + 864e5 ? at : pub, cc: country(v.country), sector: sector(v.activity),
+    url: link(v.url), press: link(press?.source ?? press?.link) || null, k: v.domain ? sha(String(v.domain).toLowerCase()).slice(0, 12) : null,
+  };
+}
+export const claims = {
+  ...base, id: 'rlive', name: 'ransomware.live', kind: 'ransom', every: 30,
+  async run({ get, now, state, wait }) {
+    // Closed months never change: they are read once. The current and previous month are read again.
+    const months = { ...(state.rlive?.data?.months ?? {}) }, d = new Date(now), want = [];
+    for (let i = 0; i < 12; i++) want.push(new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - i, 1)).toISOString().slice(0, 7));
+    const full = now - (state.rlive?.data?.full ?? 0) > 6 * 36e5;
+    for (const [i, m] of want.entries())
+      if (!months[m] || (i < 2 && full)) {
+        const rows = list(await get(`${API}/victims/${m.slice(0, 4)}/${m.slice(5)}`, { max: 25e6, ms: 60e3 }), 9000).map((v) => claim(v, now)).filter(Boolean);
+        if (rows.length || i < 1) months[m] = rows;
+        await wait(700);
+      }
+    for (const v of list(await get(`${API}/recentvictims`), 300)) {
+      const c = claim(v, now);
+      if (!c) continue;
+      const m = (months[c.pub.slice(0, 7)] ??= []);
+      if (!m.some((x) => x.id === c.id)) m.push(c);
+    }
+    for (const m of Object.keys(months)) if (!want.includes(m)) delete months[m];
+    return { data: { full: full ? now : state.rlive.data.full, months }, n: Object.values(months).reduce((a, m) => a + m.length, 0) };
+  },
+};
+/** This list uses home-made country codes (PO for Poland, PR for Portugal…): the victim's national domain is checked first. */
+const ODD = { PO: 'PL', KO: 'KR', SW: 'SE', KA: 'KZ' };
+export function place(cc, domain) {
+  const d = ofDomain(domain);
+  if (d) return d;
+  return country(ODD[cc] ?? (cc === 'PR' ? null : cc));
+}
+/** An attack told by the press: here the victim is named, because an article already names it. */
+export function report(v, now) {
+  const x = {
+    id: id('in', String(v.link)), title: text(v.title, 180) || text(v.victim, 100), victim: text(v.victim, 100), cc: place(v.country, v.domain), at: date(v.date, now), pub: date(v.added, now) ?? date(v.date, now),
+    url: link(v.url), via: link(v.link), g: typeof v.claim_gang === 'string' ? group(v.claim_gang) : null, k: v.domain ? sha(String(v.domain).toLowerCase()).slice(0, 12) : null,
+  };
+  return x.title && x.at && x.pub && x.url ? x : null;
+}
+export const incidents = {
+  ...base, id: 'rpress', name: 'ransomware.live (press)', parent: 'rlive', kind: 'incident', every: 60,
+  async run({ get, now, state, wait }) {
+    const old = state.rpress?.data, full = now - (old?.full ?? 0) > 12 * 36e5, by = new Map((old?.items ?? []).map((x) => [x.id, x]));
+    if (full) {
+      for (const v of list(await get(`${API}/allcyberattacks`, { max: 40e6, ms: 60e3 }), 60000)) { const x = report(v, now); if (x) by.set(x.id, x); }
+      await wait(700);
+    }
+    for (const v of list(await get(`${API}/recentcyberattacks`, { max: 8e6 }), 400)) { const x = report(v, now); if (x) by.set(x.id, x); }
+    const items = [...by.values()].filter((x) => Date.parse(x.pub) > now - 366 * 864e5);
+    if (!items.length) throw new Error('empty list');
+    return { data: { full: full ? now : old.full, items }, n: items.length };
+  },
+};
+export const groups = {
+  ...base, id: 'rgroups', name: 'ransomware.live (groups)', parent: 'rlive', kind: 'actor', every: 1440,
+  async run({ get, now }) {
+    const items = list(await get(`${API}/groups`, { max: 20e6, ms: 60e3 }), 2000)
+      .map((g) => ({
+        g: group(g.name), alt: text(g.altname === 'None' ? '' : g.altname, 80), what: text(g.description, 500), added: date(g.added_date, now)?.slice(0, 10) ?? null, url: link(g.url),
+        ttp: [...new Set(list(g.ttps, 40).flatMap((t) => list(t.techniques, 80).map((x) => x.technique_id)).filter((x) => /^T\d{4}(\.\d{3})?$/.test(x)))].slice(0, 60),
+      }))
+      .filter((g) => g.g);
+    if (!items.length) throw new Error('empty list');
+    return { data: items, n: items.length };
+  },
+};
