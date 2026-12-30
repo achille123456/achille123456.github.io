@@ -13,4 +13,17 @@ addEventListener('keydown', (e) => {
   burger.setAttribute('aria-expanded', 'false');
   burger.focus();
 });
+/** A soft light follows the mouse over the panels. */
+addEventListener(
+  'pointermove',
+  (e) => {
+    const f = e.pointerType === 'mouse' && (e.target as Element).closest?.<HTMLElement>('.fig, .hero div, .card');
+    if (!f) return;
+    const b = f.getBoundingClientRect();
+    f.style.setProperty('--mx', `${Math.round(e.clientX - b.left)}px`);
+    f.style.setProperty('--my', `${Math.round(e.clientY - b.top)}px`);
+  },
+  { passive: true },
+);
+if ($('#sky')) void import('./scene');
 countVisit();

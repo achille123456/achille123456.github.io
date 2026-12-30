@@ -19,7 +19,7 @@ const still = m === 'ransomware' ? events.filter((e) => e.type === 'ransom' && e
   { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Tellurion', item: new URL(path(lang), Astro.site).href }, { '@type': 'ListItem', position: 2, name: t(nameKey(m)), item: url }] },
 ]}>
   <main id="main" class="wrap">
-    <div class="intro"><h1>{title}</h1><p>{t(lead)}</p><p class="stamp" id="stamp"></p></div>
+    <div class="intro live3"><div id="sc" class="sc"></div><h1>{title}</h1><p>{t(lead)}</p><p class="stamp" id="stamp"></p></div>
     <div id="app" data-page={m}><ul class="rank">{still.map(([a, b]) => <li><span>{a}</span><b>{b}</b></li>)}</ul></div>
     {m === 'incidents' && S && <section class="below"><h2>{t('c_all')}</h2><ul class="cols">{Object.keys(S.countries).filter((c) => S!.countries[c].rw365 || S!.countries[c].inc365).sort((a, b) => nameOf(lang, a).localeCompare(nameOf(lang, b), lang)).map((c) => <li><a href={urlOf(lang, c)}>{nameOf(lang, c)}</a></li>)}</ul></section>}
   </main>

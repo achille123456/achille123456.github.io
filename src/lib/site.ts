@@ -19,6 +19,12 @@ export const nameOf = (l: Lang, cc: string) => new Intl.DisplayNames(LOCALE[l], 
 export const CODES = (LIST as [string, ...unknown[]][]).map((c) => c[0]);
 export const urlOf = (l: Lang, cc: string) => countryPath(l, slugOf(nameOf(l, cc)));
 /** Countries and territories about which there is something to say, including those too small for the map. */
-export const known = [...new Set([...CODES, ...Object.keys(summary?.countries ?? {})])].filter((cc) => { const p = summary?.countries[cc]; return p && (p.rw365 || p.inc365 || p.a || p.c2 || p.apt || p.from); });
+export const known = [...new Set([...CODES, ...Object.keys(summary?.countries ?? {})])].filter((cc) => {
+  const p = summary?.countries[cc];
+  return p && (p.rw365 || p.inc365 || p.a || p.c2 || p.apt || p.from);
+});
 /** JSON-LD is data, but it sits in a script tag: nothing in it may close that tag. */
-export const ld = (x: unknown) => JSON.stringify(x).replace(/</g, '\\u003c').replace(/[\u2028\u2029]/g, '');
+export const ld = (x: unknown) =>
+  JSON.stringify(x)
+    .replace(/</g, '\\u003c')
+    .replace(/[\u2028\u2029]/g, '');

@@ -7,8 +7,23 @@ const nf = new Intl.NumberFormat(loc),
   names = new Intl.DisplayNames(loc, { type: 'region' }),
   rel = new Intl.RelativeTimeFormat(loc, { numeric: 'auto', style: 'short' });
 export const num = (n: number) => nf.format(n);
+/** Whole numbers run up to their value. The final text is there from the start: only the display moves. */
+export function roll(el: HTMLElement, calm: boolean) {
+  const end = el.textContent ?? '',
+    v = Number(end.replace(/\D/g, ''));
+  if (calm || document.hidden || v < 5 || num(v) !== end) return el;
+  const t0 = performance.now(),
+    step = (t: number) => {
+      const k = Math.min(1, Math.max(0, t - t0) / 1100);
+      el.textContent = k < 1 ? num(Math.round(v * (1 - (1 - k) ** 4))) : end;
+      if (k < 1) requestAnimationFrame(step);
+    };
+  requestAnimationFrame(step);
+  return el;
+}
 export const short = (n: number) => (n < 10000 ? nf.format(n) : cf.format(n));
-export const pct = (x: number, d = 0) => new Intl.NumberFormat(loc, { style: 'percent', maximumFractionDigits: d }).format(x);
+export const pct = (x: number, d = 0) =>
+  new Intl.NumberFormat(loc, { style: 'percent', maximumFractionDigits: d }).format(x);
 export const place = (cc: string) => {
   try {
     return names.of(cc) ?? cc;
@@ -17,25 +32,75 @@ export const place = (cc: string) => {
   }
 };
 export const placeUrl = (cc: string) => countryPath(lang, slugOf(place(cc)));
-export const day = (d: string | number | Date) => new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(d));
-export const dayShort = (d: string | number | Date) => new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d));
-export const month = (m: string, long = false) => new Intl.DateTimeFormat(loc, { month: long ? 'long' : 'short', ...(long ? { year: 'numeric' } : {}), timeZone: 'UTC' }).format(new Date(`${m}-15`));
+export const day = (d: string | number | Date) =>
+  new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+    new Date(d),
+  );
+export const dayShort = (d: string | number | Date) =>
+  new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d));
+export const month = (m: string, long = false) =>
+  new Intl.DateTimeFormat(loc, {
+    month: long ? 'long' : 'short',
+    ...(long ? { year: 'numeric' } : {}),
+    timeZone: 'UTC',
+  }).format(new Date(`${m}-15`));
 /** Some sources give a day, not an hour: an invented 00:00 is never shown. */
 export const when = (iso: string, onlyDay = false) =>
-  onlyDay || /T(00:00|12:00):00/.test(iso) ? day(iso) : `${new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(iso))} UTC`;
+  onlyDay || /T(00:00|12:00):00/.test(iso)
+    ? day(iso)
+    : `${new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(iso))} UTC`;
 export function ago(iso: string, now = Date.now()) {
   const m = (Date.parse(iso) - now) / 6e4,
     a = Math.abs(m);
   if (/T00:00:00/.test(iso) && a > 1440) return rel.format(Math.round(m / 1440), 'day');
-  return a < 60 ? rel.format(Math.round(m), 'minute') : a < 1440 ? rel.format(Math.round(m / 60), 'hour') : a < 43200 ? rel.format(Math.round(m / 1440), 'day') : rel.format(Math.round(m / 43200), 'month');
+  return a < 60
+    ? rel.format(Math.round(m), 'minute')
+    : a < 1440
+      ? rel.format(Math.round(m / 60), 'hour')
+      : a < 43200
+        ? rel.format(Math.round(m / 1440), 'day')
+        : rel.format(Math.round(m / 43200), 'month');
 }
 /** Disarmed spelling: cannot be clicked, nor turned into a link by a chat or a mail program. */
 export const defang = (v: string) => v.replace(/^http/i, 'hxxp').replace(/\.(?=[^./]*(?:[/:?]|$))/, '[.]');
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 /** Names of sources, for people. */
 export const SOURCE: Record<string, string> = {
-  rlive: 'ransomware.live', rpress: 'ransomware.live', kev: 'CISA KEV', nvd: 'NIST NVD', epss: 'FIRST EPSS', certfr: 'CERT-FR', cisa: 'CISA', talos: 'Cisco Talos', unit42: 'Unit 42', eset: 'ESET', blocklist: 'blocklist.de', dshield: 'SANS ISC / DShield',
-  c2intel: 'C2IntelFeeds', phishdb: 'Phishing.Database', ipsum: 'IPsum', tweetfeed: 'TweetFeed', iscdiary: 'SANS ISC', attack: 'MITRE ATT&CK', misp: 'MISP Galaxy', radar: 'Cloudflare Radar', threatfox: 'ThreatFox', urlhaus: 'URLhaus', bazaar: 'MalwareBazaar', otx: 'AlienVault OTX', certeu: 'CERT-EU', msrc: 'Microsoft', gti: 'Google Threat Intelligence', fortiguard: 'FortiGuard',
+  rlive: 'ransomware.live',
+  rpress: 'ransomware.live',
+  kev: 'CISA KEV',
+  nvd: 'NIST NVD',
+  epss: 'FIRST EPSS',
+  certfr: 'CERT-FR',
+  cisa: 'CISA',
+  talos: 'Cisco Talos',
+  unit42: 'Unit 42',
+  eset: 'ESET',
+  blocklist: 'blocklist.de',
+  dshield: 'SANS ISC / DShield',
+  c2intel: 'C2IntelFeeds',
+  phishdb: 'Phishing.Database',
+  ipsum: 'IPsum',
+  tweetfeed: 'TweetFeed',
+  iscdiary: 'SANS ISC',
+  attack: 'MITRE ATT&CK',
+  misp: 'MISP Galaxy',
+  radar: 'Cloudflare Radar',
+  threatfox: 'ThreatFox',
+  urlhaus: 'URLhaus',
+  bazaar: 'MalwareBazaar',
+  otx: 'AlienVault OTX',
+  certeu: 'CERT-EU',
+  msrc: 'Microsoft',
+  gti: 'Google Threat Intelligence',
+  fortiguard: 'FortiGuard',
 };
 /** One colour per kind of thing, the same everywhere: globe, lists and charts. */
-export const HUE = { attack: '#1e9fd6', ransom: '#e5484d', c2: '#8b6cf0', phish: '#d9730d', kev: '#2f9e6e', incident: '#d6409f' } as const;
+export const HUE = {
+  attack: '#1e9fd6',
+  ransom: '#e5484d',
+  c2: '#8b6cf0',
+  phish: '#d9730d',
+  kev: '#2f9e6e',
+  incident: '#d6409f',
+} as const;

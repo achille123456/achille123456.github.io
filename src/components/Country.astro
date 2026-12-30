@@ -12,7 +12,7 @@ const ev = events.filter((e) => e.cc === cc).slice(0, 15), day = (s: string) => 
   { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Tellurion', item: new URL(path(lang), Astro.site).href }, { '@type': 'ListItem', position: 2, name: t('c_all'), item: new URL(path(lang, 'incidents'), Astro.site).href }, { '@type': 'ListItem', position: 3, name, item: url }] },
 ]}>
   <main id="main" class="wrap">
-    <div class="intro"><p class="crumbs"><a href={path(lang)}>Tellurion</a> / <a href={path(lang, 'incidents')}>{t('c_all')}</a></p><h1>{title}</h1><p>{desc}</p><p class="stamp" id="stamp"></p></div>
+    <div class="intro live3"><div id="sc" class="sc"></div><p class="crumbs"><a href={path(lang)}>Tellurion</a> / <a href={path(lang, 'incidents')}>{t('c_all')}</a></p><h1>{title}</h1><p>{desc}</p><p class="stamp" id="stamp"></p></div>
     <div id="app" data-page="country" data-cc={cc}>
       <dl class="stats">{F.map(([k, v]) => <div><dt>{t(k)}</dt><dd>{num(lang, v ?? 0)}</dd></div>)}</dl>
       <h2 class="sec">{t('c_recent')}</h2>

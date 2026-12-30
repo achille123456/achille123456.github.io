@@ -2,20 +2,39 @@
 import { country, cve, cves, date, feed, id, link, list, text } from '../clean.mjs';
 
 export const kev = {
-  id: 'kev', name: 'CISA KEV', kind: 'vuln', home: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', licence: 'CC0 1.0', every: 60,
+  id: 'kev',
+  name: 'CISA KEV',
+  kind: 'vuln',
+  home: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
+  licence: 'CC0 1.0',
+  every: 60,
   hosts: ['www.cisa.gov', 'raw.githubusercontent.com'],
   async run({ get, now }) {
     let j;
     try {
-      j = await get('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', { max: 12e6 });
+      j = await get('https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json', {
+        max: 12e6,
+      });
     } catch {
-      j = await get('https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json', { max: 12e6 });
+      j = await get('https://raw.githubusercontent.com/cisagov/kev-data/develop/known_exploited_vulnerabilities.json', {
+        max: 12e6,
+      });
     }
     const items = list(j.vulnerabilities, 9000)
       .map((v) => ({
-        cve: cve(v.cveID), vendor: text(v.vendorProject, 60), product: text(v.product, 80), name: text(v.vulnerabilityName, 160), what: text(v.shortDescription, 420),
-        added: date(v.dateAdded, now)?.slice(0, 10), due: date(v.dueDate, now + 400 * 864e5)?.slice(0, 10) ?? null, ransom: v.knownRansomwareCampaignUse === 'Known',
-        refs: String(v.notes ?? '').split(/\s*;\s*/).map(link).filter((u) => u && !/nvd\.nist\.gov|\/bod-/.test(u)).slice(0, 4),
+        cve: cve(v.cveID),
+        vendor: text(v.vendorProject, 60),
+        product: text(v.product, 80),
+        name: text(v.vulnerabilityName, 160),
+        what: text(v.shortDescription, 420),
+        added: date(v.dateAdded, now)?.slice(0, 10),
+        due: date(v.dueDate, now + 400 * 864e5)?.slice(0, 10) ?? null,
+        ransom: v.knownRansomwareCampaignUse === 'Known',
+        refs: String(v.notes ?? '')
+          .split(/\s*;\s*/)
+          .map(link)
+          .filter((u) => u && !/nvd\.nist\.gov|\/bod-/.test(u))
+          .slice(0, 4),
       }))
       .filter((v) => v.cve && v.added);
     if (items.length < 500) throw new Error('catalogue looks truncated');
@@ -31,18 +50,41 @@ export function nvdItem(c, now) {
     s = Number(best?.cvssData?.baseScore),
     aff = list(list(c?.affected)[0]?.affectedData)[0];
   return {
-    cve: cve(c?.id), pub: date(c?.published, now), mod: date(c?.lastModified, now), what: text(list(c?.descriptions).find((d) => d.lang === 'en')?.value, 420),
-    cvss: s >= 0 && s <= 10 ? s : null, v: text(best?.cvssData?.version, 4) || null, vector: text(best?.cvssData?.attackVector, 20) || null,
-    cwe: [...new Set(list(c?.weaknesses).flatMap((w) => list(w.description).map((d) => d.value)).filter((w) => /^CWE-\d+$/.test(w)))].slice(0, 3),
-    vendor: text(aff?.vendor, 60).replace(/^n\/a$/i, ''), product: text(aff?.product, 80).replace(/^n\/a$/i, ''),
-    refs: [...list(c?.references)].sort((a, b) => (b.tags?.includes('Patch') ? 1 : 0) - (a.tags?.includes('Patch') ? 1 : 0)).map((r) => link(r.url)).filter(Boolean).slice(0, 4),
+    cve: cve(c?.id),
+    pub: date(c?.published, now),
+    mod: date(c?.lastModified, now),
+    what: text(list(c?.descriptions).find((d) => d.lang === 'en')?.value, 420),
+    cvss: s >= 0 && s <= 10 ? s : null,
+    v: text(best?.cvssData?.version, 4) || null,
+    vector: text(best?.cvssData?.attackVector, 20) || null,
+    cwe: [
+      ...new Set(
+        list(c?.weaknesses)
+          .flatMap((w) => list(w.description).map((d) => d.value))
+          .filter((w) => /^CWE-\d+$/.test(w)),
+      ),
+    ].slice(0, 3),
+    vendor: text(aff?.vendor, 60).replace(/^n\/a$/i, ''),
+    product: text(aff?.product, 80).replace(/^n\/a$/i, ''),
+    refs: [...list(c?.references)]
+      .sort((a, b) => (b.tags?.includes('Patch') ? 1 : 0) - (a.tags?.includes('Patch') ? 1 : 0))
+      .map((r) => link(r.url))
+      .filter(Boolean)
+      .slice(0, 4),
     status: text(c?.vulnStatus, 30),
   };
 }
 const nvdHeaders = (env) => (env.NVD_API_KEY ? { apiKey: env.NVD_API_KEY } : {});
 export const nvd = {
-  id: 'nvd', name: 'NIST NVD', kind: 'vuln', home: 'https://nvd.nist.gov/', licence: 'Public domain (US)', every: 120, hosts: ['services.nvd.nist.gov'],
-  quota: '5 requests / 30 s', optionalKey: 'NVD_API_KEY',
+  id: 'nvd',
+  name: 'NIST NVD',
+  kind: 'vuln',
+  home: 'https://nvd.nist.gov/',
+  licence: 'Public domain (US)',
+  every: 120,
+  hosts: ['services.nvd.nist.gov'],
+  quota: '5 requests / 30 s',
+  optionalKey: 'NVD_API_KEY',
   async run({ get, now, env, wait }) {
     const span = `pubStartDate=${new Date(now - 14 * 864e5).toISOString().slice(0, 19)}.000&pubEndDate=${new Date(now).toISOString().slice(0, 19)}.000`,
       got = new Map();
@@ -62,11 +104,23 @@ export const nvd = {
   },
 };
 export const nvdkev = {
-  id: 'nvdkev', name: 'NIST NVD (KEV)', kind: 'vuln', parent: 'nvd', home: 'https://nvd.nist.gov/', licence: 'Public domain (US)', every: 720, hosts: ['services.nvd.nist.gov'], optionalKey: 'NVD_API_KEY',
+  id: 'nvdkev',
+  name: 'NIST NVD (KEV)',
+  kind: 'vuln',
+  parent: 'nvd',
+  home: 'https://nvd.nist.gov/',
+  licence: 'Public domain (US)',
+  every: 720,
+  hosts: ['services.nvd.nist.gov'],
+  optionalKey: 'NVD_API_KEY',
   async run({ get, now, env, wait }) {
     const out = {};
     for (let i = 0, total = 1; i < total && i < 6000; i += 1000) {
-      const j = await get(`${NVD}?hasKev&resultsPerPage=1000&startIndex=${i}`, { headers: nvdHeaders(env), max: 60e6, ms: 80e3 });
+      const j = await get(`${NVD}?hasKev&resultsPerPage=1000&startIndex=${i}`, {
+        headers: nvdHeaders(env),
+        max: 60e6,
+        ms: 80e3,
+      });
       total = Number(j.totalResults) || 0;
       for (const x of list(j.vulnerabilities)) {
         const v = nvdItem(x.cve, now);
@@ -80,17 +134,27 @@ export const nvdkev = {
   },
 };
 export const epss = {
-  id: 'epss', name: 'FIRST EPSS', kind: 'vuln', home: 'https://www.first.org/epss/', licence: 'Free use with attribution', every: 720, hosts: ['api.first.org'],
+  id: 'epss',
+  name: 'FIRST EPSS',
+  kind: 'vuln',
+  home: 'https://www.first.org/epss/',
+  licence: 'Free use with attribution',
+  every: 720,
+  hosts: ['api.first.org'],
   after: ['kev', 'nvd'],
   async run({ get, state }) {
-    const want = [...new Set([...(state.kev?.data ?? []).map((v) => v.cve), ...(state.nvd?.data?.items ?? []).map((v) => v.cve)])].slice(0, 5000),
+    const want = [
+        ...new Set([...(state.kev?.data ?? []).map((v) => v.cve), ...(state.nvd?.data?.items ?? []).map((v) => v.cve)]),
+      ].slice(0, 5000),
       out = {};
     let day = '';
     for (let i = 0; i < want.length; i += 100) {
       const j = await get(`https://api.first.org/data/v1/epss?limit=100&cve=${want.slice(i, i + 100).join(',')}`);
       for (const x of list(j.data)) {
-        const p = Number(x.epss), q = Number(x.percentile);
-        if (cve(x.cve) && p >= 0 && p <= 1 && q >= 0 && q <= 1) out[x.cve] = [Math.round(p * 1e4) / 1e4, Math.round(q * 1e3) / 1e3];
+        const p = Number(x.epss),
+          q = Number(x.percentile);
+        if (cve(x.cve) && p >= 0 && p <= 1 && q >= 0 && q <= 1)
+          out[x.cve] = [Math.round(p * 1e4) / 1e4, Math.round(q * 1e3) / 1e3];
         day ||= text(x.date, 10);
       }
     }
@@ -100,31 +164,71 @@ export const epss = {
 };
 /** An advisory feed: each entry becomes one event, dated by its publisher. */
 const advisories = (o, grade) => ({
-  kind: 'advisory', every: 60, ...o,
+  kind: 'advisory',
+  every: 60,
+  ...o,
   async run({ get, now }) {
     const items = [];
     for (const u of o.urls)
       for (const x of feed(await get(u, { as: 'text', max: 12e6 }), 80)) {
-        const title = text(x.title, 180), url = link(x.link), at = date(x.date, now);
+        const title = text(x.title, 180),
+          url = link(x.link),
+          at = date(x.date, now);
         if (!title || !url || !at || !o.own.includes(new URL(url).hostname)) continue;
-        items.push({ id: id(o.id, url), title, url, at, cves: cves(`${x.title} ${x.body}`), sum: text(x.body, 320), sev: grade(url, title), cc: country(o.cc) });
+        items.push({
+          id: id(o.id, url),
+          title,
+          url,
+          at,
+          cves: cves(`${x.title} ${x.body}`),
+          sum: text(x.body, 320),
+          sev: grade(url, title),
+          cc: country(o.cc),
+        });
       }
     if (!items.length) throw new Error('empty feed');
     return { data: items, n: items.length };
   },
 });
 export const certfr = advisories(
-  { id: 'certfr', name: 'CERT-FR (ANSSI)', home: 'https://www.cert.ssi.gouv.fr/', licence: 'Licence Ouverte 2.0', hosts: ['www.cert.ssi.gouv.fr', 'www.cert.cyber.gouv.fr', 'cert.cyber.gouv.fr'],
-    own: ['www.cert.ssi.gouv.fr', 'www.cert.cyber.gouv.fr', 'cert.cyber.gouv.fr'], urls: ['https://www.cert.ssi.gouv.fr/feed/'], lang: 'fr' },
+  {
+    id: 'certfr',
+    name: 'CERT-FR (ANSSI)',
+    home: 'https://www.cert.ssi.gouv.fr/',
+    licence: 'Licence Ouverte 2.0',
+    hosts: ['www.cert.ssi.gouv.fr', 'www.cert.cyber.gouv.fr', 'cert.cyber.gouv.fr'],
+    own: ['www.cert.ssi.gouv.fr', 'www.cert.cyber.gouv.fr', 'cert.cyber.gouv.fr'],
+    urls: ['https://www.cert.ssi.gouv.fr/feed/'],
+    lang: 'fr',
+  },
   (u) => (u.includes('/alerte/') ? 'critical' : u.includes('/cti/') ? 'high' : 'medium'),
 );
 export const cisa = advisories(
-  { id: 'cisa', name: 'CISA', home: 'https://www.cisa.gov/news-events/cybersecurity-advisories', licence: 'Public domain (US)', hosts: ['www.cisa.gov'], own: ['www.cisa.gov'],
-    urls: ['https://www.cisa.gov/cybersecurity-advisories/all.xml'], lang: 'en' },
+  {
+    id: 'cisa',
+    name: 'CISA',
+    home: 'https://www.cisa.gov/news-events/cybersecurity-advisories',
+    licence: 'Public domain (US)',
+    hosts: ['www.cisa.gov'],
+    own: ['www.cisa.gov'],
+    urls: ['https://www.cisa.gov/cybersecurity-advisories/all.xml'],
+    lang: 'en',
+  },
   (u) => (/\/alerts\//.test(u) ? 'high' : 'medium'),
 );
 export const iscdiary = advisories(
-  { id: 'iscdiary', name: 'SANS ISC (diaries)', parent: 'dshield', home: 'https://isc.sans.edu/', licence: 'CC BY-NC-SA 4.0', hosts: ['isc.sans.edu'], own: ['isc.sans.edu'], urls: ['https://isc.sans.edu/rssfeed.xml'], lang: 'en', every: 120 },
+  {
+    id: 'iscdiary',
+    name: 'SANS ISC (diaries)',
+    parent: 'dshield',
+    home: 'https://isc.sans.edu/',
+    licence: 'CC BY-NC-SA 4.0',
+    hosts: ['isc.sans.edu'],
+    own: ['isc.sans.edu'],
+    urls: ['https://isc.sans.edu/rssfeed.xml'],
+    lang: 'en',
+    every: 120,
+  },
   () => 'medium',
 );
 export { advisories };

@@ -3,8 +3,32 @@
  *   the source sets the start, a second independent source adds 15, age takes away.
  */
 export const BASE = {
-  kev: 98, certfr: 95, cisa: 95, nvd: 90, talos: 90, eset: 90, unit42: 88, misp: 60, attack: 90, rpress: 70, rlive: 40,
-  c2intel: 65, blocklist: 60, dshield: 60, phishdb: 60, ipsum: 45, threatfox: 75, urlhaus: 80, bazaar: 85, otx: 55, tweetfeed: 55, iscdiary: 85, certeu: 95, msrc: 90, gti: 90, fortiguard: 88,
+  kev: 98,
+  certfr: 95,
+  cisa: 95,
+  nvd: 90,
+  talos: 90,
+  eset: 90,
+  unit42: 88,
+  misp: 60,
+  attack: 90,
+  rpress: 70,
+  rlive: 40,
+  c2intel: 65,
+  blocklist: 60,
+  dshield: 60,
+  phishdb: 60,
+  ipsum: 45,
+  threatfox: 75,
+  urlhaus: 80,
+  bazaar: 85,
+  otx: 55,
+  tweetfeed: 55,
+  iscdiary: 85,
+  certeu: 95,
+  msrc: 90,
+  gti: 90,
+  fortiguard: 88,
 };
 /** Days after which an address or a name loses half its confidence. File hashes do not age. */
 const HALF = { ip: 14, domain: 60, url: 30 };

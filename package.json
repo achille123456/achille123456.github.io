@@ -13,9 +13,10 @@
     "assets": "node scripts/make-atlas.mjs && node scripts/make-countries.mjs",
     "check": "astro check",
     "build": "node scripts/data.mjs && astro build",
-    "preview": "astro preview",
+    "preview": "node scripts/serve.mjs",
     "test": "node --test test/*.test.mjs",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "e2e": "node --test e2e/site.mjs"
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",
@@ -27,6 +28,8 @@
     "@ip-location-db/iptoasn-country": "^2.3.2026061719",
     "@types/node": "^26.6.12",
     "all-the-cities": "^3.1.0",
+    "axe-core": "^4.14.1",
+    "playwright": "^1.63.0",
     "prettier": "^3.10.3",
     "sharp": "^0.35.6",
     "topojson-client": "^3.1.0",

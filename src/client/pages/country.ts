@@ -3,12 +3,33 @@ import { file } from '../country';
 import { load, type Ev, type Ransom, type Series, type Summary } from '../lib/data';
 import { $, h } from '../lib/dom';
 import { detail } from '../lib/events';
+import { timeline } from '../scenes';
 import { ago, lang, t } from '../lib/fmt';
 export default async function (app: HTMLElement) {
-  const [S, { events: E }, SE, R] = await Promise.all([load<Summary>('summary.json'), load<{ events: Ev[] }>('events.json'), load<Series>('series.json'), load<Ransom>('ransomware.json')]), cc = app.dataset.cc!;
+  const [S, { events: E }, SE, R] = await Promise.all([
+      load<Summary>('summary.json'),
+      load<{ events: Ev[] }>('events.json'),
+      load<Series>('series.json'),
+      load<Ransom>('ransomware.json'),
+    ]),
+    cc = app.dataset.cc!;
   $('#stamp')!.textContent = t('updated', { t: ago(S.at) });
   const el = file(cc, { S, E, SE, R }, { close: () => {}, open: detail });
   el.querySelector('.head')?.remove();
   el.querySelector('.go')?.remove();
-  app.replaceChildren(el, h('p', { class: 'more sec' }, h('a', { class: 'btn', href: `${path(lang)}?c=${cc}` }, t('c_on')), h('a', { class: 'btn', href: `${path(lang, 'ransomware')}?p=365&c=${cc}` }, t('r_victims')), h('a', { class: 'btn', href: `${path(lang, 'ips')}?c=${cc}` }, t('ips'))));
+  app.replaceChildren(
+    el,
+    h(
+      'p',
+      { class: 'more sec' },
+      h('a', { class: 'btn', href: `${path(lang)}?c=${cc}` }, t('c_on')),
+      h('a', { class: 'btn', href: `${path(lang, 'ransomware')}?p=365&c=${cc}` }, t('r_victims')),
+      h('a', { class: 'btn', href: `${path(lang, 'ips')}?c=${cc}` }, t('ips')),
+    ),
+  );
+  void timeline(
+    E.filter((e) => e.cc === cc),
+    detail,
+    true,
+  );
 }

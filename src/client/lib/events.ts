@@ -5,7 +5,13 @@ import { ago, cap, lang, place, SOURCE, t, when } from './fmt';
 
 export const groupName = (g: string) => (g === g.toLowerCase() ? cap(g) : g);
 export const headline = (e: Ev) =>
-  e.type === 'ransom' ? (e.who ? t('claim_v', { g: groupName(e.g!), v: e.who }) : e.sector ? t('claim_s', { g: groupName(e.g!), s: sector(lang, e.sector).toLocaleLowerCase(lang) }) : t('claim', { g: groupName(e.g!) })) : (e.title ?? '');
+  e.type === 'ransom'
+    ? e.who
+      ? t('claim_v', { g: groupName(e.g!), v: e.who })
+      : e.sector
+        ? t('claim_s', { g: groupName(e.g!), s: sector(lang, e.sector).toLocaleLowerCase(lang) })
+        : t('claim', { g: groupName(e.g!) })
+    : (e.title ?? '');
 export const sevTag = (e: Pick<Ev, 'sev'>) => h('span', { class: `sev ${e.sev}` }, t(`s_${e.sev}`));
 export const typeTag = (e: Pick<Ev, 'type'>) => h('span', { class: `type ${e.type}` }, t(`e_${e.type}`));
 
@@ -13,15 +19,30 @@ export function row(e: Ev, open: (e: Ev) => void) {
   return h(
     'li',
     { class: `ev ${e.type}` },
-    h('button', { type: 'button', on: { click: () => open(e) } },
+    h(
+      'button',
+      { type: 'button', on: { click: () => open(e) } },
       h('span', { class: 'l1' }, typeTag(e), h('time', { datetime: e.pub }, ago(e.pub))),
       h('span', { class: 'l2' }, headline(e)),
-      h('span', { class: 'l3' }, sevTag(e), h('span', null, e.cc ? place(e.cc) : t('k_none')), h('span', null, SOURCE[e.src] ?? e.src), h('span', { class: `st ${e.status}` }, t(`ss_${e.status}`))),
+      h(
+        'span',
+        { class: 'l3' },
+        sevTag(e),
+        e.cc || e.type === 'ransom' || e.type === 'incident'
+          ? h('span', null, e.cc ? place(e.cc) : t('c_unknown'))
+          : null,
+        h('span', null, SOURCE[e.src] ?? e.src),
+        h('span', { class: `st ${e.status}` }, t(`ss_${e.status}`)),
+      ),
     ),
   );
 }
 export const facts = (rows: [string, Node | string | null | undefined | false][]) =>
-  h('dl', { class: 'facts' }, rows.filter((r) => r[1]).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v as Node))));
+  h(
+    'dl',
+    { class: 'facts' },
+    rows.filter((r) => r[1]).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v as Node))),
+  );
 export const meter = (n: number) => h('span', { class: 'meter', style: { '--v': `${n}%` } }, h('i'), `${n}/100`);
 
 let box: HTMLDialogElement | null = null;
@@ -32,7 +53,15 @@ export function dialog(title: string, ...kids: (Node | string | null | false | u
     box.addEventListener('click', (e) => e.target === box && box!.close());
     document.body.append(box);
   }
-  box.replaceChildren(h('header', null, h('h2', { id: 'dlg-t' }, title), h('button', { type: 'button', class: 'x', 'aria-label': t('close'), on: { click: () => box!.close() } }, '×')), h('div', { class: 'in' }, kids as Node[]));
+  box.replaceChildren(
+    h(
+      'header',
+      null,
+      h('h2', { id: 'dlg-t' }, title),
+      h('button', { type: 'button', class: 'x', 'aria-label': t('close'), on: { click: () => box!.close() } }, '×'),
+    ),
+    h('div', { class: 'in' }, kids as Node[]),
+  );
   if (!box.open) box.showModal();
   box.scrollTop = 0;
   return box;
@@ -61,6 +90,12 @@ export function detail(e: Ev) {
     ]),
     e.type === 'report' && e.n ? h('p', null, t('k_iocs', { n: e.n })) : null,
     e.type === 'ransom' && h('p', { class: 'note' }, t('k_named')),
-    h('p', { class: 'go' }, out(e.url, t('k_original')), e.press ? out(e.press, t('k_press')) : null, e.via ? out(e.via, 'ransomware.live') : null),
+    h(
+      'p',
+      { class: 'go' },
+      out(e.url, t('k_original')),
+      e.press ? out(e.press, t('k_press')) : null,
+      e.via ? out(e.via, 'ransomware.live') : null,
+    ),
   );
 }
