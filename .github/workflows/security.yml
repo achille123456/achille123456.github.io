@@ -60,19 +60,22 @@ jobs:
   browsers:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy: { fail-fast: false, matrix: { browser: [chromium, firefox, webkit] } }
+    strategy: { fail-fast: false, matrix: { browser: [chromium, firefox, webkit, msedge] } }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { ref: source, persist-credentials: false }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 24, cache: npm }
       - run: npm ci --ignore-scripts
+      # Edge is already on the runner.
       - run: npx playwright install --with-deps "$BROWSER"
+        if: matrix.browser != 'msedge'
         env: { BROWSER: '${{ matrix.browser }}' }
       - run: |
           mkdir live
           if git fetch -q --depth 1 origin live; then git archive FETCH_HEAD | tar x -C live; fi
-          if [ ! -f live/v1/summary.json ]; then rm -rf live && node pipeline/run.mjs live; fi
+          if [ ! -f live/v1/news.json ]; then node pipeline/run.mjs live; fi
+          if [ ! -f live/world/snapshot.json ]; then node pipeline/world.mjs live; fi
       - run: SITE_URL="https://${GITHUB_REPOSITORY#*/}" npm run build
       - run: npm test
       - run: npm run e2e

@@ -1,0 +1,1 @@
+for(let e of document.querySelectorAll(`[data-copy]`))e.addEventListener(`click`,async()=>{let t=e.textContent;try{await navigator.clipboard.writeText(document.querySelector(`.embed-code code`).textContent),e.textContent=e.dataset.done,setTimeout(()=>e.textContent=t,2500)}catch{getSelection()?.selectAllChildren(document.querySelector(`.embed-code pre`))}});
