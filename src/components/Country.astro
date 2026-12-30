@@ -1,0 +1,25 @@
+---
+import Base from '../layouts/Base.astro';
+import { dict, path, sector, type Lang } from '../i18n';
+import { events, known, nameOf, num, summary as S, urlOf } from '../lib/site';
+const { lang, cc } = Astro.props as { lang: Lang; cc: string };
+const t = dict(lang), name = nameOf(lang, cc), p = S!.countries[cc] ?? {}, title = t('c_title', { c: name }), desc = t('c_desc', { c: name }), alt = { en: urlOf('en', cc), fr: urlOf('fr', cc) }, url = new URL(alt[lang], Astro.site).href;
+const F = [['c_rw30', p.rw30], ['c_rw365', p.rw365], ['c_inc', p.inc365], ['c_a', p.a], ['c_c2', p.c2], ['c_ph', p.ph], ['c_apt', p.apt], ['c_from', p.from]] as const;
+const ev = events.filter((e) => e.cc === cc).slice(0, 15), day = (s: string) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(s));
+---
+<Base lang={lang} title={`${title} | Tellurion`} desc={desc} alt={alt} data={[
+  { '@type': 'WebPage', '@id': url, url, name: title, description: desc, inLanguage: lang, isPartOf: { '@id': new URL('/#site', Astro.site).href }, dateModified: S?.at, about: { '@type': 'Country', name } },
+  { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Tellurion', item: new URL(path(lang), Astro.site).href }, { '@type': 'ListItem', position: 2, name: t('c_all'), item: new URL(path(lang, 'incidents'), Astro.site).href }, { '@type': 'ListItem', position: 3, name, item: url }] },
+]}>
+  <main id="main" class="wrap">
+    <div class="intro"><p class="crumbs"><a href={path(lang)}>Tellurion</a> / <a href={path(lang, 'incidents')}>{t('c_all')}</a></p><h1>{title}</h1><p>{desc}</p><p class="stamp" id="stamp"></p></div>
+    <div id="app" data-page="country" data-cc={cc}>
+      <dl class="stats">{F.map(([k, v]) => <div><dt>{t(k)}</dt><dd>{num(lang, v ?? 0)}</dd></div>)}</dl>
+      <h2 class="sec">{t('c_recent')}</h2>
+      <ul class="rank">{ev.map((e) => <li><span>{e.title ?? (e.who ? t('claim_v', { g: e.g!, v: e.who }) : e.sector ? t('claim_s', { g: e.g!, s: sector(lang, e.sector) }) : t('claim', { g: e.g! }))}</span><b>{day(e.pub)}</b></li>)}</ul>
+      <p class="note">{t('c_note')}</p>
+    </div>
+    <section class="below"><h2>{t('c_all')}</h2><ul class="cols">{[...known].sort((a, b) => nameOf(lang, a).localeCompare(nameOf(lang, b), lang)).map((c) => <li><a href={urlOf(lang, c)} aria-current={c === cc ? 'page' : undefined}>{nameOf(lang, c)}</a></li>)}</ul></section>
+  </main>
+  <script>import '../client/pages/module';</script>
+</Base>

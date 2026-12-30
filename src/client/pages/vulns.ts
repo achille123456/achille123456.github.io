@@ -1,0 +1,60 @@
+import { bars, columns, figure, hideTip, showTip } from '../lib/charts';
+import { load, type Summary, type Vuln } from '../lib/data';
+import { $, h, onWidth, out, s } from '../lib/dom';
+import { dialog, facts } from '../lib/events';
+import { ago, day, HUE, month, num, pct, SOURCE, t } from '../lib/fmt';
+import { filters, fold, grow, hero, table } from '../lib/table';
+const sev = (x: number | null) => (x === null ? null : x >= 9 ? 'critical' : x >= 7 ? 'high' : x >= 4 ? 'medium' : 'low');
+const score = (v: Vuln) => { const g = sev(v.s); return g ? h('span', { class: `sev ${g}`, title: t(`s_${g}`) }, v.s!.toFixed(1)) : '–'; };
+export default async function (app: HTMLElement) {
+  const [{ at, vulns }, S] = await Promise.all([load<{ at: string; epss: string | null; vulns: Vuln[] }>('vulns.json'), load<Summary>('summary.json')]);
+  $('#stamp')!.textContent = t('updated', { t: ago(at) });
+  const kev = vulns.filter((v) => v.k);
+  const open = (v: Vuln) => {
+    history.replaceState(null, '', `#${v.c}`);
+    dialog(v.c, h('p', null, h('strong', null, `${v.ve} ${v.p}`)), v.k ? h('p', { class: 'verdict bad' }, t('v_kev')) : null, h('p', null, v.w),
+      facts([['CVSS', v.s !== null && h('span', null, score(v), v.sv ? ` (v${v.sv})` : '')], [t('v_epss_l'), v.e !== null && pct(v.e, 1)], [t('v_added'), v.a && day(v.a)], [t('v_due'), v.d && day(v.d)], [t('k_ransomuse'), v.r && '✓'], ['CWE', v.cwe.join(', ')], [t('k_pub'), v.pub && day(v.pub)], [t('source'), v.k ? 'CISA KEV, NIST NVD, FIRST EPSS' : 'NIST NVD, FIRST EPSS']]),
+      v.adv?.length ? h('div', null, h('h3', null, t('v_adv')), h('ul', null, v.adv.map(([src, title, url]) => h('li', null, out(url, `${SOURCE[src] ?? src} · ${title}`))))) : null,
+      h('div', null, h('h3', null, t('v_refs')), h('ul', null, v.u.map((u) => h('li', null, out(u, new URL(u).hostname + new URL(u).pathname.slice(0, 60)))), h('li', null, out(`https://nvd.nist.gov/vuln/detail/${v.c}`, 'NVD')))));
+  };
+  const list = grow<Vuln>((v) => h('tr', null, h('td', null, h('button', { type: 'button', class: 'k mono', on: { click: () => open(v) } }, v.c), v.r ? h('div', { class: 'note' }, t('v_ransom')) : null), h('td', { class: 'cut' }, h('strong', null, `${v.ve} ${v.p}`), h('div', { class: 'note' }, v.n ?? (v.w.length > 130 ? `${v.w.slice(0, 130).replace(/\s\S*$/, '')}…` : v.w))), h('td', { class: 'r', 'data-h': 'CVSS' }, score(v)), h('td', { class: 'r', 'data-h': 'EPSS' }, v.e === null ? '–' : pct(v.e, v.e < 0.1 ? 1 : 0)), h('td', { class: 'r', 'data-h': `${v.k ? 'KEV' : 'NVD'}` }, v.a ?? v.pub ? day((v.a ?? v.pub)!) : '–')),
+    table([['CVE'], [t('v_product')], ['CVSS', 'r'], ['EPSS', 'r'], [t('r_date'), 'r']]));
+  const f = filters([
+    { id: 'q', label: t('v_find'), wide: true },
+    { id: 'l', label: t('v_set'), options: [['', t('allf')], ['kev', t('v_kev')], ['new', t('v_new')], ['ransom', t('v_ransom')]] },
+    { id: 'sev', label: t('f_sev'), options: [['', t('allf')], ...(['critical', 'high', 'medium', 'low'] as const).map((x) => [x, t(`s_${x}`)] as [string, string])] },
+    { id: 'epss', label: 'EPSS', options: [['', t('allf')], ...['0.1', '0.5', '0.9'].map((x) => [x, `≥ ${pct(Number(x))}`] as [string, string])] },
+    { id: 'p', label: t('f_period'), options: [['', t('allf')], ['7', t('p_7')], ['30', t('p_30')], ['90', t('p_90')], ['365', t('p_365')]] },
+    { id: 'o', label: t('f_sort'), value: 'd', options: [['d', t('r_date')], ['e', 'EPSS'], ['s', 'CVSS']] },
+  ], draw);
+  function draw(v = f.read()) {
+    const q = fold(v.q), since = v.p ? new Date(Date.now() - Number(v.p) * 864e5).toISOString().slice(0, 10) : '', d = (x: Vuln) => x.a ?? x.pub ?? '';
+    const l = vulns.filter((x) => (!v.l || (v.l === 'kev' ? x.k : v.l === 'new' ? !x.k : x.r)) && (!v.sev || sev(x.s) === v.sev) && (!v.epss || (x.e ?? 0) >= Number(v.epss)) && (!since || d(x) >= since) && (!q || q.split(/\s+/).every((w) => fold(`${x.c} ${x.ve} ${x.p} ${x.n ?? ''} ${x.w}`).includes(w))));
+    l.sort(v.o === 'e' ? (a, b) => (b.e ?? -1) - (a.e ?? -1) : v.o === 's' ? (a, b) => (b.s ?? -1) - (a.s ?? -1) : (a, b) => (d(a) < d(b) ? 1 : -1));
+    f.count(l.length, vulns.length);
+    list.show(l);
+  }
+  const by = (k: (v: Vuln) => string | undefined) => { const m = new Map<string, number>(); for (const v of kev) { const x = k(v); if (x) m.set(x, (m.get(x) ?? 0) + 1); } return m; };
+  const ms = [...by((v) => v.a?.slice(0, 7))].sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-36), vend = [...by((v) => v.ve)].sort((a, b) => b[1] - a[1]);
+  const dots = kev.filter((v) => v.s !== null && v.e !== null), el = h('div', { class: 'chart' }), H = 330;
+  onWidth(el, (W) => {
+    const X = (x: number) => 42 + ((x - 2) / 8) * (W - 58), Y = (e: number) => H - 34 - e * (H - 50);
+    const mark = (v: Vuln, e: Element) => { const b = e.getBoundingClientRect(); showTip(b.left + b.width / 2, b.top, v.c, [`${v.ve} ${v.p}`, ''], ['CVSS', v.s!.toFixed(1)], ['EPSS', pct(v.e!, 1)]); };
+    const c = s('g', null, dots.map((v, i) => { const j = (((i * 0.618) % 1) - 0.5) * ((W - 58) / 90); return s('circle', { class: 'dot', cx: (X(Math.max(2, v.s!)) + j).toFixed(1), cy: Y(v.e!).toFixed(1), r: 4, fill: v.r ? HUE.ransom : HUE.kev, 'fill-opacity': 0.62, 'data-i': i }); }));
+    const hit = (e: Event) => { const i = (e.target as Element).getAttribute?.('data-i'); return i === null || i === undefined ? null : dots[Number(i)]; };
+    c.addEventListener('pointerover', (e) => { const v = hit(e); if (v) mark(v, e.target as Element); });
+    c.addEventListener('pointerout', hideTip);
+    c.addEventListener('click', (e) => { const v = hit(e); if (v) { hideTip(); open(v); } });
+    el.replaceChildren(s('svg', { width: W, height: H, role: 'img', 'aria-label': t('v_scatter') }, [0, 0.25, 0.5, 0.75, 1].map((e) => [s('line', { class: 'grid', x1: 42, x2: W, y1: Y(e), y2: Y(e) }), s('text', { x: 36, y: Y(e) + 4, 'text-anchor': 'end' }, pct(e))]), [2, 4, 6, 8, 10].map((x) => s('text', { x: X(x), y: H - 14, 'text-anchor': 'middle' }, x)), s('text', { x: W - 4, y: H - 1, 'text-anchor': 'end' }, 'CVSS →'), s('text', { x: 2, y: 9 }, '↑ EPSS'), c));
+  });
+  app.replaceChildren(
+    hero(['kev', num(S.kpi.kev), t('v_total')], ['kev', num(S.kpi.kev30), t('k4'), t('p_30')], ['ransom', num(S.kpi.kevRansom), t('v_ransom')], ['kev', num(S.kpi.critEpss), t('v_half')], ['attack', S.kpi.published14 === null ? '–' : num(S.kpi.published14), t('v_pub14')]),
+    f.el, list.el,
+    h('div', { class: 'grid2 sec' },
+      h('div', { class: 'full' }, figure(t('v_scatter'), t('v_scatter_s'), el, () => ({ head: ['CVE', 'CVSS', 'EPSS'], rows: [...dots].sort((a, b) => b.e! - a.e!).slice(0, 200).map((v) => [v.c, v.s!, pct(v.e!, 1)]) }), h('p', { class: 'tags' }, h('span', { class: 'dotted kev' }, t('v_kev')), h('span', { class: 'dotted ransom' }, t('v_ransom'))))),
+      figure(t('v_months'), 'CISA KEV', columns({ label: t('v_kev'), color: HUE.kev, x: ms.map((m) => m[0]), y: ms.map((m) => m[1]), name: (i) => month(ms[i][0], true), tick: (i) => (i % 9 === 4 ? month(ms[i][0], true) : null), val: num, height: 240 }), () => ({ head: [t('r_date'), t('v_kev')], rows: ms.map(([m, n]) => [month(m, true), n]).reverse() })),
+      figure(t('v_vendors'), 'CISA KEV', bars({ rows: vend.slice(0, 12).map(([name, v]) => ({ name, v, key: name })), color: HUE.kev, val: num, pick: (x) => { f.set('q', x); f.el.scrollIntoView(); } }), () => ({ head: [t('v_vendors'), 'KEV'], rows: vend.slice(0, 80) }))));
+  draw();
+  const want = vulns.find((v) => `#${v.c}` === location.hash);
+  if (want) open(want);
+}

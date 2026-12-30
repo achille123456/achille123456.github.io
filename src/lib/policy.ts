@@ -1,14 +1,22 @@
-import host from '../../vercel.json';
 import { COUNTER_URL } from './visits';
-
 /**
- * GitHub Pages cannot send headers, so there the page carries the security policy itself.
- * Same rules as vercel.json, plus the address of the collected data. A page cannot declare frame-ancestors.
+ * What a page may do. GitHub Pages cannot send headers, so each page carries its own policy.
+ * No inline script or style, no outside script, picture or font; data only from our own collected files;
+ * and text can never be turned into markup by a script (trusted types).
  */
 const LIVE = import.meta.env.PUBLIC_LIVE as string | undefined;
-const strict = host.headers.flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy')!.value;
-export const policy = LIVE
-  ? strict
-      .replace(/; frame-ancestors [^;]+/, '')
-      .replace("connect-src 'self'", `connect-src 'self' ${new URL(LIVE).origin} ${COUNTER_URL}`.trim())
-  : '';
+export const policy = [
+  "default-src 'none'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' data:",
+  "font-src 'self'",
+  "manifest-src 'self'",
+  `connect-src ${["'self'", LIVE && `${LIVE}/`, COUNTER_URL].filter(Boolean).join(' ')}`,
+  "base-uri 'none'",
+  "form-action 'none'",
+  "object-src 'none'",
+  "require-trusted-types-for 'script'",
+  "trusted-types 'none'",
+  'upgrade-insecure-requests',
+].join('; ');

@@ -1,5 +1,5 @@
 /** Addresses reported or measured by sensor networks and scanners. A location is the country of registration, nothing finer. */
-import { date, ip4, list, text } from '../clean.mjs';
+import { date, indicator, ip4, list, text } from '../clean.mjs';
 
 const lines = (s) => String(s).split(/\r?\n/);
 const hour = (now) => Math.floor(now / 36e5);
@@ -100,6 +100,21 @@ export const ipsum = {
     }
     if (!Object.keys(out).length) throw new Error('empty list');
     return { data: { at: date(s.match(/Last update: ([^\n]+)/)?.[1] ?? '', now), ips: out }, n: Object.keys(out).length };
+  },
+};
+/** What researchers post publicly on X, gathered under CC0. Unchecked, but often hours ahead of every other list. Handles are not kept. */
+export const tweetfeed = {
+  id: 'tweetfeed', name: 'TweetFeed', kind: 'ioc', home: 'https://github.com/0xDanielLopez/TweetFeed', licence: 'CC0 1.0', every: 30, hosts: ['raw.githubusercontent.com'],
+  async run({ get, now, state }) {
+    const old = state.tweetfeed?.data ?? [], by = new Map(old.filter((x) => Date.parse(x.at) > now - 7 * 864e5).map((x) => [x.x, x]));
+    for (const l of lines(await get(`https://raw.githubusercontent.com/0xDanielLopez/TweetFeed/master/${old.length ? 'today' : 'week'}.csv`, { as: 'text', max: 8e6 })).slice(0, 40000)) {
+      const f = l.split(','), at = date(f[0] ?? '', now), x = f.length >= 6 ? indicator(f.slice(3, -2).join(',')) : null;
+      if (!x || !at || x.kind === 'cve' || by.has(x.value)) continue;
+      const tags = (f.at(-2).match(/#[\w-]{2,30}/g) ?? []).map((t) => t.slice(1));
+      by.set(x.value, { x: x.value, tag: text(tags.join(' '), 60), at, ip: x.kind === 'ip' ? x.value : null });
+    }
+    if (!by.size) throw new Error('empty list');
+    return { data: [...by.values()], n: by.size };
   },
 };
 /** Cloudflare Radar: the one source here that publishes both ends of an attack, as shares of blocked traffic. */
