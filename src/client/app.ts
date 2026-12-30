@@ -58,6 +58,10 @@ const unescape = (s: string) => {
     return '';
   }
 };
+// Hosts without a server read the collected files (scripts/live.mjs) instead of the live endpoints.
+const LIVE = import.meta.env.PUBLIC_LIVE as string | undefined,
+  OLD = 2 * 36e5,
+  live = (file: string, endpoint: string) => (LIVE ? `${LIVE}/${file}.json` : endpoint);
 const root = document.querySelector<HTMLElement>('.obs');
 if (root) boot(root);
 
@@ -820,8 +824,8 @@ function boot(root: HTMLElement) {
   }
   async function pullFlights() {
     try {
-      const j = await getJSON('/api/flights', 40000);
-      if (!Array.isArray(j?.planes)) return;
+      const j = await getJSON(live('flights', '/api/flights'), 40000);
+      if (!Array.isArray(j?.planes) || Date.now() - j.at > OLD) return;
       S.planes = j.planes.filter((p: Craft) => Array.isArray(p) && [1, 2, 3, 4, 5].every((i) => Number.isFinite(p[i])));
       globe.setPlanes(
         S.planes.map((p) => [p[1], p[2], p[4], p[5], p[7]] as Plane),
@@ -2239,7 +2243,7 @@ function boot(root: HTMLElement) {
       down = main.every((k) => S.bad.has(k)) && S.data.at;
     root.classList.toggle('off', !!down);
     stale.hidden = !down;
-    if (down) stale.textContent = fill(U.stale, { time: W.time(S.data.at!) });
+    if (down) stale.textContent = fill(U.stale, { time: W.time((topic === 'news' && S.newsAt) || S.data.at!) });
     list();
     drawTimeline();
     touch();
@@ -2273,8 +2277,9 @@ function boot(root: HTMLElement) {
   async function pullNews() {
     let j: { at: number; items: News[] } | null = null;
     try {
-      j = await getJSON(`/api/news?lang=${lang}`, 15000);
-      S.good = Date.now();
+      j = await getJSON(live(`news-${lang}`, `/api/news?lang=${lang}`), 15000);
+      if (!(Date.now() - j!.at < OLD)) throw new Error('old copy');
+      if (!LIVE) S.good = Date.now();
       S.bad.delete('news');
     } catch {
       S.bad.add('news');
@@ -2294,7 +2299,7 @@ function boot(root: HTMLElement) {
   async function pullCyber() {
     let j: Cyber | null = null;
     try {
-      j = await getJSON('/api/cyber', 25000);
+      j = await getJSON(live('cyber', '/api/cyber'), 25000);
     } catch {
       if (!S.cyber.at)
         try {
