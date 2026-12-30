@@ -1,0 +1,17 @@
+version: 2
+updates:
+  - {
+      package-ecosystem: npm,
+      directory: /,
+      target-branch: source,
+      schedule: { interval: weekly },
+      open-pull-requests-limit: 5,
+      groups: { all: { patterns: ['*'], update-types: [minor, patch] } },
+    }
+  - {
+      package-ecosystem: github-actions,
+      directory: /,
+      target-branch: source,
+      schedule: { interval: weekly },
+      groups: { all: { patterns: ['*'] } },
+    }
