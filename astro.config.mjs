@@ -1,11 +1,8 @@
 import { defineConfig } from 'astro/config';
 
-// The address written into canonical links, the sitemap and the embed code. It must be one we own:
-// there is deliberately no default domain, since whoever registered it could take over every embedded globe.
-const { SITE_URL, VERCEL_PROJECT_PRODUCTION_URL: vercel, CF_PAGES_URL: pages } = process.env;
-const site = SITE_URL ?? (vercel ? `https://${vercel}` : pages?.replace(/^https:\/\/[\da-f]{8}\./, 'https://'));
-if (!site)
-  console.warn('SITE_URL is not set: links in this build point to localhost. Fine for a test, not for a release.');
+// The address written into canonical links and the sitemap. It must be one we own, so there is no default.
+const site = process.env.SITE_URL;
+if (!site) console.warn('SITE_URL is not set: links in this build point to localhost. Fine for a test, not for a release.');
 
 export default defineConfig({
   site: site ?? 'http://localhost:4321',

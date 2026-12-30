@@ -1,0 +1,48 @@
+/**
+ * The only way this site puts anything on a page. Text goes in as text, never as markup, and links are
+ * checked: a hostile string from a feed can be displayed but cannot run. There is no innerHTML anywhere.
+ */
+type Child = Node | string | number | null | undefined | false | Child[];
+type Props = Record<string, unknown> & { on?: Record<string, (e: never) => void> };
+const SVG = 'http://www.w3.org/2000/svg';
+export const safeUrl = (u: unknown) => {
+  const s = String(u ?? '');
+  return /^(https?:\/\/|\/(?!\/)|#)/.test(s) ? s : '#';
+};
+function put(el: Element, props: Props | null, kids: Child[]) {
+  for (const [k, v] of Object.entries(props ?? {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'on') for (const [e, f] of Object.entries(v as object)) el.addEventListener(e, f as EventListener);
+    else if (k === 'style') for (const [p, x] of Object.entries(v as object)) (el as HTMLElement).style.setProperty(p, String(x));
+    else if (k.startsWith('on') || k === 'srcdoc') throw new Error(`refused attribute ${k}`);
+    else if (k === 'href' || k === 'src') el.setAttribute(k, safeUrl(v));
+    else el.setAttribute(k, v === true ? '' : String(v));
+  }
+  const add = (c: Child): void => {
+    if (Array.isArray(c)) c.forEach(add);
+    else if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
+  };
+  kids.forEach(add);
+  return el;
+}
+export const h = <K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props | null, ...kids: Child[]) => put(document.createElement(tag), props ?? null, kids) as HTMLElementTagNameMap[K];
+export const s = <K extends keyof SVGElementTagNameMap>(tag: K, props?: Props | null, ...kids: Child[]) => put(document.createElementNS(SVG, tag), props ?? null, kids) as SVGElementTagNameMap[K];
+/** Outside link: never tells the other site where the reader came from, never gives it a handle on this page. */
+export const out = (href: string, ...kids: Child[]) => h('a', { href, target: '_blank', rel: 'noopener noreferrer nofollow', class: 'out' }, ...kids);
+export const $ = <T extends Element = HTMLElement>(q: string, root: ParentNode = document) => root.querySelector<T>(q);
+export const fill = (el: Element, ...kids: Child[]) => {
+  el.replaceChildren();
+  put(el, null, kids);
+};
+/** Runs again when the element changes width; draws nothing while it is hidden. */
+export function onWidth(el: Element, draw: (w: number) => void) {
+  let last = 0;
+  new ResizeObserver(([e]) => {
+    const w = Math.round(e.contentRect.width);
+    if (w > 0 && w !== last) {
+      last = w;
+      draw(w);
+    }
+  }).observe(el);
+}
+export const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;

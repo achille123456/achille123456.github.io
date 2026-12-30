@@ -1,6 +1,6 @@
 {
   "name": "tellurion",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,19 +8,19 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "snapshot": "node scripts/snapshot.mjs",
-    "assets": "node scripts/make-atlas.mjs",
+    "collect": "node pipeline/run.mjs live",
+    "data": "node scripts/data.mjs",
+    "assets": "node scripts/make-atlas.mjs && node scripts/make-countries.mjs",
     "check": "astro check",
-    "build": "node scripts/snapshot.mjs && astro build",
+    "build": "node scripts/data.mjs && astro build",
     "preview": "astro preview",
     "test": "node --test test/*.test.mjs",
     "format": "prettier --write ."
   },
   "dependencies": {
     "@fontsource-variable/archivo": "^6.0.1",
-    "astro": "^7.5.5",
-    "hls.js": "^1.7.5",
-    "satellite.js": "^6.0.2"
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "astro": "^7.5.5"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",

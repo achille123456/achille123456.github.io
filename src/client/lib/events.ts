@@ -1,0 +1,66 @@
+import { sector } from '../../i18n';
+import type { Ev } from './data';
+import { h, out } from './dom';
+import { ago, cap, lang, place, SOURCE, t, when } from './fmt';
+
+export const groupName = (g: string) => (g === g.toLowerCase() ? cap(g) : g);
+export const headline = (e: Ev) =>
+  e.type === 'ransom' ? (e.who ? t('claim_v', { g: groupName(e.g!), v: e.who }) : e.sector ? t('claim_s', { g: groupName(e.g!), s: sector(lang, e.sector).toLocaleLowerCase(lang) }) : t('claim', { g: groupName(e.g!) })) : (e.title ?? '');
+export const sevTag = (e: Pick<Ev, 'sev'>) => h('span', { class: `sev ${e.sev}` }, t(`s_${e.sev}`));
+export const typeTag = (e: Pick<Ev, 'type'>) => h('span', { class: `type ${e.type}` }, t(`e_${e.type}`));
+
+export function row(e: Ev, open: (e: Ev) => void) {
+  return h(
+    'li',
+    { class: `ev ${e.type}` },
+    h('button', { type: 'button', on: { click: () => open(e) } },
+      h('span', { class: 'l1' }, typeTag(e), h('time', { datetime: e.pub }, ago(e.pub))),
+      h('span', { class: 'l2' }, headline(e)),
+      h('span', { class: 'l3' }, sevTag(e), h('span', null, e.cc ? place(e.cc) : t('k_none')), h('span', null, SOURCE[e.src] ?? e.src), h('span', { class: `st ${e.status}` }, t(`ss_${e.status}`))),
+    ),
+  );
+}
+export const facts = (rows: [string, Node | string | null | undefined | false][]) =>
+  h('dl', { class: 'facts' }, rows.filter((r) => r[1]).map(([k, v]) => h('div', null, h('dt', null, k), h('dd', null, v as Node))));
+export const meter = (n: number) => h('span', { class: 'meter', style: { '--v': `${n}%` } }, h('i'), `${n}/100`);
+
+let box: HTMLDialogElement | null = null;
+/** One dialog for the whole page: focus goes in, Escape closes, focus comes back. */
+export function dialog(title: string, ...kids: (Node | string | null | false | undefined)[]) {
+  if (!box) {
+    box = h('dialog', { class: 'sheet', 'aria-labelledby': 'dlg-t' });
+    box.addEventListener('click', (e) => e.target === box && box!.close());
+    document.body.append(box);
+  }
+  box.replaceChildren(h('header', null, h('h2', { id: 'dlg-t' }, title), h('button', { type: 'button', class: 'x', 'aria-label': t('close'), on: { click: () => box!.close() } }, '×')), h('div', { class: 'in' }, kids as Node[]));
+  if (!box.open) box.showModal();
+  box.scrollTop = 0;
+  return box;
+}
+export function detail(e: Ev) {
+  dialog(
+    headline(e),
+    h('p', { class: 'tags' }, typeTag(e), sevTag(e)),
+    h('p', { class: `verdict ${e.status}` }, t(`st_${e.status}`)),
+    e.sum && h('p', null, e.sum),
+    facts([
+      [t('k_group'), e.g && groupName(e.g)],
+      [t('k_sector'), e.sector && sector(lang, e.sector)],
+      [t('k_who'), e.who ?? (e.type === 'ransom' && t('k_nameless'))],
+      [t('k_site'), e.dom],
+      [t('k_where'), (e.type === 'ransom' || e.type === 'incident') && (e.cc ? place(e.cc) : t('k_none'))],
+      ['CVE', e.cve?.join(', ')],
+      ['CVSS', e.cvss ? String(e.cvss) : null],
+      [t('k_ransomuse'), e.ransom && '✓'],
+      [t('k_at'), when(e.at, !!e.day)],
+      [t('k_pub'), when(e.pub, !!e.day)],
+      [t('k_seen'), when(e.seen)],
+      [t('f_conf'), meter(e.conf)],
+      [t('source'), SOURCE[e.src] ?? e.src],
+      [t('k_id'), h('code', null, e.id)],
+    ]),
+    e.type === 'report' && e.n ? h('p', null, t('k_iocs', { n: e.n })) : null,
+    e.type === 'ransom' && h('p', { class: 'note' }, t('k_named')),
+    h('p', { class: 'go' }, out(e.url, t('k_original')), e.press ? out(e.press, t('k_press')) : null, e.via ? out(e.via, 'ransomware.live') : null),
+  );
+}

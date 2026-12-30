@@ -123,4 +123,8 @@ export const cisa = advisories(
     urls: ['https://www.cisa.gov/cybersecurity-advisories/all.xml'], lang: 'en' },
   (u) => (/\/alerts\//.test(u) ? 'high' : 'medium'),
 );
+export const iscdiary = advisories(
+  { id: 'iscdiary', name: 'SANS ISC (diaries)', parent: 'dshield', home: 'https://isc.sans.edu/', licence: 'CC BY-NC-SA 4.0', hosts: ['isc.sans.edu'], own: ['isc.sans.edu'], urls: ['https://isc.sans.edu/rssfeed.xml'], lang: 'en', every: 120 },
+  () => 'medium',
+);
 export { advisories };

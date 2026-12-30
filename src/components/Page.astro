@@ -1,0 +1,27 @@
+---
+import Base from '../layouts/Base.astro';
+import { dict, nameKey, path, sector, type Key, type Lang, type Module } from '../i18n';
+import { events, health, nameOf, num, summary as S, urlOf } from '../lib/site';
+const { lang, m } = Astro.props as { lang: Lang; m: Exclude<Module, 'map' | 'method'> };
+const t = dict(lang), title = t(`t_${m}` as Key), desc = t(`d_${m}` as Key), url = new URL(path(lang, m), Astro.site).href;
+const lead = { incidents: 'd_incidents', ransomware: 'r_lead', vulns: 'v_lead', ips: 'x_lead', actors: 'a_lead', ioc: 'i_lead', analytics: 'n_lead', sources: 'o_lead' }[m] as Key;
+const day = (s: string) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(s));
+const head = (e: (typeof events)[number]) => e.title ?? (e.who ? t('claim_v', { g: e.g!, v: e.who }) : null) ?? (e.sector ? t('claim_s', { g: e.g!, s: sector(lang, e.sector) }) : t('claim', { g: e.g! }));
+// The same facts in plain HTML: read by search engines and by anyone without JavaScript, replaced by the live view otherwise.
+const still = m === 'ransomware' ? events.filter((e) => e.type === 'ransom' && e.who).slice(0, 60).map((e) => [head(e), day(e.pub)])
+  : m === 'sources' ? (health?.sources ?? []).map((s) => [s.name, t(`o_${s.status}` as Key)])
+  : m === 'vulns' ? events.filter((e) => e.type === 'kev').slice(0, 30).map((e) => [e.title!, day(e.pub)])
+  : m === 'incidents' ? events.filter((e) => e.type !== 'ransom').slice(0, 30).map((e) => [head(e), day(e.pub)])
+  : m === 'analytics' ? (S?.top30 ?? []).map(([cc, n]) => [nameOf(lang, cc), num(lang, n)]) : [];
+---
+<Base lang={lang} title={`${title} | Tellurion`} desc={desc} at={m} data={[
+  { '@type': 'WebPage', '@id': url, url, name: title, description: desc, inLanguage: lang, isPartOf: { '@id': new URL('/#site', Astro.site).href }, dateModified: S?.at },
+  { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Tellurion', item: new URL(path(lang), Astro.site).href }, { '@type': 'ListItem', position: 2, name: t(nameKey(m)), item: url }] },
+]}>
+  <main id="main" class="wrap">
+    <div class="intro"><h1>{title}</h1><p>{t(lead)}</p><p class="stamp" id="stamp"></p></div>
+    <div id="app" data-page={m}><ul class="rank">{still.map(([a, b]) => <li><span>{a}</span><b>{b}</b></li>)}</ul></div>
+    {m === 'incidents' && S && <section class="below"><h2>{t('c_all')}</h2><ul class="cols">{Object.keys(S.countries).filter((c) => S!.countries[c].rw365 || S!.countries[c].inc365).sort((a, b) => nameOf(lang, a).localeCompare(nameOf(lang, b), lang)).map((c) => <li><a href={urlOf(lang, c)}>{nameOf(lang, c)}</a></li>)}</ul></section>}
+  </main>
+  <script>import '../client/pages/module';</script>
+</Base>

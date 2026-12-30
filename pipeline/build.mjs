@@ -1,9 +1,9 @@
 /** Turns what the connectors stored into the public files. Pure: same input, same output, no network. */
 import codes from '../src/data/ip-codes.mjs';
-import { id, sha } from './clean.mjs';
+import { id, ip4, sha } from './clean.mjs';
 import { ISO } from './countries.mjs';
 import { problem } from './schema.mjs';
-import { BASE } from './score.mjs';
+import { BASE, confidence } from './score.mjs';
 import { SERVICES } from './connectors/network.mjs';
 
 const DAY = 864e5,
@@ -66,7 +66,7 @@ export function build(state, { now, bin, days = {} }) {
     const s = ` ${t.toLowerCase().replace(/[^a-z\d]+/g, ' ')} `;
     return [...new Set(longAlias.filter(([a]) => s.includes(` ${a.toLowerCase().replace(/[^a-z\d]+/g, ' ')} `)).map((x) => x[1]))].slice(0, 5);
   };
-  const advisories = ['certfr', 'cisa', 'certeu', 'msrc', 'gti', 'fortiguard'].flatMap((s) => (data(s) ?? []).map((a) => ({ ...a, src: s })));
+  const advisories = ['certfr', 'cisa', 'iscdiary', 'certeu', 'msrc', 'gti', 'fortiguard'].flatMap((s) => (data(s) ?? []).map((a) => ({ ...a, src: s })));
   const advOf = new Map();
   for (const a of advisories) for (const c of a.cves) advOf.set(c, [...(advOf.get(c) ?? []), [a.src, a.title, a.url]].slice(0, 6));
 
@@ -77,13 +77,13 @@ export function build(state, { now, bin, days = {} }) {
     if (c.pub > since) {
       const p = c.k && inPress.get(c.k),
         near = p && Math.abs(Date.parse(p.at) - Date.parse(c.at)) < 45 * DAY;
-      raw.push({ id: c.id, type: 'ransom', src: 'rlive', at: c.at, pub: c.pub, seen: seenAt('rlive'), cc: c.cc, loc: 'victim', sev: 'medium', status: 'claimed', conf: BASE.rlive + (near || c.press ? 25 : 0), url: c.url || 'https://www.ransomware.live/', g: c.g, sector: c.sector, press: c.press ?? (near ? p.url : null), rel: near ? [p.id] : undefined });
+      raw.push({ id: c.id, type: 'ransom', src: 'rlive', at: c.at, pub: c.pub, seen: seenAt('rlive'), cc: c.cc, loc: 'victim', sev: 'medium', status: 'claimed', conf: BASE.rlive + (near || c.press ? 25 : 0), url: c.url || 'https://www.ransomware.live/', g: c.g, who: c.v ?? undefined, dom: c.d ?? undefined, sector: c.sector, press: c.press ?? (near ? p.url : null), rel: near ? [p.id] : undefined });
     }
   for (const p of press) if (p.at > since) raw.push({ id: p.id, type: 'incident', src: 'rpress', at: p.at, pub: p.pub, seen: seenAt('rpress'), cc: p.cc, loc: 'victim', sev: 'high', status: 'reported', conf: BASE.rpress, url: p.url, title: p.title, who: p.victim, via: p.via });
   for (const v of kev) if (v.added > since.slice(0, 10)) raw.push({ id: id('kev', v.cve), type: 'kev', src: 'kev', at: `${v.added}T12:00:00.000Z`, day: 1, pub: `${v.added}T12:00:00.000Z`, seen: seenAt('kev'), cc: null, sev: 'critical', status: 'official', conf: BASE.kev, url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog', title: `${v.cve} · ${v.vendor} ${v.product}`, cve: [v.cve], ransom: v.ransom || undefined });
   const inKev = new Set(kev.map((v) => v.cve));
   for (const v of crit) if (!inKev.has(v.cve) && v.pub && v.cvss >= 9) raw.push({ id: id('cve', v.cve), type: 'cve', src: 'nvd', at: v.pub, pub: v.pub, seen: seenAt('nvd'), cc: null, sev: 'high', status: 'official', conf: BASE.nvd, url: `https://nvd.nist.gov/vuln/detail/${v.cve}`, title: `${v.cve}${v.vendor || v.product ? ` · ${[v.vendor, v.product].filter(Boolean).join(' ')}` : ''}`, cve: [v.cve], cvss: v.cvss });
-  for (const a of advisories) if (a.at > since) raw.push({ id: a.id, type: 'advisory', src: a.src, at: a.at, pub: a.at, seen: seenAt(a.src), cc: null, sev: a.sev, status: 'official', conf: BASE[a.src] ?? 80, url: a.url, title: a.title, sum: a.sum || undefined, cve: a.cves.length ? a.cves : undefined });
+  for (const a of advisories) if (a.at > since) raw.push({ id: a.id, type: 'advisory', src: a.src, at: a.at, pub: a.at, seen: seenAt(a.src), cc: null, sev: a.sev, status: a.src === 'iscdiary' ? 'reported' : 'official', conf: BASE[a.src] ?? 80, url: a.url, title: a.title, sum: a.sum || undefined, cve: a.cves.length ? a.cves : undefined });
   for (const r of reports) if (r.at > since) raw.push({ id: id('rep', r.id), type: 'report', src: r.src, at: r.at, day: 1, pub: r.at, seen: seenAt(r.src), cc: null, sev: 'medium', status: 'reported', conf: BASE[r.src], url: r.url, title: r.title, n: r.ioc.length, act: mentioned(r.title) });
   let dropped = 0;
   const once = new Set(),
@@ -102,7 +102,10 @@ export function build(state, { now, bin, days = {} }) {
 
   // ── indicators ──────────────────────────────────────────────────────────
   const slow = new Map(), fast = new Map(), inSources = new Map();
+  // Every malicious address in one table: who reports it, for what, when, and how sure we are.
+  const table = new Map(), BIT = { blocklist: 1, dshield: 2, c2intel: 4, phishdb: 8, ipsum: 16 };
   const put = (store, value, rec) => {
+    if (ip4(value) && !['talos', 'unit42', 'eset', 'otx'].includes(rec[0])) (table.get(value) ?? table.set(value, []).get(value)).push(rec);
     const k = sha(value).slice(0, 14);
     (store.get(k) ?? store.set(k, []).get(k)).push(rec);
     if (!['ipsum'].includes(rec[0])) (inSources.get(k) ?? inSources.set(k, new Set()).get(k)).add(rec[0]);
@@ -146,13 +149,19 @@ export function build(state, { now, bin, days = {} }) {
     for (const v of r.ioc) put(slow, v, [r.src, r.id, r.at?.slice(0, 10) ?? null, null, null]);
     if (r.at > ago(1)) new24 += r.ioc.length;
   }
-  for (const s of ['threatfox', 'urlhaus', 'bazaar'])
+  for (const s of ['threatfox', 'urlhaus', 'bazaar', 'tweetfeed'])
     for (const x of data(s) ?? []) {
       const c = x.ip ? where(x.ip) : null;
       put(slow, x.x, [s, x.tag, x.at.slice(0, 13) + 'Z', x.at.slice(0, 10), c]);
       if (x.at > ago(1)) new24++;
       if (x.c2) add(c, 'c2');
     }
+  const ips = [...table].map(([ip, l]) => {
+    const what = [...new Set(l.flatMap(([s, tag]) => (s === 'blocklist' ? tag.split(',') : s === 'c2intel' ? [tag] : s === 'tweetfeed' || s === 'threatfox' || s === 'urlhaus' ? [tag].filter(Boolean) : [])))].join(',');
+    const last = l.map((r) => r[3]).filter(Boolean).sort().at(-1) ?? null;
+    const conf = confidence(l.map((r) => ({ src: r[0], n: r[0] === 'ipsum' ? Number(r[1]) : undefined, last: r[3]?.replace(/^(.{13})Z$/, '$1:00Z') })), 'ip', now);
+    return [ip, l[0][4], l.reduce((a, r) => a | (BIT[r[0]] ?? 32), 0), what, l.find((r) => r[0] === 'ipsum')?.[1] | 0, last, conf];
+  }).sort((a, b) => b[6] - a[6] || ((a[5] ?? '') < (b[5] ?? '') ? 1 : -1) || (a[0] < b[0] ? -1 : 1));
   const pairs = new Map();
   for (const s of inSources.values()) if (s.size > 1) { const l = [...s].sort(); for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) pairs.set(`${l[i]} ${l[j]}`, (pairs.get(`${l[i]} ${l[j]}`) ?? 0) + 1); }
   const shards = (m) => {
@@ -204,6 +213,8 @@ export function build(state, { now, bin, days = {} }) {
     noCountry30: l30.filter((c) => !c.cc).length, noSector30: l30.filter((c) => !c.sector).length,
   };
 
+  const victims = Object.fromEntries(months.map((m) => [`victims/${m}.json`, { at: new Date(now).toISOString(), rows: claims.filter((c) => c.pub.startsWith(m)).map((c) => { const p = c.k && inPress.get(c.k); return [c.id, c.pub, c.at, c.g, c.v ?? null, c.d ?? null, c.cc, c.sector, c.url || null, c.press ?? (p && Math.abs(Date.parse(p.at) - Date.parse(c.at)) < 45 * DAY ? p.url : null)]; }) }]));
+
   // ── vulnerabilities ─────────────────────────────────────────────────────
   const old = ago(365).slice(0, 10), critBy = new Map(crit.map((v) => [v.cve, v]));
   const vulns = kev.map((v) => {
@@ -232,7 +243,7 @@ export function build(state, { now, bin, days = {} }) {
     at: new Date(now).toISOString(), level: shield.level,
     kpi: {
       obs24, obsSince: Number.isFinite(known) ? iso(known) : null, services, new24, critical7: crit7, published14: data('nvd')?.published14 ?? null, claims1: ransomware.d1, claims7: ransomware.d7, claims30: ransomware.d30, claimsPrev30: ransomware.p30, groups30: actors30,
-      incidents30: press.filter((p) => p.at > ago(30)).length, kev30, kev: kev.length, kevRansom: kev.filter((v) => v.ransom).length, c2: c2.items.length, phishing: phish.items.length, actors: att.groups.length, attributed: misp.filter((m) => m.from).length, reports: reports.length, indicators: slow.size + [...fast.keys()].filter((k) => !slow.has(k)).length, critEpss: vulns.filter((v) => v.k && v.e >= 0.5).length,
+      incidents30: press.filter((p) => p.at > ago(30)).length, kev30, kev: kev.length, kevRansom: kev.filter((v) => v.ransom).length, ips: ips.length, c2: c2.items.length, phishing: phish.items.length, actors: att.groups.length, attributed: misp.filter((m) => m.from).length, reports: reports.length, indicators: slow.size + [...fast.keys()].filter((k) => !slow.has(k)).length, critEpss: vulns.filter((v) => v.k && v.e >= 0.5).length,
     },
     countries: cc, ports: shield.ports, top30: ransomware.cc30.slice(0, 8), sectors30: ransomware.sec30.slice(0, 8),
     flows: { apt: [...flows].map(([k, g]) => [k.slice(0, 2), k.slice(2), g.length, g.slice(0, 6)]).sort((a, b) => b[2] - a[2]), web: radar?.web ?? null, ddos: radar?.ddos ?? null, ddosTarget: radar?.target ?? null },
@@ -240,7 +251,8 @@ export function build(state, { now, bin, days = {} }) {
   return {
     files: {
       'summary.json': summary, 'events.json': { at: summary.at, events }, 'series.json': { days: cal, ransom: sRansom, kev: sKev, press: sPress, geo, attack: days }, 'ransomware.json': ransomware, 'vulns.json': { at: summary.at, epss: data('epss')?.day ?? null, vulns },
-      'actors.json': knowledge, 'infra.json': { c2: infraC2.sort((a, b) => ((a.first ?? '') < (b.first ?? '') ? 1 : -1)), top: shield.ips.slice(0, 100).map(([v, n, t]) => ({ v, n, t, cc: where(v) })), overlap: [...pairs].map(([k, n]) => [...k.split(' '), n]).sort((a, b) => b[2] - a[2]) },
+      ...victims, 'ips.json': { at: summary.at, rows: ips },
+      'actors.json': knowledge, 'infra.json': { c2: infraC2.sort((a, b) => ((a.first ?? '') < (b.first ?? '') ? 1 : -1)), top: shield.ips.filter((x) => x[2] >= 5).slice(0, 100).map(([v, n, t]) => ({ v, n, t, cc: where(v) })), overlap: [...pairs].map(([k, n]) => [...k.split(' '), n]).sort((a, b) => b[2] - a[2]) },
     },
     ioc: shards(slow), seen: shards(fast), days, stats: { events: events.length, dropped, indicators: summary.kpi.indicators },
   };

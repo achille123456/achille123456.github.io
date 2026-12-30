@@ -1,0 +1,56 @@
+---
+import Base from '../layouts/Base.astro';
+import { dict, path, type Lang } from '../i18n';
+import { COUNTER } from '../lib/visits';
+const { lang } = Astro.props as { lang: Lang };
+const t = dict(lang), fr = lang === 'fr', url = new URL(path(lang, 'method'), Astro.site).href;
+const LIVE = (import.meta.env.PUBLIC_LIVE as string | undefined) ?? '', REPO = 'https://github.com/achille123456/achille123456.github.io/issues';
+const L = (en: string, f: string) => (fr ? f : en);
+const FAQ: [string, string][] = [
+  [L('Is this live?', 'Est-ce en direct ?'), L('Sources are read several times an hour and the page checks for news every five minutes. Between an attack and its appearance here there is always the time its source takes to publish it: minutes for an attacking address, hours or days for a ransomware claim. Each source shows its own last reading.', 'Les sources sont relues plusieurs fois par heure et la page cherche du nouveau toutes les cinq minutes. Entre une attaque et son apparition ici, il y a toujours le temps que met sa source à la publier : des minutes pour une adresse attaquante, des heures ou des jours pour une revendication. Chaque source affiche sa dernière lecture.')],
+  [L('Does it show every cyber attack in the world?', 'Montre-t-il toutes les cyberattaques du monde ?'), L('No, and no site does. Most attacks are never made public. You see what sensors, researchers, authorities, the press and the criminals themselves publish.', 'Non, et aucun site ne le fait. La plupart des attaques ne sont jamais rendues publiques. Vous voyez ce que publient les capteurs, les chercheurs, les autorités, la presse et les criminels eux-mêmes.')],
+  [L('Is a company named here really a victim?', 'Une entreprise citée ici est-elle vraiment victime ?'), L('Not necessarily. A ransomware group says so on its own site. Some claims are false, recycled or exaggerated. When the press has covered the same organisation, the article is linked.', 'Pas forcément. Un groupe de rançongiciel l’affirme sur son propre site. Certaines revendications sont fausses, recyclées ou gonflées. Quand la presse a parlé de la même organisation, l’article est en lien.')],
+  [L('Why are there few arcs on the globe?', 'Pourquoi si peu d’arcs sur le globe ?'), L('An arc needs a real origin and a real destination. Few sources publish both. The white arcs are published attributions of state-linked groups, added up over years: they are not attacks in progress. We draw nothing we do not know.', 'Un arc suppose une origine et une destination réelles. Peu de sources publient les deux. Les arcs blancs sont des attributions publiées de groupes liés à des États, cumulées sur des années : ce ne sont pas des attaques en cours. Nous ne dessinons rien que nous ne sachions.')],
+];
+---
+<Base lang={lang} title={`${t('t_method')} | Tellurion`} desc={t('d_method')} at="method" data={[{ '@type': 'FAQPage', '@id': url, url, inLanguage: lang, mainEntity: FAQ.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }]}>
+  <main id="main" class="wrap">
+    <div class="intro"><h1>{t('t_method')}</h1><p>{t('d_method')}</p></div>
+    <div class="prose">
+      {FAQ.map(([q, a], i) => <Fragment><h2>{q}</h2><p>{a}</p>{i === 0 && <p><a href={path(lang, 'sources')}>{t('t_sources')}</a></p>}</Fragment>)}
+
+      <h2>{L('Three words that must not be confused', 'Trois mots à ne pas confondre')}</h2>
+      <ul>
+        <li><strong>{t('ss_claimed')}</strong> : {L('said by the attackers. Never counted with the rest.', 'affirmé par les attaquants. Jamais compté avec le reste.')}</li>
+        <li><strong>{t('ss_reported')}</strong> : {L('written by a journalist or a security firm.', 'écrit par un journaliste ou un éditeur de sécurité.')}</li>
+        <li><strong>{t('ss_official')}</strong> : {L('published by a public body such as CISA, ANSSI or NIST.', 'publié par un organisme public comme la CISA, l’ANSSI ou le NIST.')}</li>
+      </ul>
+
+      <h2>{L('How confidence is computed', 'Comment la confiance est calculée')}</h2>
+      <p>{L('Same rule for everyone, from 0 to 100. Each source has a starting value: 98 for the CISA list of exploited flaws, 40 for a claim made by criminals. A second independent source adds 15; a claim that the press has covered gains 25. For an indicator, age then takes away: an IP address loses half its value in 14 days, a link in 30, a domain in 60, because they change hands. A file fingerprint does not age. The score measures how solid the evidence is, not how dangerous the thing is.', 'La même règle pour tous, de 0 à 100. Chaque source a une valeur de départ : 98 pour la liste CISA des failles exploitées, 40 pour une revendication de criminels. Une deuxième source indépendante ajoute 15 ; une revendication dont la presse a parlé gagne 25. Pour un indicateur, l’âge retire ensuite : une adresse IP perd la moitié de sa valeur en 14 jours, un lien en 30, un domaine en 60, car ils changent de main. Une empreinte de fichier ne vieillit pas. La note mesure la solidité de la preuve, pas le danger.')}</p>
+
+      <h2>{L('How severity is chosen', 'Comment la gravité est choisie')}</h2>
+      <p>{L('Critical: a flaw already exploited, or an official alert from CERT-FR. High: a new flaw scored 9 or more, an attack covered by the press, a CISA alert. Medium: a claim, an ordinary bulletin, an investigation. It is a sorting rule, not an assessment of each case.', 'Critique : une faille déjà exploitée, ou une alerte officielle du CERT-FR. Élevée : une faille nouvelle notée 9 ou plus, une attaque relatée par la presse, une alerte de la CISA. Moyenne : une revendication, un bulletin ordinaire, une enquête. C’est une règle de tri, pas une évaluation de chaque cas.')}</p>
+
+      <h2>{L('What a country means', 'Ce que veut dire un pays')}</h2>
+      <p>{L('For a ransomware claim or a press report: the country of the victim, when the source gives it. For an address or a server: the country where the address is registered. It says where the machine is on paper, not who controls it. No attack is ever attributed to a government from an address; the attributions shown are those published by researchers and authorities.', 'Pour une revendication ou un article : le pays de la victime, quand la source le donne. Pour une adresse ou un serveur : le pays où l’adresse est enregistrée. Cela dit où est la machine sur le papier, pas qui la contrôle. Aucune attaque n’est attribuée à un gouvernement à partir d’une adresse ; les attributions affichées sont celles publiées par des chercheurs et des autorités.')}</p>
+
+      <h2 id="names">{L('Organisations named, and corrections', 'Organisations citées et corrections')}</h2>
+      <p>{L('Names come from ransomware.live, which records what ransomware groups publish. They are always shown as claims. Never shown: the stolen files, the text of the threats, the addresses of the criminal sites, names the group masks, and names that may be those of a private person.', 'Les noms viennent de ransomware.live, qui relève ce que publient les groupes de rançongiciel. Ils sont toujours présentés comme des revendications. Jamais affichés : les fichiers volés, le texte des menaces, les adresses des sites criminels, les noms masqués par le groupe et ceux qui pourraient être d’un particulier.')}</p>
+      <p>{L('To have a name corrected or removed, ', 'Pour faire corriger ou retirer un nom, ')}<a href={REPO} rel="noopener noreferrer" target="_blank">{L('open a request', 'ouvrez une demande')}</a>{L('. That page is public: do not write anything confidential there.', '. Cette page est publique : n’y écrivez rien de confidentiel.')}</p>
+
+      <h2>{L('Your privacy', 'Votre vie privée')}</h2>
+      <p>{L('No account, no cookie, no advertising, no outside script. An IOC search happens in your browser: it downloads one of 256 packets of fingerprints and looks inside, so not even we can know what you searched.', 'Pas de compte, pas de cookie, pas de publicité, aucun script extérieur. Une recherche d’IOC se fait dans votre navigateur : il télécharge un paquet d’empreintes parmi 256 et cherche dedans, donc même nous ne pouvons pas savoir ce que vous cherchez.')}{COUNTER && L(' Visits are counted by GoatCounter: page, title, origin site and screen width, nothing else.', ' Les visites sont comptées par GoatCounter : page, titre, site d’origine et largeur d’écran, rien d’autre.')} {L('GitHub, which hosts the site, sees the address of each visitor, as any host does.', 'GitHub, qui héberge le site, voit l’adresse de chaque visiteur, comme tout hébergeur.')}</p>
+
+      <h2>{L('Security, and its limits', 'Sécurité et limites')}</h2>
+      <p>{L('The site is made of plain files: no server, no database and no administration page to attack. Everything received from a source is treated as hostile: size and time limits, fixed list of addresses, checked format, text displayed as text. A strict policy forbids any script other than ours. Indicators are shown disarmed and never contacted.', 'Le site est fait de simples fichiers : ni serveur, ni base de données, ni page d’administration à attaquer. Tout ce qui vient d’une source est traité comme hostile : taille et durée limitées, liste fixe d’adresses, format vérifié, texte affiché comme du texte. Une politique stricte interdit tout script autre que les nôtres. Les indicateurs sont affichés désarmés et jamais contactés.')}</p>
+      <p>{L('No site is perfectly safe. What remains: a source could publish false data, the hosting account could be compromised, and the host does not let us forbid other sites from framing these pages.', 'Aucun site n’est parfaitement sûr. Ce qui reste : une source peut publier de fausses données, le compte d’hébergement peut être compromis, et l’hébergeur ne permet pas d’interdire à d’autres sites d’encadrer ces pages.')}</p>
+
+      <h2>{L('Reuse the data', 'Réutiliser les données')}</h2>
+      <p>{L('The figures are open JSON files, free to read from any program. Each source keeps its licence: SANS ISC and C2IntelFeeds forbid commercial use.', 'Les chiffres sont des fichiers JSON ouverts, lisibles par tout programme. Chaque source garde sa licence : SANS ISC et C2IntelFeeds interdisent l’usage commercial.')}</p>
+      <div class="scroll"><table><tbody>
+        {([['summary.json', L('key figures and countries', 'chiffres clés et pays')], ['events.json', L('events of the last 45 days', 'événements des 45 derniers jours')], ['victims/2026-12.json', L('organisations named, one file per month', 'organisations citées, un fichier par mois')], ['ips.json', L('malicious addresses', 'adresses malveillantes')], ['vulns.json', L('exploited and critical flaws', 'failles exploitées et critiques')], ['actors.json', L('groups, techniques, campaigns', 'groupes, techniques, campagnes')], ['health.json', L('state of each source', 'état de chaque source')]] as const).map(([f, d]) => <tr><th scope="row"><a href={`${LIVE ? `${LIVE}/v1` : '/v1'}/${f.replace('2026-12', new Date().toISOString().slice(0, 7))}`}><code>{f.replace('2026-12', new Date().toISOString().slice(0, 7))}</code></a></th><td>{d}</td></tr>)}
+      </tbody></table></div>
+    </div>
+  </main>
+</Base>

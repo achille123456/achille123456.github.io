@@ -1,7 +1,9 @@
 ---
 import Base from '../layouts/Base.astro';
-import { D, HREFLANG, LANGS, home } from '../i18n';
+import { dict, home, LANGS } from '../i18n';
 ---
-<Base lang="en" title="Page not found | Tellurion" desc="This page does not exist." bare>
-  <main class="lost"><h1>404</h1><p>This page is not on the globe.</p><nav>{LANGS.map((l) => <a href={home(l)} lang={HREFLANG[l]}>{D[l].home.h1}</a>)}</nav></main>
+<Base lang="en" title="404 | Tellurion" desc={dict('en')('nf')} lost>
+  <main id="main" class="wrap">
+    {LANGS.map((l) => <div class="intro" lang={l}><h1>{dict(l)('nf')}</h1><p>{dict(l)('nf_s')}</p><p><a class="btn" href={home(l)}>Tellurion</a></p></div>)}
+  </main>
 </Base>

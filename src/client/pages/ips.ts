@@ -1,0 +1,39 @@
+import { path } from '../../i18n';
+import { bars, figure } from '../lib/charts';
+import { load, watch, type Ip, type Summary } from '../lib/data';
+import { $, h } from '../lib/dom';
+import { meter } from '../lib/events';
+import { ago, defang, HUE, lang, num, place, t } from '../lib/fmt';
+import { filters, fold, grow, hero, table } from '../lib/table';
+const BITS: [number, 'x_a' | 'x_s' | 'x_c' | 'x_p' | 'x_r' | 'x_o', string, string][] = [[1, 'x_a', 'blocklist.de', 'attack'], [2, 'x_s', 'SANS ISC / DShield', 'attack'], [4, 'x_c', 'C2IntelFeeds', 'c2'], [8, 'x_p', 'Phishing.Database', 'phish'], [16, 'x_r', 'IPsum', 'kev'], [32, 'x_o', 'TweetFeed', 'incident']];
+const many = (b: number) => (b & (b - 1)) !== 0;
+export default async function (app: HTMLElement) {
+  let [{ at, rows }, S] = await Promise.all([load<{ at: string; rows: Ip[] }>('ips.json'), load<Summary>('summary.json')]);
+  const ccs = () => { const m = new Map<string, number>(); for (const r of rows) if (r[1]) m.set(r[1], (m.get(r[1]) ?? 0) + 1); return [...m].sort((a, b) => b[1] - a[1]); };
+  const top = ccs(), stamp = () => ($('#stamp')!.textContent = t('updated', { t: ago(at) })), last = (s: string | null) => (s ? (s.length > 10 ? `${s.slice(0, 13)}:00:00Z` : `${s}T00:00:00Z`) : null);
+  const list = grow<Ip>((r) => h('tr', null,
+    h('td', null, h('a', { class: 'k mono', href: `${path(lang, 'ioc')}#${r[0]}` }, defang(r[0]))), h('td', null, r[1] ? place(r[1]) : '–'),
+    h('td', { class: 'cut' }, h('span', { class: 'tags' }, BITS.filter((b) => r[2] & b[0]).map((b) => h('span', { class: `dotted ${b[3]}`, title: b[2] }, t(b[1])))), r[3] || r[4] ? h('div', { class: 'note' }, [r[3].replaceAll(',', ', '), r[4] ? t('x_lists', { n: r[4] }) : ''].filter(Boolean).join(' · ')) : null),
+    h('td', { class: 'r' }, last(r[5]) ? ago(last(r[5])!) : '–'), h('td', { class: 'r' }, meter(r[6])),
+  ), table([['IP'], [t('f_country')], [t('x_what')], [t('i_last'), 'r'], [t('f_conf'), 'r']]));
+  const f = filters([
+    { id: 'q', label: t('x_find'), wide: true },
+    { id: 'k', label: t('x_what'), options: [['', t('allf')], ...BITS.map((b) => [String(b[0]), t(b[1])] as [string, string])] },
+    { id: 'c', label: t('f_country'), options: [['', t('all')], ...top.map(([c]) => [c, place(c)] as [string, string]).sort((a, b) => a[1].localeCompare(b[1]))] },
+    { id: 'p', label: t('f_period'), options: [['', t('allf')], ['1', t('p_1')], ['7', t('p_7')]] },
+    { id: 'conf', label: t('f_conf'), options: [['', t('allf')], ...['50', '70', '90'].map((x) => [x, t('c_min', { n: x })] as [string, string])] },
+  ], draw);
+  function draw(v = f.read()) {
+    const q = fold(v.q).replace(/\[\.\]/g, '.'), since = v.p ? Date.now() - Number(v.p) * 864e5 - 864e5 * (v.p === '7' ? 1 : 0) : 0, num4 = /^[\d.]+$/.test(q);
+    const l = rows.filter((r) => (!v.k || r[2] & Number(v.k)) && (!v.c || r[1] === v.c) && (!since || (r[5] && Date.parse(last(r[5])!) >= since)) && (!v.conf || r[6] >= Number(v.conf)) && (!q || (num4 ? r[0].startsWith(q) : fold(`${r[3]} ${r[1] ? place(r[1]) : ''}`).includes(q))));
+    f.count(l.length, rows.length);
+    list.show(l);
+  }
+  app.replaceChildren(
+    hero(['kev', num(rows.length), t('x_total')], ['attack', num(S.kpi.obs24), t('x_attack')], ['c2', num(rows.filter((r) => r[2] & 4).length), t('x_c2')], ['phish', num(rows.filter((r) => r[2] & 8).length), t('x_phish')], ['incident', num(rows.filter((r) => many(r[2])).length), t('x_two')]),
+    f.el, list.el, h('p', { class: 'note sec' }, t('i_never')),
+    h('div', { class: 'grid2' }, h('div', { class: 'full' }, figure(t('x_countries'), t('x_countries_s'), bars({ rows: top.slice(0, 15).map(([c, v]) => ({ name: place(c), v, key: c })), color: HUE.attack, val: num, pick: (c) => { f.set('c', c); f.el.scrollIntoView(); } }), () => ({ head: [t('f_country'), 'IP'], rows: top.map(([c, n]) => [place(c), n]) })))));
+  stamp();
+  draw();
+  watch<{ at: string; rows: Ip[] }>('ips.json', (x) => { ({ at, rows } = x); stamp(); draw(); });
+}

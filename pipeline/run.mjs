@@ -100,6 +100,7 @@ async function main(dir) {
   await rm(`${dir}/v1.new`, { recursive: true, force: true });
   await mkdir(`${dir}/v1.new/ioc`, { recursive: true });
   await mkdir(`${dir}/v1.new/seen`, { recursive: true });
+  await mkdir(`${dir}/v1.new/victims`, { recursive: true });
   const put = (f, x) => writeFile(`${dir}/v1.new/${f}`, JSON.stringify(x));
   for (const [f, x] of Object.entries(out.files)) await put(f, x);
   await put('health.json', { ...report(state, now, env), stats: out.stats });
