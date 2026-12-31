@@ -2,7 +2,6 @@
 import Logo from './Logo.astro';
 import { GROUPS, LANGS, NAMES, dict, home, nameKey, path, type Key, type Lang, type Spot } from '../i18n';
 import { ICONS } from '../lib/icons';
-import { version } from '../../package.json';
 interface Props { lang: Lang; at?: Spot; to: Record<Lang, string> }
 const { lang, at, to } = Astro.props, t = dict(lang);
 const href = (m: Spot) => (m === 'world' ? (lang === 'fr' ? '/fr/monde/' : '/world/') : path(lang, m));
@@ -43,6 +42,6 @@ const wave = Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${i * 4} ${(1
   <p><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 8.500A7.500 7.500 0 0 0 5.300 9M5 15.500A7.500 7.500 0 0 0 18.700 15M19 4.500v4h-4M5 19.500v-4h4" /></svg><span data-f="at">–</span></p>
   <p class="srcs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.collect} /></svg><span data-f="src">{t('h_wait')}</span></p>
   <svg class="wave" viewBox="0 0 120 16" aria-hidden="true"><path d={wave} /></svg>
-  <p class="ver"><b>Tellurion</b> v{version}</p>
+  <p class="ver"><b>Tellurion</b></p>
 </aside>
 <div id="say" class="say" role="status"></div>
