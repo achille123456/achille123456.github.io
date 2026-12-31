@@ -328,6 +328,48 @@ test('early look at ATT&CK: mobile, a sector, two groups compared, defences in t
   assert.deepEqual(log, []);
   await c.close();
 });
+test('early look at the copilot: answers from the data, cited; what it cannot know is said; nothing typed leaves', async () => {
+  const { p, c, log } = await open('/fr/copilot/', { wait: 1500 }),
+    asked = [];
+  p.on('request', (r) => asked.push(decodeURIComponent(r.url()) + (r.postData() ?? '')));
+  const ask = async (q) => {
+    const n = await p.locator('.given').count();
+    await p.fill('.ask input', q);
+    await p.click('.ask .cta');
+    await p.waitForFunction(
+      (k) => document.querySelectorAll('.given').length > k && document.querySelector('.given').children.length > 1,
+      n,
+      { timeout: 20000 },
+    );
+    return p.locator('.given').first();
+  };
+  const top = await ask('Quels groupes de rançongiciels sont les plus actifs ce mois-ci ?'),
+    said = (await top.locator('.bars li').first().innerText()).split('\n');
+  // The figure given is the one in the files.
+  const from = new Date(Date.now() - 30 * 864e5).toISOString(),
+    many = {};
+  for (const f of readdirSync('dist/v1/victims'))
+    for (const r of JSON.parse(readFileSync(`dist/v1/victims/${f}`, 'utf8')).rows)
+      if ((r[1].length > 10 ? r[1] : `${r[1]}T23`) >= from) many[r[3]] = (many[r[3]] ?? 0) + 1;
+  const best = Math.max(...Object.values(many));
+  assert.ok(Math.abs(Number(said.at(-1).replace(/\D/g, '')) - best) <= best * 0.05, `${said} but ${best} in the files`);
+  assert.match(await top.innerText(), /Revendication/);
+  assert.match(await top.innerText(), /elle peut être fausse ou gonflée/);
+  assert.match(await (await ask('Compare APT28 et Lazarus Group')).innerText(), /ne prouvent pas un lien/);
+  const dz = await (await ask('Que sait-on des attaques en Algérie ?')).innerText();
+  assert.match(dz, /ne veut pas dire peu d’attaques/);
+  assert.match(dz, /n’attribue jamais une attaque à un pays/);
+  const none = await (await ask('Quelle heure est-il chez zzsecretzz ?')).innerText();
+  assert.match(none, /pas compris/);
+  await ask('<img src=x onerror=alert(1)> Qilin');
+  assert.equal(await p.locator('.convo img').count(), 0);
+  assert.deepEqual(
+    asked.filter((u) => /zzsecretzz|onerror/.test(u)),
+    [],
+  );
+  assert.deepEqual(log, []);
+  await c.close();
+});
 test('early look at my watch: following a country lists its events, notes stay, nothing leaves the browser', async () => {
   const { p, c, log } = await open('/fr/ma-veille/', { wait: 1500 }),
     sent = [];
