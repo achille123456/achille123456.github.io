@@ -5,9 +5,10 @@ export const TYPES = ['ransom', 'incident', 'kev', 'cve', 'advisory', 'report', 
 export const SEVERITIES = ['critical', 'high', 'medium', 'low'];
 /**
  * claimed: said by criminals · reported: by the press or a vendor · confirmed: by the organisation itself, on its
- * site or in a notice filed with an authority · official: by a public body · observed: by a sensor or a scan
+ * site or in a notice filed with an authority · official: by a public body · observed: by a sensor or a scan ·
+ * unverified: the press writes "suspected" or "possible" · disputed: the organisation denies it
  */
-export const STATUSES = ['claimed', 'reported', 'confirmed', 'official', 'observed'];
+export const STATUSES = ['claimed', 'reported', 'confirmed', 'official', 'observed', 'unverified', 'disputed'];
 const day = (s) => typeof s === 'string' && Number.isFinite(Date.parse(s));
 const str = (s, n) =>
   typeof s === 'string' && s.length > 0 && s.length <= n && !/[<>\u0000-\u001f\u202a-\u202e\u2066-\u2069]/.test(s);

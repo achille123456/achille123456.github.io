@@ -3,7 +3,7 @@
  * search. Every line comes from a source read by a connector; a link between two things exists only when a source
  * writes it, or when two sources give them the same name.
  */
-import { kindOf } from './connectors/threat.mjs';
+import { isA, kindOf } from './connectors/threat.mjs';
 import { INDUSTRY } from './sectors.mjs';
 import { sha } from './clean.mjs';
 
@@ -48,9 +48,12 @@ export function malware({ list, att, c2, groups, reports, actors, plain }) {
     reach(x, f.n);
   }
   for (const f of by.values()) for (const a of f.a) reach(f, a);
+  // One name, two things: a ransomware gang called Exodus is not the spyware for phones of the same name.
+  const same = (x, s) => x && (x.k !== 'ransomware' || !s.what || /ransom|encrypt|extort|wip(e|ing)/i.test(s.what));
+  const find = (s) => [by.get(flat(s.name)), ...s.alt.map((a) => by.get(flat(a)))].find((x) => same(x, s));
   const icsOnly = new Set(att.ics.map((s) => s.id));
   for (const s of [...att.soft, ...att.ics.filter((x) => !att.soft.some((y) => y.id === x.id))]) {
-    let x = by.get(flat(s.name)) ?? s.alt.map((a) => by.get(flat(a))).find(Boolean);
+    let x = find(s);
     if (!x || x.s) {
       x = { n: s.name, k: '', a: [], w: '', r: [], y: '' };
       by.set(`${flat(s.name)} ${s.id}`, x);
@@ -64,14 +67,39 @@ export function malware({ list, att, c2, groups, reports, actors, plain }) {
     if (icsOnly.has(s.id)) x.ot = 1;
     for (const a of s.alt) reach(x, a);
   }
-  const all = [...by.values()];
+  // Families of the ATT&CK matrix for phones.
+  for (const s of att.mob ?? []) {
+    let x = find(s);
+    if (!x) {
+      x = { n: s.name, k: '', a: s.alt.slice(0, 8), w: '', r: [], y: '' };
+      by.set(`${flat(s.name)} ${s.id}`, x);
+      reach(x, s.name);
+    }
+    if (!x.s) {
+      x.s = s.id;
+      if (s.what) x.w = s.what;
+      x.os = s.os?.length ? s.os : undefined;
+    }
+    x.mob = 1;
+  }
+  const all = [...by.values()],
+    spelt = new Set();
+  for (const x of all) {
+    // The description may say more than the list the name came from.
+    if (x.k !== 'ransomware') x.k = isA(x.w) || x.k || kindOf(x.w);
+    if (/\b(android|ios|iphone)\b/i.test(`${x.n} ${x.w.slice(0, 160)}`)) x.mob = 1;
+    // Two families written the same way: the second one says what it is.
+    if (spelt.has(x.n)) x.n = `${x.n} (${x.k || x.s || 'other'})`;
+    spelt.add(x.n);
+    if (/\b(ICS|SCADA|PLCs?|industrial control)\b/.test(x.w.slice(0, 300))) x.ot = 1;
+  }
   for (const c of c2) {
     const x = names.get(flat(c.tool));
     if (x) x.c2 = (x.c2 ?? 0) + 1;
   }
   for (const g of groups) {
     const x = names.get(flat(g.g)) ?? names.get(flat(`${g.g}ransomware`));
-    if (x && (x.k === 'ransomware' || !x.k)) {
+    if (x && !x.mob && (x.k === 'ransomware' || !x.k)) {
       x.k = 'ransomware';
       x.g = g.g;
       x.n30 = g.n30;
@@ -112,7 +140,7 @@ export function malware({ list, att, c2, groups, reports, actors, plain }) {
         os: x.os,
         u: x.u,
       };
-      // name, kind, aliases, ATT&CK number, first year, servers seen, claims 30 d, reports, number of groups, group, industrial
+      // name, kind, aliases, ATT&CK number, first year, servers seen, claims 30 d, reports, number of groups, group, described 1 · industrial 2 · phone 4
       return [
         x.n,
         x.k,
@@ -124,7 +152,7 @@ export function malware({ list, att, c2, groups, reports, actors, plain }) {
         x.rep ?? 0,
         x.u?.length ?? 0,
         x.g ?? null,
-        (x.w ? 1 : 0) + (x.ot ? 2 : 0),
+        (x.w ? 1 : 0) + (x.ot ? 2 : 0) + (x.mob ? 4 : 0),
       ];
     });
   const byAtt = new Map(all.filter((x) => x.s).map((x) => [x.s, x.n])),
@@ -133,7 +161,7 @@ export function malware({ list, att, c2, groups, reports, actors, plain }) {
     rows,
     shards,
     named,
-    docs: all.map((x) => ({ n: x.n, a: x.a, w: x.w, s: x.s })),
+    docs: all.map((x) => ({ n: x.n, a: x.a, w: x.w, s: x.s, k: x.k })),
     /** The name shown on the site for an ATT&CK number, for a ransomware group, or for any other spelling. */
     nameOf: (id) => byAtt.get(id) ?? null,
     ofGroup: (g) => byGroup.get(g) ?? null,

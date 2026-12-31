@@ -295,9 +295,15 @@ const SAYS = [
   ['wiper', /\bwiper\b/i],
   ['botnet', /\bbotnet\b/i],
   ['backdoor', /\bbackdoor\b/i],
-  ['miner', /\b(coin|crypto)[- ]?miner\b/i],
+  ['miner', /\b(coin|crypto)[- ]?min(er|ing)\b/i],
   ['spyware', /\bspyware|surveillanceware\b/i],
 ];
+/** Written as what the family is, not as something it brings along: "is a worm", not "spreads a worm". */
+const IS = [
+  ['rootkit', /\b(is|as) (an? |the )?([\w-]+[ ,]+){0,5}(rootkit|bootkit)\b|^(an? )?([\w-]+ ){0,3}(rootkit|bootkit)\b/i],
+  ['worm', /\b(is|as) (an? |the )?([\w-]+[ ,]+){0,5}worm\b|^(an? )?([\w-]+ ){0,3}worm\b/i],
+];
+export const isA = (s) => IS.find(([, re]) => re.test((s ?? '').slice(0, 220)))?.[0] ?? '';
 export const kindOf = (s) => SAYS.find(([, re]) => re.test(s ?? ''))?.[0] ?? '';
 const flatName = (s) =>
   String(s)

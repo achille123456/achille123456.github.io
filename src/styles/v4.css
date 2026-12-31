@@ -1152,3 +1152,52 @@ blockquote {
 .heat.few thead td {
   width: 130px;
 }
+
+/* How the story of an attack unfolded, oldest first. */
+.steps {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(120px, 190px) 1fr;
+  gap: 4px 14px;
+  padding: 7px 0 7px 20px;
+  border-inline-start: 1px solid var(--line);
+  margin-inline-start: 5px;
+}
+.steps li::before {
+  content: '';
+  position: absolute;
+  inset: 14px auto auto -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--cyan);
+}
+.steps time {
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.todo ul {
+  margin: 8px 0 0;
+  padding-inline-start: 20px;
+}
+.todo li {
+  margin: 6px 0;
+}
+.verdict.unverified,
+.verdict.disputed {
+  box-shadow: inset 3px 0 #f3d250;
+}
+.st.unverified,
+.st.disputed {
+  font-style: italic;
+}
+@media (width < 560px) {
+  .steps li {
+    grid-template-columns: 1fr;
+  }
+}

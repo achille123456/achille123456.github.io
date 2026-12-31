@@ -50,6 +50,21 @@ export function watch<T extends { at: string }>(file: string, then: (x: T) => vo
 export type CC = string;
 export type EvType =
   'ransom' | 'incident' | 'kev' | 'cve' | 'advisory' | 'report' | 'apt' | 'malware' | 'c2' | 'ot' | 'pkg';
+export type AttackKind =
+  | 'ransomware'
+  | 'leak'
+  | 'ddos'
+  | 'phishing'
+  | 'bec'
+  | 'credentials'
+  | 'spying'
+  | 'botnet'
+  | 'supply'
+  | 'cloud'
+  | 'zeroday'
+  | 'exploit'
+  | 'defaced'
+  | 'ot';
 export interface Ev {
   id: string;
   type: EvType;
@@ -65,7 +80,7 @@ export interface Ev {
   /** What the country is: where the organisation is, or only where a machine is hosted. */
   loc?: 'victim' | 'host';
   sev: 'critical' | 'high' | 'medium' | 'low';
-  status: 'claimed' | 'reported' | 'confirmed' | 'official' | 'observed';
+  status: 'claimed' | 'reported' | 'confirmed' | 'official' | 'observed' | 'unverified' | 'disputed';
   /** 1 look now, 4 for information. Not a severity, not a confidence. */
   pri: 1 | 2 | 3 | 4;
   conf: number;
@@ -93,6 +108,9 @@ export interface Ev {
   /** Who confirms: the organisation itself, or a notice filed with an authority. */
   ok?: 'site' | 'filed';
   mal?: string[];
+  /** Kinds of attack and effects read in the headline. */
+  k?: AttackKind[];
+  hit?: ('maybe' | 'stopped' | 'people' | 'money')[];
   /** Temporary name a vendor gives to a group it follows. */
   grp?: string;
 }
@@ -391,6 +409,24 @@ export interface Servers {
   days: [day: string, listed: number, came: number, left: number, back: number][];
   nets: Record<string, string>;
   rows: Server[];
+}
+/** Malware with time: ties proved by a sentence, and the life of each gang. */
+export type Rel = 'after' | 'from' | 'variant' | 'alike';
+export type Kin = [child: string, parent: string, rel: Rel, said: string, unsure: 0 | 1, att: string | 0];
+export type Gang = [
+  g: string,
+  n: number,
+  first: string,
+  last: string,
+  by: number[],
+  cc: [CC, number][],
+  state: 0 | 1 | 2,
+];
+export interface Evolution {
+  at: string;
+  kin: Kin[];
+  gangs: { years: number[]; rows: Gang[] };
+  dated: [name: string, kind: string, year: number][];
 }
 export interface Infra {
   c2: {

@@ -46,3 +46,12 @@ test('the life of a gang: years counted from its claims, new and silent told apa
   assert.ok(rows.every((r) => r[4].length === years.length && r[4].reduce((a, b) => a + b) === r[1]));
   assert.deepEqual(by.old[5], [['FR', 2]]);
 });
+
+test('a gang and a spyware of the same name stay two families', () => {
+  const gang = { ...f('Exodus', ''), k: 'ransomware' },
+    spy = { ...f('Exodus (S0405)', ''), k: 'spyware' },
+    child = (k) => ({ ...f('Nova', 'Nova is a variant of Exodus.'), k });
+  assert.equal(kin([gang, spy, child('ransomware')])[0][1], 'Exodus');
+  assert.equal(kin([gang, spy, child('spyware')])[0][1], 'Exodus (S0405)');
+  assert.deepEqual(kin([gang, spy, child('loader')]), []);
+});

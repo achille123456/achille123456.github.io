@@ -32,6 +32,7 @@ import { fields } from './fields.mjs';
 import { ledger, pulse } from './ledger.mjs';
 import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
 import { gangs, kin } from './lineage.mjs';
+import { hits, kinds, standing } from './reading.mjs';
 import { serverFile, servers as watchServers } from './servers.mjs';
 import { REGIONS, situation } from './situation.mjs';
 
@@ -251,7 +252,7 @@ export function build(
   for (const c of claims) (byName.get(c.g) ?? byName.set(c.g, []).get(c.g)).push(c);
   const M = malware({
     list: data('families') ?? [],
-    att: { soft: att.soft, ics: ics.soft },
+    att: { soft: att.soft, ics: ics.soft, mob: mob.soft },
     c2: [...c2.items, ...feodo],
     groups: [...byName].map(([g, l]) => ({ g, n: l.length, n30: l.filter((c) => c.pub > ago(30)).length })),
     reports,
@@ -276,7 +277,7 @@ export function build(
         cc: c.cc,
         loc: 'victim',
         sev: 'medium',
-        status: 'claimed',
+        status: near && standing(p.title) === 'disputed' ? 'disputed' : 'claimed',
         conf: BASE.rlive + (near || c.press ? 25 : 0),
         url: c.url || 'https://www.ransomware.live/',
         g: c.g,
@@ -299,8 +300,8 @@ export function build(
         cc: p.cc,
         loc: 'victim',
         sev: ESSENTIAL.has(sectorOf(p)) || STOPPED.test(p.title) ? 'high' : 'medium',
-        status: proof(p) ? 'confirmed' : 'reported',
-        conf: proof(p) ? 90 : BASE.rpress,
+        status: proof(p) ? 'confirmed' : standing(p.title),
+        conf: proof(p) ? 90 : ({ disputed: 30, unverified: 45 }[standing(p.title)] ?? BASE.rpress),
         url: p.url,
         title: p.title,
         who: p.victim,
@@ -486,6 +487,10 @@ export function build(
       continue;
     }
     once.add(e.id);
+    const k = kinds(e),
+      hit = e.type === 'incident' ? hits(e.title) : [];
+    if (k.length) e.k = k;
+    if (hit.length) e.hit = hit;
     events.push(e);
   }
 

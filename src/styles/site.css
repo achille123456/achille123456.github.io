@@ -1952,8 +1952,8 @@ details summary {
 }
 /* ── severity, confidence, priority ── */
 .measures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 1px;
   background: var(--line);
   border: 1px solid var(--line);
@@ -1961,7 +1961,14 @@ details summary {
   overflow: hidden;
   margin-block: 12px;
 }
+.measures .meter i {
+  width: 100%;
+  max-width: 90px;
+  min-width: 24px;
+}
 .measures div {
+  flex: 1 1 150px;
+  min-width: 0;
   background: var(--deep);
   padding: 9px 13px 11px;
   display: grid;

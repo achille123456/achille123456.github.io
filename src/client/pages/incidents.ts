@@ -1,7 +1,8 @@
-import type { Ev } from '../lib/data';
+import type { AttackKind, Ev } from '../lib/data';
+import { KINDS, kindsOf, w } from '../lib/attack';
 import { load, watch } from '../lib/data';
 import { $, h } from '../lib/dom';
-import { detail, headline, row } from '../lib/events';
+import { detail, dialog, headline, row } from '../lib/events';
 import { ago, place, SOURCE, t } from '../lib/fmt';
 import { timeline } from '../scenes';
 import { TYPES } from '../sift';
@@ -9,6 +10,7 @@ import { saver } from '../lib/save';
 import { lang } from '../lib/fmt';
 import { sector } from '../../i18n';
 import { filters, fold, grow } from '../lib/table';
+const STATUS = ['confirmed', 'reported', 'unverified', 'claimed', 'disputed', 'official', 'observed'] as const;
 const SEV = ['critical', 'high', 'medium', 'low'] as const;
 export default async function (app: HTMLElement) {
   let { at, events } = await load<{ at: string; events: Ev[] }>('events.json');
@@ -44,6 +46,11 @@ export default async function (app: HTMLElement) {
         options: [['', t('all')], ...TYPES.map((x) => [x, t(`e_${x}`)] as [string, string])],
       },
       {
+        id: 'k',
+        label: w('k'),
+        options: [['', t('all')], ...KINDS.map((x) => [x, w(`k_${x}`)] as [string, string])],
+      },
+      {
         id: 'c',
         label: t('f_country'),
         options: [
@@ -61,12 +68,7 @@ export default async function (app: HTMLElement) {
       {
         id: 'st',
         label: t('f_status'),
-        options: [
-          ['', t('allf')],
-          ...(['confirmed', 'reported', 'claimed', 'official', 'observed'] as const).map(
-            (x) => [x, t(`ss_${x}`)] as [string, string],
-          ),
-        ],
+        options: [['', t('allf')], ...STATUS.map((x) => [x, t(`ss_${x}`)] as [string, string])],
       },
       {
         id: 'conf',
@@ -102,6 +104,7 @@ export default async function (app: HTMLElement) {
       (e) =>
         Date.parse(e.type === 'c2' || e.type === 'cve' ? e.seen : e.pub) >= since &&
         (!v.type || e.type === v.type) &&
+        (!v.k || kindsOf(e).includes(v.k as AttackKind)) &&
         (!v.c || e.cc === v.c) &&
         (!v.sev || e.sev === v.sev) &&
         (!v.st || e.status === v.st) &&
@@ -117,16 +120,14 @@ export default async function (app: HTMLElement) {
     list.show(shown);
   }
   const HEAD =
-    'id,type,status,severity,confidence,priority,title,organisation,country,sector,sector_basis,group,event_date,published,collected,source,url,cve,techniques'.split(
+    'id,type,kinds_of_attack,effects,status,severity,confidence,priority,title,organisation,country,sector,sector_basis,group,event_date,published,collected,source,url,cve,techniques'.split(
       ',',
     );
   app.replaceChildren(
     h(
       'ul',
       { class: 'keys' },
-      (['confirmed', 'reported', 'claimed', 'official', 'observed'] as const).map((x) =>
-        h('li', null, h('b', { class: `st ${x}` }, t(`ss_${x}`)), ` ${t(`st_${x}`)}`),
-      ),
+      STATUS.map((x) => h('li', null, h('b', { class: `st ${x}` }, t(`ss_${x}`)), ` ${t(`st_${x}`)}`)),
     ),
     f.el,
     saver('incidents', () => ({
@@ -134,6 +135,8 @@ export default async function (app: HTMLElement) {
       rows: shown.map((e) => [
         e.id,
         e.type,
+        kindsOf(e).join(' '),
+        e.hit?.join(' '),
         e.status,
         e.sev,
         e.conf,
@@ -158,6 +161,15 @@ export default async function (app: HTMLElement) {
   stamp();
   draw();
   void timeline(events, detail);
+  // A sheet has its own address: #incident-…
+  const open = () => {
+    const id = decodeURIComponent(location.hash.slice(1)),
+      e = id && events.find((x) => x.id === id);
+    if (e) detail(e);
+    else if (/^[a-z\d]{2,10}-[\da-f]{14}$/.test(id)) dialog(w('gone'), h('p', null, w('gone_s')));
+  };
+  addEventListener('hashchange', open);
+  open();
   watch<{ at: string; events: Ev[] }>('events.json', (x) => {
     ({ at, events } = x);
     stamp();

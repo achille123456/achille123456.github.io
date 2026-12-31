@@ -1,7 +1,7 @@
 /** How malware changes: the life of each ransomware gang since 2013, and which family comes from which. */
 import { path } from '../../i18n';
 import { bars, columns, figure, heat, lines } from '../lib/charts';
-import { load, type CC } from '../lib/data';
+import { load, type Evolution, type Gang, type Kin } from '../lib/data';
 import { $, fill, h, out } from '../lib/dom';
 import { dialog, groupName } from '../lib/events';
 import { ago, cap, day, HUE, lang, num, place, t } from '../lib/fmt';
@@ -9,15 +9,6 @@ import { saver } from '../lib/save';
 import { filters, fold, grow, hero, table } from '../lib/table';
 import { words } from '../lib/words';
 
-type Rel = 'after' | 'from' | 'variant' | 'alike';
-type Kin = [child: string, parent: string, rel: Rel, said: string, unsure: 0 | 1, att: string | 0];
-type Gang = [g: string, n: number, first: string, last: string, by: number[], cc: [CC, number][], state: 0 | 1 | 2];
-interface Evolution {
-  at: string;
-  kin: Kin[];
-  gangs: { years: number[]; rows: Gang[] };
-  dated: [name: string, kind: string, year: number][];
-}
 const w = words({
   k1: ['Ransomware gangs known', 'Gangs de rançongiciel connus'],
   k1s: ['since {y}', 'depuis {y}'],

@@ -59,12 +59,26 @@ function after(rest, names) {
 }
 /** families: [{ n, a, w, s }] with the description w. Returns [from, to, relation, sentence, unsure, ATT&CK number or 0]. */
 export function kin(families, called = (n) => n) {
-  const names = new Map();
-  for (const f of families) for (const n of [f.n]) if (flat(n).length > 2 && !names.has(flat(n))) names.set(flat(n), f);
-  for (const f of families)
-    for (const n of f.a ?? []) if (flat(n).length > 3 && !names.has(flat(n))) names.set(flat(n), f);
+  // A name can belong to two families, a gang and a spyware for instance: the one of the same kind is meant, or nobody.
+  const list = new Map(),
+    call = (n, f) => {
+      const k = flat(n),
+        l = list.get(k) ?? list.set(k, []).get(k);
+      if (!l.includes(f)) l.push(f);
+    };
+  for (const f of families) if (flat(f.n).length > 2) call(f.n.replace(/ \((?:ransomware|S\d+|other)\)$/, ''), f);
+  for (const f of families) for (const n of f.a ?? []) if (flat(n).length > 3 && !list.has(flat(n))) call(n, f);
+  const of = (child) => ({
+    has: (k) => !!pick(k, child),
+    get: (k) => pick(k, child),
+  });
+  function pick(k, child) {
+    const l = list.get(k);
+    return l && (l.length === 1 ? l[0] : l.find((x) => x !== child && x.k && x.k === child.k));
+  }
   const out = new Map();
-  for (const f of families)
+  for (const f of families) {
+    const names = of(f);
     for (const said of String(f.w ?? '').split(/(?<=[.!?])\s+(?=[A-Z])/)) {
       // A description often tells of its relatives: the sentence must be about the family itself.
       const first = said.split(/\s+/).slice(0, 14).join(' '),
@@ -91,16 +105,15 @@ export function kin(families, called = (n) => n) {
         put(names.get(k), 'variant');
       }
     }
+  }
   // Two descriptions that each point at the other: one tie is enough.
   const seen = new Set();
-  // Two names of one family in the catalogue: not a tie.
-  return [...out.values()]
-    .map(([a, b, ...x]) => [called(a), called(b), ...x])
-    .filter(([a, b]) => {
-      if (a === b) return false;
-      const k = [a, b].sort().join('\n');
-      return !seen.has(k) && seen.add(k);
-    });
+  return [...out.values()].filter(([a, b]) => {
+    // Two names of one family in the catalogue: not a tie.
+    if (called(a) === called(b)) return false;
+    const k = [a, b].sort().join('\n');
+    return !seen.has(k) && seen.add(k);
+  });
 }
 const DAY = 864e5;
 /** claims: every claim known, any order. Years from the first claim to now. */

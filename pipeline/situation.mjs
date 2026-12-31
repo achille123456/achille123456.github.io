@@ -121,7 +121,7 @@ export function situation({
   ].map(([k, w]) => ({ k, v: rank(w), w }));
   const known = axes.filter((a) => a.v !== null),
     week = events.filter((e) => e.pub > ago(7)),
-    by = { confirmed: 0, official: 0, observed: 0, reported: 0, claimed: 0 };
+    by = { confirmed: 0, official: 0, observed: 0, reported: 0, unverified: 0, claimed: 0, disputed: 0 };
   for (const e of week) by[e.status]++;
   return {
     at,

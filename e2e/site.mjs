@@ -981,3 +981,72 @@ test('early look at malware evolution: every tie shows the sentence that proves 
   assert.deepEqual(log, []);
   await c.close();
 });
+test('early look at the sheet of an attack: kind, effects, timeline, measures, own address', async () => {
+  const { events } = JSON.parse(readFileSync(new URL('../dist/v1/events.json', import.meta.url))),
+    e =
+      events.find((x) => x.type === 'incident' && x.k?.includes('ransomware') && x.hit?.includes('stopped')) ??
+      events.find((x) => x.type === 'incident' && x.k?.length),
+    { p, c, log } = await open(`/fr/incidents/#${e.id}`, { wait: 1200 }),
+    box = p.locator('dialog');
+  let said = await box.innerText();
+  for (const re of [
+    /Type d’attaque/,
+    /Impact connu/,
+    /Indicateurs \(IOC\)/,
+    /Chronologie/,
+    /Mesures recommandées/,
+    /n’est pas deviné/,
+  ])
+    assert.match(said, re);
+  assert.doesNotMatch(said, /undefined|NaN|\{\w\}/);
+  assert.ok((await box.locator('.steps li').count()) >= 1);
+  assert.ok((await box.locator('.todo li').count()) >= 3);
+  await p.keyboard.press('Escape');
+  // A claim of a gang never becomes a fact, whatever the sheet adds.
+  const g = events.find((x) => x.type === 'ransom' && x.status === 'claimed');
+  await p.evaluate((id) => (location.hash = id), g.id);
+  await box.locator('.verdict.claimed').waitFor({ timeout: 5000 });
+  said = await box.innerText();
+  assert.match(said, /non vérifié/);
+  assert.match(said, /Publié par le groupe sur son site de fuite/);
+  await p.keyboard.press('Escape');
+  await p.evaluate(() => (location.hash = 'press-00000000000000'));
+  await p.locator('dialog', { hasText: '45 jours' }).waitFor({ timeout: 5000 });
+  await p.keyboard.press('Escape');
+  await p.locator('main select[name=p]').selectOption('45');
+  await p.locator('main select[name=k]').selectOption('leak');
+  const n = events.filter((x) => x.k?.includes('leak')).length;
+  await p.locator('main .count', { hasText: new RegExp(`^${n} `) }).waitFor({ timeout: 5000 });
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('early look at a malware sheet: kinds, relatives, last activity, confidence', async () => {
+  const D = JSON.parse(readFileSync(new URL('../dist/v1/malware.json', import.meta.url))),
+    { p, c, log } = await open('/fr/malware/#Mirai', { wait: 1500 }),
+    box = p.locator('dialog');
+  await box.locator('.facts').waitFor({ timeout: 15000 });
+  const said = await box.innerText();
+  for (const re of [
+    /Dernière activité vue/,
+    /Confiance de cette fiche/,
+    /Familles liées/,
+    /est (une variante|tirée) de/,
+  ])
+    assert.match(said, re);
+  assert.doesNotMatch(said, /undefined|NaN|\{\w\}/);
+  // A relative opens its own sheet, without a new page.
+  await box.locator('.reads a').first().click();
+  await p.waitForFunction(() => !/Mirai$/.test(document.querySelector('#dlg-t')?.textContent ?? ''));
+  await p.keyboard.press('Escape');
+  for (const [k, n] of [
+    ['mobile', D.rows.filter((m) => m[10] & 4).length],
+    ['rootkit', D.rows.filter((m) => m[1] === 'rootkit').length],
+    ['worm', D.rows.filter((m) => m[1] === 'worm').length],
+  ]) {
+    assert.ok(n > 5, k);
+    await p.locator('main select[name=k]').selectOption(k);
+    await p.locator('main .count', { hasText: new RegExp(`^${n} `) }).waitFor({ timeout: 5000 });
+  }
+  assert.deepEqual(log, []);
+  await c.close();
+});

@@ -13,6 +13,8 @@ export function ledger(events, book, now) {
     const old = book?.seen?.[e.id],
       // [hour of the first collection or 0, status, former status, hour of the change]
       now1 = old ? [...old] : [start ? 0 : hour, e.status];
+    // The same headline read more finely is not news: only another source changes what is known.
+    if (now1[1] === 'reported' && ['unverified', 'disputed'].includes(e.status)) now1[1] = e.status;
     if (now1[1] !== e.status) {
       now1[2] = now1[1];
       now1[3] = hour;

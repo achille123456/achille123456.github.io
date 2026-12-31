@@ -1,6 +1,7 @@
 import { path, sector } from '../../i18n';
 import type { Ev } from './data';
 import { h, out } from './dom';
+import { effects, kindsOf, own, story, todo, w } from './attack';
 import { follow, keep } from './shelf';
 import { ago, cap, defang, lang, place, SOURCE, t, when } from './fmt';
 
@@ -104,6 +105,8 @@ export function dialog(title: string, ...kids: (Node | string | null | false | u
   return box;
 }
 export function detail(e: Ev) {
+  const attack = e.type === 'ransom' || e.type === 'incident',
+    kinds = kindsOf(e);
   const links = [
     out(e.url, t('k_original')),
     e.press ? out(e.press, t('k_press')) : null,
@@ -129,6 +132,8 @@ export function detail(e: Ev) {
     measures(e.sev, e.conf, e.pri),
     e.sum && h('p', null, e.sum),
     facts([
+      [w('k'), kinds.map((k) => w(`k_${k}`)).join(', ') || (attack && w('none'))],
+      [w('hit'), effects(e) || (attack && w('none'))],
       [t('k_ip'), e.ip && h('code', null, defang(e.ip), e.port ? `:${e.port}` : '')],
       [t('k_as'), e.as && `${e.as[1]} (AS${e.as[0]})`],
       [t('k_host'), e.type === 'c2' && (e.cc ? place(e.cc) : t('k_none'))],
@@ -150,11 +155,11 @@ export function detail(e: Ev) {
       ],
       [
         t('a_tech'),
-        e.t?.length &&
-          e.t.map((x, i) => [i ? ', ' : '', h('a', { class: 'mono', href: `${path(lang, 'matrix')}#${x}` }, x)]),
+        (!e.t?.length && attack && w('tech_none')) ||
+          e.t?.map((x, i) => [i ? ', ' : '', h('a', { class: 'mono', href: `${path(lang, 'matrix')}#${x}` }, x)]),
       ],
       [t('k_sector'), e.sector && `${sector(lang, e.sector)}${e.by ? ` (${t('k_by')})` : ''}`],
-      [t('k_who'), e.who ?? (e.type === 'ransom' && t('k_nameless'))],
+      [t('k_who'), e.who ?? (attack && t('k_nameless'))],
       [t('k_site'), e.dom],
       [t('k_where'), (e.type === 'ransom' || e.type === 'incident') && (e.cc ? place(e.cc) : t('k_none'))],
       [
@@ -164,17 +169,22 @@ export function detail(e: Ev) {
       ],
       ['CVSS', e.cvss ? String(e.cvss) : null],
       [t('k_ransomuse'), e.ransom && '✓'],
-      [t('k_at'), when(e.at, !!e.day)],
-      [t('k_pub'), when(e.pub, !!e.day)],
-      [t('k_first'), e.first && when(e.first)],
+      [
+        w('ioc'),
+        e.n
+          ? w('ioc_n', { n: e.n })
+          : attack &&
+            (e.g
+              ? h('a', { href: `${path(lang, 'ransomware')}#${encodeURIComponent(e.g)}` }, w('ioc_g'))
+              : w('ioc_none')),
+      ],
       [t('k_seen'), when(e.seen)],
-      [t('k_was'), e.was && t('k_was_v', { s: t(`ss_${e.was[0]}`), d: when(e.was[1]) })],
       [t('source'), SOURCE[e.src] ?? e.src],
       [t('k_id'), h('code', null, e.id)],
     ]),
-    (e.type === 'report' || e.type === 'apt' || e.type === 'malware') && e.n
-      ? h('p', null, t('k_iocs', { n: e.n }))
-      : null,
+    attack ? h('p', { class: 'note' }, w('read')) : null,
+    story(e),
+    todo(e),
     e.type === 'ransom' && h('p', { class: 'note' }, t('k_named')),
     e.type === 'c2' && h('p', { class: 'note' }, t('k_host_n')),
     h('h3', null, t('k_refs')),
@@ -182,6 +192,7 @@ export function detail(e: Ev) {
       'p',
       { class: 'go' },
       links as Node[],
+      h('a', { href: own(e) }, w('link')),
       e.ip ? h('a', { href: `${path(lang, 'ioc')}#${e.ip}` }, t('k_check')) : null,
     ),
   );

@@ -414,7 +414,7 @@ const DAY = 864e5,
   proof = (e: Ev): By =>
     e.status === 'claimed'
       ? 'claim'
-      : e.status === 'reported'
+      : e.status === 'reported' || e.status === 'unverified' || e.status === 'disputed'
         ? 'press'
         : e.status === 'official' || e.status === 'confirmed'
           ? 'official'
