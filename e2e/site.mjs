@@ -637,6 +637,16 @@ test('early warning: every alert says how serious, how sure, when, who and why',
   assert.deepEqual(log, []);
   await c.close();
 });
+test('early look at the other language: same page, same item, same filters, and nothing typed in the address', async () => {
+  const { p, c, log } = await open('/fr/secteurs/?zone=dz&q=secret#telecom', { wait: 800 });
+  await p.locator('a[hreflang=en]:visible').first().click();
+  await p.waitForURL('**/sectors/**');
+  assert.match(p.url(), /\/sectors\/\?zone=dz#telecom$/);
+  await p.waitForTimeout(800);
+  assert.match(await p.locator('.dossier h2').first().innerText(), /Algeria/);
+  assert.deepEqual(log, []);
+  await c.close();
+});
 test('early look at a sector: claims and incidents apart, every flaw says why it is there', async () => {
   const { p, c, log } = await open('/fr/secteurs/?zone=dz#telecom', { wait: 1500 }),
     D = JSON.parse(readFileSync(new URL('../dist/v1/sectors.json', import.meta.url)));

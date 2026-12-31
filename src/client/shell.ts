@@ -21,6 +21,17 @@ const clocks = [...document.querySelectorAll<HTMLElement>('.clock')].map(
 tick();
 setInterval(tick, 1000);
 
+// ── the other language opens the same page, on the same item and with the same filters ──
+// What was typed stays here: in an address it would reach the server.
+document.querySelectorAll<HTMLAnchorElement>('a[hreflang]').forEach((a) =>
+  a.addEventListener('click', () => {
+    const q = new URLSearchParams(location.search);
+    q.delete('q');
+    a.search = `${q}`;
+    a.hash = location.hash;
+  }),
+);
+
 // ── state of the sources, in the header of every page ──
 const badge = $('#health');
 let last: Summary | null = null;
