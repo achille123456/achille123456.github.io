@@ -3,7 +3,7 @@
  * The flag is a real piece of fabric computed at each picture, drawn from the exact file of the flag.
  * The place of each thing comes from the style sheet: the page keeps its layout with or without this scene.
  */
-import { GUARDIAN } from '../lib/poster';
+import { GUARDIAN, GUARDIAN_S, NARROW } from '../lib/poster';
 import { Cloth, weave, type Pin } from './cloth';
 import { $, calm, resized } from './lib/dom';
 
@@ -167,15 +167,16 @@ async function start(host: HTMLElement) {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
   };
-  const get = async (u: string) => {
-    const r = await fetch(u);
+  const get = async (u: string, priority: RequestPriority = 'auto') => {
+    const r = await fetch(u, { priority });
     if (!r.ok) throw new Error(`${r.status}`);
     return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none' });
   };
+  const narrow = matchMedia(NARROW).matches;
   const [bot, rel, city, flag] = await Promise.all([
-    get(GUARDIAN),
+    get(narrow ? GUARDIAN_S : GUARDIAN),
     get('/hero/relief.webp'),
-    get('/hero/algiers.webp'),
+    get(narrow ? '/hero/algiers-s.webp' : '/hero/algiers.webp'),
     banner(),
   ]);
   tex(0, bot);
@@ -188,7 +189,7 @@ async function start(host: HTMLElement) {
   tex(5, null);
   let has = 0;
   // The planet comes after: the poster does not wait for it.
-  void Promise.all([get('/data/earth-s.webp'), get('/data/night.webp')]).then(
+  void Promise.all([get('/data/earth-s.webp', 'low'), get('/data/night.webp', 'low')]).then(
     ([d, n]) => {
       tex(4, d);
       tex(5, n);
@@ -361,7 +362,7 @@ async function start(host: HTMLElement) {
     if (!seen || document.hidden) return void (going = false);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
     // A machine that cannot follow gets a lighter picture, then a still one: the page stays quick to use.
-    slow = now - last > 45 ? slow + 1 : Math.max(0, slow - 0.5);
+    slow = now - last > 45 ? slow + Math.min(8, (now - last) / 45) : Math.max(0, slow - 0.5);
     last = now;
     if (slow > 24) {
       slow = 0;

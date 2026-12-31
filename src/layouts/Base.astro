@@ -2,11 +2,13 @@
 import Shell from '../components/Shell.astro';
 import Foot from '../components/Foot.astro';
 import '@fontsource-variable/inter/wght.css';
+import '../fonts/signs.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import '../styles/shell.css';
 import '../styles/site.css';
 import '../styles/intel.css';
 import '../styles/v4.css';
+import { NARROW } from '../lib/poster';
 import inter from '@fontsource-variable/inter/files/inter-latin-wght-normal.woff2?url';
 import { LANGS, dict, path, type Lang, type Module } from '../i18n';
 import { policy } from '../lib/policy';
@@ -56,7 +58,8 @@ const graph = [
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="preload" href={inter} as="font" type="font/woff2" crossorigin />
-    {stage && <link rel="preload" href="/data/earth-s.webp" as="fetch" crossorigin />}
+    {stage && <link rel="preload" href="/hero/algiers-s.webp" as="fetch" crossorigin media={NARROW} />}
+    {stage && <link rel="preload" href="/data/earth-s.webp" as="fetch" crossorigin media="(min-width: 901px)" fetchpriority="low" />}
   </head>
   <body class:list={[lang, { ops: stage }]}>
     <Shell {lang} {at} to={{ en: to('en'), fr: to('fr') }} />

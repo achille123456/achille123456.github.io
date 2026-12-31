@@ -420,6 +420,10 @@ svg {
 .rank button {
   color: var(--ink);
 }
+.claim > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
 .claim small {
   display: block;
 }
@@ -1400,7 +1404,15 @@ svg {
     translate: 0 18px;
   }
 }
-.live3 > :not(.sc),
+/* The title and the sentence under it can be read from the first instant: they slide, they do not fade in. */
+@keyframes slide {
+  from {
+    translate: 0 14px;
+  }
+}
+.live3 > :not(.sc) {
+  animation: slide 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+}
 .ask,
 .filters {
   animation: come 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;

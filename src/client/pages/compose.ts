@@ -197,7 +197,7 @@ export async function composer() {
               title: t('cp_flaws'),
               note: t(local && a !== 'ot' ? 'cp_flaws_w' : 'cp_flaws_s'),
               head: ['CVE', t('k_product'), 'CVSS', 'EPSS', t('f_pri')],
-              wide: [3, 8, 1, 1, 1],
+              wide: [6, 14, 2, 2, 3],
               rows: flaws.map((v) => ({
                 cells: [v.c, product(v), v.s?.toFixed(1) ?? '–', v.e === null ? '–' : pct(v.e), `P${v.pr}`],
                 url: `https://nvd.nist.gov/vuln/detail/${v.c}`,

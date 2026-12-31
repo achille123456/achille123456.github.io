@@ -336,7 +336,8 @@ export class Globe {
   /** Loads an image into one of the shader's textures. */
   async load(name: 'uAtlas' | 'uEarth' | 'uNight', url: string, signal?: AbortSignal) {
     if (!this.ok) return;
-    const r = await fetch(url, { signal });
+    // The picture of the poster and the text come first.
+    const r = await fetch(url, { signal, priority: 'low' });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     const blob = await r.blob();
     if (blob.size < 3000) throw new Error('empty image');

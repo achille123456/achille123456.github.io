@@ -58,7 +58,7 @@ export const ZONES: [key: string, say: RegExp][] = [
   ['europe', /\b(europe|european|europeen\w*)\b/],
   ['namerica', /\b(amerique du nord|north america)\b/],
   ['latin', /\b(amerique latine|amerique du sud|latin america|south america)\b/],
-  ['apac', /\b(asie pacifique|asia pacific|apac|oceanie|oceania)\b/],
+  ['apac', /\b(asie[ -]pacifique|asia[ -]pacific|apac|oceanie|oceania)\b/],
   ['asia', /\b(asie|asia|asian|asiatique\w*)\b/],
 ];
 const SUBJECT: [Subject, RegExp][] = [

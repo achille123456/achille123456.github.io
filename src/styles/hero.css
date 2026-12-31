@@ -8,7 +8,11 @@
   background: linear-gradient(#010b0a, #02201f 70%, #010f0b);
   container-type: size;
 }
-.hero0 > :is(i, img, canvas) {
+.hero0 > picture {
+  display: contents;
+}
+.hero0 > :is(i, img, canvas),
+.hero0 > picture > img {
   position: absolute;
 }
 .hero0 canvas {
@@ -21,7 +25,8 @@
 .hero0.on canvas {
   opacity: 1;
 }
-.hero0.on > img {
+.hero0.on > img,
+.hero0.on > picture > img {
   visibility: hidden;
 }
 /* Algiers: the memorial stands at 88 % of the picture. */
@@ -232,6 +237,9 @@
     height: 46cqh;
     right: -3cqw;
     bottom: 14cqh;
+  }
+  .hero0.flat .bay {
+    background-image: url(/hero/algiers-s.webp);
   }
   .hero0 .says {
     left: 16px;

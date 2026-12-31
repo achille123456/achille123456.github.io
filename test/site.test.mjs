@@ -103,8 +103,12 @@ it('both languages say as much', async () => {
     );
 });
 test('a new picture of the guardian has a new address, so that no browser keeps the former one', async () => {
-  const { GUARDIAN } = await import('../src/lib/poster.ts'),
+  const { GUARDIAN, GUARDIAN_S } = await import('../src/lib/poster.ts'),
     { createHash } = await import('node:crypto'),
-    file = readFileSync(new URL('../public/hero/guardian.webp', import.meta.url));
-  assert.equal(GUARDIAN.split('?v=')[1], createHash('sha256').update(file).digest('hex').slice(0, 8));
+    sum = (f) =>
+      createHash('sha256')
+        .update(readFileSync(new URL(`../public/hero/${f}`, import.meta.url)))
+        .digest('hex');
+  assert.equal(GUARDIAN.split('?v=')[1], sum('guardian.webp').slice(0, 8));
+  assert.equal(GUARDIAN_S.split('?v=')[1], sum('guardian-s.webp').slice(0, 8));
 });

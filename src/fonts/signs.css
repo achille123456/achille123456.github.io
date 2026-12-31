@@ -1,0 +1,9 @@
+/* The full "extra" file of Inter weighs 102 KB and the pages use a dozen of its signs: this one holds only those. SIL OFL 1.1, like Inter. */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(./inter-signs.woff2) format('woff2-variations');
+  unicode-range: U+2190-2199, U+2260, U+2264-2265, U+25B2, U+25BC, U+25CB, U+25CF, U+2713;
+}

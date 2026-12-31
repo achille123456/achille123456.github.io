@@ -63,6 +63,7 @@ export class Stage {
   private opening = false;
   private t0 = 0;
   private slow = 0;
+  private rest = 0;
   private turn: { from: number; to: number; t: number } | null = null;
   /** Height left for the map, in pixels: it must always be covered. */
   private tall = 400;
@@ -539,8 +540,11 @@ export class Stage {
   // ── clock ──
   private loop(now: number) {
     requestAnimationFrame((n) => this.loop(n));
-    const dt = Math.min(64, now - this.last),
+    const gap = now - this.last,
+      dt = Math.min(64, gap),
       g = this.globe;
+    // Nobody is touching the map: a machine without a graphics card draws it now and then.
+    if (gap < this.rest && now - this.stir > 1000) return;
     this.last = now;
     if (!this.shown || document.hidden) return;
     if (this.opening) {
@@ -584,10 +588,12 @@ export class Stage {
     g.sun = vec(sun.lat, sun.lon);
     if (g.draw()) this.touch();
     // A machine that cannot keep up gets fewer pixels rather than fewer frames.
-    this.slow = dt > 34 ? this.slow + 1 : Math.max(0, this.slow - 0.5);
-    if (this.slow > 40 && g.cap > 0.75) {
-      g.cap = Math.max(0.75, g.cap - 0.35);
+    this.slow = dt > 34 ? this.slow + Math.max(1, gap / 60) : Math.max(0, this.slow - 0.5);
+    if (this.slow > 40 && !this.rest) {
       this.slow = 0;
+      // Already at the fewest pixels, there is no graphics card: the page comes first, the map moves by steps.
+      if (g.cap <= 0.75) this.rest = 400;
+      g.cap = Math.max(0.75, g.cap - 0.35);
       this.size();
     }
   }

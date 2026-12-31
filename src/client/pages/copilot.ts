@@ -227,19 +227,19 @@ const w = words({
   s4: ['Flaws tied to it, exploited: {l}.', 'Failles qui le concernent, exploitées : {l}.'],
   // lists
   l1: [
-    '{n} [victim|victims] claimed over {d} days{f}.',
-    '{n} [victime revendiquée|victimes revendiquées] sur {d} jours{f}.',
+    '{n} [victim|victims] claimed over {d} [day|days]{f}.',
+    '{n} [victime revendiquée|victimes revendiquées] sur {d} [jour|jours]{f}.',
   ],
   l2: [
-    '{n} [incident|incidents] told by the press or confirmed over {d} days{f}.',
-    '{n} [incident raconté par la presse ou confirmé|incidents racontés par la presse ou confirmés] sur {d} jours{f}.',
+    '{n} [incident|incidents] told by the press or confirmed over {d} [day|days]{f}.',
+    '{n} [incident raconté par la presse ou confirmé|incidents racontés par la presse ou confirmés] sur {d} [jour|jours]{f}.',
   ],
   l3: [
-    '{n} [flaw|flaws] added to the list of exploited flaws over {d} days{f}.',
-    '{n} [faille ajoutée|failles ajoutées] à la liste des failles exploitées sur {d} jours{f}.',
+    '{n} [flaw|flaws] added to the list of exploited flaws over {d} [day|days]{f}.',
+    '{n} [faille ajoutée|failles ajoutées] à la liste des failles exploitées sur {d} [jour|jours]{f}.',
   ],
-  l4: ['{n} [record|records] over {d} days{f}.', '{n} [donnée|données] sur {d} jours{f}.'],
-  l5: ['{n} [article|articles] over {d} days{f}.', '{n} [article|articles] sur {d} jours{f}.'],
+  l4: ['{n} [record|records] over {d} [day|days]{f}.', '{n} [donnée|données] sur {d} [jour|jours]{f}.'],
+  l5: ['{n} [article|articles] over {d} [day|days]{f}.', '{n} [article|articles] sur {d} [jour|jours]{f}.'],
   l6: ['{n} phishing domains are reported and active.', '{n} domaines de phishing sont signalés et actifs.'],
   l7: [
     '{n} command [server is|servers are] in the public lists.',
@@ -262,10 +262,19 @@ const w = words({
   ],
   all: ['See them all', 'Tout voir'],
   // rankings
-  r1: ['Groups with the most claims, {d} days', 'Groupes comptant le plus de revendications, {d} jours'],
-  r2: ['Countries most often named in claims, {d} days', 'Pays les plus cités dans les revendications, {d} jours'],
-  r3: ['Sectors most often named in claims, {d} days', 'Secteurs les plus cités dans les revendications, {d} jours'],
-  r4: ['Vendors with the most exploited flaws, {d} days', 'Éditeurs comptant le plus de failles exploitées, {d} jours'],
+  r1: ['Groups with the most claims, {d} [day|days]', 'Groupes comptant le plus de revendications, {d} [jour|jours]'],
+  r2: [
+    'Countries most often named in claims, {d} [day|days]',
+    'Pays les plus cités dans les revendications, {d} [jour|jours]',
+  ],
+  r3: [
+    'Sectors most often named in claims, {d} [day|days]',
+    'Secteurs les plus cités dans les revendications, {d} [jour|jours]',
+  ],
+  r4: [
+    'Vendors with the most exploited flaws, {d} [day|days]',
+    'Éditeurs comptant le plus de failles exploitées, {d} [jour|jours]',
+  ],
   r5: ['Techniques used by the most documented groups', 'Techniques utilisées par le plus de groupes documentés'],
   rk: ['{i}. {x}: {n}', '{i}. {x} : {n}'],
   rx: [
