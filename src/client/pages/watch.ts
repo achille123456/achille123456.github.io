@@ -6,7 +6,7 @@ import { spark } from '../lib/charts';
 import { load, type Actor, type Group, type Knowledge, type Ransom, type Summary, type Vuln } from '../lib/data';
 import { $, fill, h, type Child } from '../lib/dom';
 import { groupName } from '../lib/events';
-import { colon, ago, day, HUE, lang, num, pct, place, t, when } from '../lib/fmt';
+import { colon, ago, day, HUE, lang, num, pct, place, quiet as shut, t, when } from '../lib/fmt';
 import { forget, likes, prefer } from '../lib/prefs';
 import { clean, join, known, type Kind, type Level } from '../lib/rules';
 import { save, saver, stamp } from '../lib/save';
@@ -694,8 +694,8 @@ export default async function (app: HTMLElement) {
         l = cv.map(([v]) => S.countries[v] ?? {});
       cv = cv.map(([v]) => [v, place(v)]);
       rows = [
-        [w('r_claimc'), l.map((c) => `${num(c.rw30 ?? 0)} / ${num(c.rw365 ?? 0)}`)],
-        [w('r_press'), l.map((c) => `${num(c.inc30 ?? 0)} / ${num(c.inc365 ?? 0)}`)],
+        [w('r_claimc'), l.map((c, i) => (shut(cv[i][0]) ? '–' : `${num(c.rw30 ?? 0)} / ${num(c.rw365 ?? 0)}`))],
+        [w('r_press'), l.map((c, i) => (shut(cv[i][0]) ? '–' : `${num(c.inc30 ?? 0)} / ${num(c.inc365 ?? 0)}`))],
         [w('r_ip'), l.map((c) => num(c.a ?? 0))],
         [w('r_c2'), l.map((c) => num(c.c2 ?? 0))],
         [w('r_apt'), l.map((c) => num(c.apt ?? 0))],

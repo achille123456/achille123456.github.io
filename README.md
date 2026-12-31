@@ -16,7 +16,7 @@ Projet algérien 🇩🇿. Plateforme publique de renseignement sur les menaces 
 | Acteurs et campagnes | Groupes, graphe des relations, campagnes, matrice MITRE ATT&CK entreprise et ICS |
 | Malware | Familles, alias, groupes et outils liés |
 | Corrélation | Graphe : chaque lien avec sa preuve, sa source, sa date et sa confiance |
-| Secteurs | Huit dossiers, pour le monde, l'Afrique, le Maghreb et l'Algérie |
+| Secteurs | Douze dossiers, pour le monde et ses régions |
 | Analyses et rapports | Tendances, sept modèles de rapport (PDF, PowerPoint, CSV, JSON, STIX), actualités cyber |
 | API et formats | JSON, STIX 2.1, flux MISP, TAXII 2.1 (à lancer chez soi), CSV et ECS pour un SIEM |
 | Mentions légales | Corrections, vie privée, règles de lecture, crédits exigés par les licences |
@@ -119,4 +119,4 @@ git fetch origin live-backup && git push --force origin FETCH_HEAD:refs/heads/li
 5. Un indicateur malveillant n'est jamais cliquable.
 6. Gravité, confiance et priorité sont trois mesures séparées.
 
-Retirer un nom : l'ajouter à `pipeline/withheld.json`.
+Retirer un nom : l'ajouter à `pipeline/withheld.json`. Ne rien publier ni compter pour les organisations d'un pays : l'ajouter à `pipeline/quiet-list.mjs` (aujourd'hui, l'Algérie).

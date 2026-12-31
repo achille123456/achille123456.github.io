@@ -14,7 +14,7 @@ import {
 } from '../lib/data';
 import { $, calm, fill, h, resized } from '../lib/dom';
 import { alert, detail, dialog, groupName, typeTag } from '../lib/events';
-import { ago, dayShort, HUE, lang, num, roll, place, t } from '../lib/fmt';
+import { ago, dayShort, HUE, lang, num, roll, place, quiet, t } from '../lib/fmt';
 import { likes, prefer } from '../lib/prefs';
 import { change, spark } from '../../lib/spark';
 import { board } from '../board';
@@ -257,13 +257,17 @@ st.onhover = (cc, x, y) => {
     x,
     y - 6,
     place(cc),
-    [`${t('l_ransom')}, ${t(SPAN[st.win])}`, num(w.rw ?? 0), HUE.ransom],
-    [`${t('l_press')}, ${t(SPAN[st.win])}`, num(w.inc ?? 0), HUE.incident],
+    ...(quiet(cc)
+      ? []
+      : ([
+          [`${t('l_ransom')}, ${t(SPAN[st.win])}`, num(w.rw ?? 0), HUE.ransom],
+          [`${t('l_press')}, ${t(SPAN[st.win])}`, num(w.inc ?? 0), HUE.incident],
+        ] as [string, string, string][])),
     [t('l_attack'), num(p.a ?? 0), HUE.attack],
     [t('l_c2'), num(p.c2 ?? 0), HUE.c2],
     [t('l_phish'), num(p.ph ?? 0), HUE.phish],
     [t('l_vuln'), num(p.vx ?? 0), HUE.kev],
-    [t('l_ot'), num(p.ot30 ?? 0), HUE.ot],
+    ...(quiet(cc) ? [] : ([[t('l_ot'), num(p.ot30 ?? 0), HUE.ot]] as [string, string, string][])),
     ...recent(cc),
   );
 };

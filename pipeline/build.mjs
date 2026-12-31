@@ -1,7 +1,7 @@
 /** Turns what the connectors stored into the public files. Pure: same input, same output, no network. */
 import { readFileSync } from 'node:fs';
 import { id, ip4, ip6, sha } from './clean.mjs';
-import { ofDomain } from './countries.mjs';
+import { hush, landOf, told as toldAt } from './quiet.mjs';
 import { networks } from './networks.mjs';
 import { reports as periods } from './reports.mjs';
 import { graph, papers } from './graph.mjs';
@@ -37,7 +37,6 @@ import { serverFile, servers as watchServers } from './servers.mjs';
 import { REGIONS, situation, timely } from './situation.mjs';
 
 /** Mistakes found in a source and checked against the organisation's own website: each one is dated and explained. */
-const FIXED = JSON.parse(readFileSync(new URL('./corrections.json', import.meta.url), 'utf8'));
 const DAY = 864e5,
   dayOf = (t) => new Date(t).toISOString().slice(0, 10),
   iso = (h) => new Date(h * 36e5).toISOString(),
@@ -125,6 +124,7 @@ export function build(
   state,
   { now, bin, net, days = {}, counts = {}, book = {}, memory = null, hosts = null, site = 'http://localhost:4321' },
 ) {
+  state = hush(state);
   const data = (k) => state[k]?.data ?? null,
     { where, who } = networks(bin, net),
     today = dayOf(now),
@@ -133,9 +133,9 @@ export function build(
   const first = Object.values(data('rlive')?.months ?? {})
       .flat()
       // Months read long ago get today's rule: the national domain wins over the country typed in the list.
-      .map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? ofDomain(c.d ?? '') ?? c.cc }))
+      .map((c) => ({ ...c, cc: landOf(c) }))
       .sort((a, b) => (a.pub < b.pub ? 1 : -1)),
-    second = (data('rlook')?.items ?? []).map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? c.cc })),
+    second = (data('rlook')?.items ?? []).map((c) => ({ ...c, cc: landOf(c) })),
     // One base for every page: both trackers together, a post read twice counted once.
     claims = gather(first, second)
       .map((c) => Object.assign(c, { at: c.at ?? c.pub, url: c.url || c.srcs[0][1] }))
@@ -256,7 +256,9 @@ export function build(
     for (const c of a.cves) advOf.set(c, [...(advOf.get(c) ?? []), [a.src, a.title, a.url]].slice(0, 6));
 
   // ── news ────────────────────────────────────────────────────────────────
-  const news = merge(PRESS.flatMap((p) => (data(p.id) ?? []).map((x) => ({ ...x, src: p.id })))).slice(0, 1500);
+  const news = merge(PRESS.flatMap((p) => (data(p.id) ?? []).map((x) => ({ ...x, src: p.id }))))
+    .filter((n) => !toldAt({ ...n, cat: subjects(n.title).concat(n.cat ?? []) }, state.quiet.marks))
+    .slice(0, 1500);
   for (const n of news) {
     n.act = mentioned(n.title);
     const said = subjects(n.title);
@@ -1314,7 +1316,7 @@ export function older(years, claims, months) {
   return Object.values(years ?? {})
     .flat()
     .filter((c) => !has.has(c.id) && !held.has(c.pub.slice(0, 7)))
-    .map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? ofDomain(c.d ?? '') ?? c.cc }))
+    .map((c) => ({ ...c, cc: landOf(c) }))
     .sort((a, b) => (a.pub < b.pub ? 1 : -1));
 }
 /** The same group naming the same organisation again within two months is one claim, told twice: the first one stays. */
@@ -1355,7 +1357,7 @@ function home(code, d) {
     s: c.sector,
     url: c.url || null,
   });
-  const around = ['DZ', 'MA', 'TN', 'LY', 'EG', 'MR', 'ML', 'NE'];
+  const around = ['MA', 'TN', 'LY', 'EG', 'MR', 'ML', 'NE'];
   return {
     cc: code,
     claims: d.claims.filter((c) => c.cc === code).map(line),

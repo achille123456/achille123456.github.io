@@ -36,7 +36,7 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], open: (e: Ev) =
     load<{ first: Pick<Vuln, 'c' | 've' | 'p' | 'a' | 'wy'>[] }>('first.json', { fresh: !!el.firstChild }),
   ]).catch(() => [null, null] as const);
   if (!T || !V) return el.replaceChildren();
-  const near = ['DZ', 'MA', 'TN', 'LY', 'MR'],
+  const near = ['MA', 'TN', 'LY', 'MR', 'EG'],
     done = E.filter((e) => e.type === 'incident' && e.status === 'confirmed').slice(0, 5);
   el.replaceChildren(
     box(
@@ -102,12 +102,7 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], open: (e: Ev) =
             return h(
               'tr',
               null,
-              h(
-                'td',
-                null,
-                c === 'DZ' ? h('img', { src: '/flag-dz.svg', width: 18, height: 12, alt: '' }) : null,
-                h('a', { href: c === 'DZ' ? path(lang, 'algeria') : placeUrl(c) }, place(c)),
-              ),
+              h('td', null, h('a', { href: placeUrl(c) }, place(c))),
               h('td', null, num(p.rw365 ?? 0)),
               h('td', null, num(p.inc365 ?? 0)),
             );

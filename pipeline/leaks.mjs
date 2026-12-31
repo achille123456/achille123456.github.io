@@ -97,7 +97,7 @@ export const TELECOM = /\b(telecom\w*|t[ée]l[ée]com\w*|telekom\w*|mobile opera
 export const PHARMA = /\b(pharma\w*|biotech\w*|vaccin\w*|laborator\w+|laboratoires?)\b/i;
 /** Health, energy, transport, State, banks, telecoms: what a country cannot do without. */
 export const vital = (x) => ESSENTIAL.has(x.sector) || x.sector === 'Financial Services' || TELECOM.test(x.v ?? '');
-const NILE = ['DZ', 'MA', 'TN', 'LY', 'MR', 'EG'];
+const NILE = ['MA', 'TN', 'LY', 'MR', 'EG'];
 
 /**
  * How serious it would be if the claim were true, and why. Rules, not a verdict on the victim.

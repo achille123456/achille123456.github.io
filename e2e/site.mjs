@@ -444,7 +444,8 @@ test('early look at the copilot: answers from the data, cited; what it cannot kn
   assert.match(await top.innerText(), /elle peut être fausse ou gonflée/);
   assert.match(await (await ask('Compare APT28 et Lazarus Group')).innerText(), /ne prouvent pas un lien/);
   const dz = await (await ask('Que sait-on des attaques en Algérie ?')).innerText();
-  assert.match(dz, /ne veut pas dire peu d’attaques/);
+  assert.match(dz, /ni publiées ni comptées/);
+  assert.doesNotMatch(dz, /revendiqu|\b0\b/);
   assert.match(dz, /n’attribue jamais une attaque à un pays/);
   const none = await (await ask('Quelle heure est-il chez zzsecretzz ?')).innerText();
   assert.match(none, /pas compris/);
@@ -652,22 +653,22 @@ test('early warning: every alert says how serious, how sure, when, who and why',
   await c.close();
 });
 test('early look at the other language: same page, same item, same filters, and nothing typed in the address', async () => {
-  const { p, c, log } = await open('/fr/secteurs/?zone=dz&q=secret#telecom', { wait: 800 });
+  const { p, c, log } = await open('/fr/secteurs/?zone=maghreb&q=secret#telecom', { wait: 800 });
   await p.locator('a[hreflang=en]:visible').first().click();
   await p.waitForURL('**/sectors/**');
-  assert.match(p.url(), /\/sectors\/\?zone=dz#telecom$/);
+  assert.match(p.url(), /\/sectors\/\?zone=maghreb#telecom$/);
   await p.waitForTimeout(800);
-  assert.match(await p.locator('.dossier h2').first().innerText(), /Algeria/);
+  assert.match(await p.locator('.dossier h2').first().innerText(), /Maghreb/);
   assert.deepEqual(log, []);
   await c.close();
 });
 test('early look at Arabic: from right to left, nothing left in English, same item from one language to the other', async () => {
-  const { p, c, log } = await open('/fr/secteurs/?zone=dz#telecom', { wait: 800 });
+  const { p, c, log } = await open('/fr/secteurs/?zone=maghreb#telecom', { wait: 800 });
   await p.locator('a[hreflang=ar]:visible').first().click();
   await p.waitForURL('**/ar/sectors/**');
-  assert.match(p.url(), /\/ar\/sectors\/\?zone=dz#telecom$/);
+  assert.match(p.url(), /\/ar\/sectors\/\?zone=maghreb#telecom$/);
   await p.waitForTimeout(800);
-  assert.match(await p.locator('.dossier h2').first().innerText(), /الجزائر/);
+  assert.match(await p.locator('.dossier h2').first().innerText(), /المغرب العربي/);
   for (const u of [
     '',
     'global-situation/',
@@ -744,12 +745,12 @@ test('early look at Arabic: the copilot understands its own examples, and every 
   await c.close();
 });
 test('early look at a sector: claims and incidents apart, every flaw says why it is there', async () => {
-  const { p, c, log } = await open('/fr/secteurs/?zone=dz#telecom', { wait: 1500 }),
+  const { p, c, log } = await open('/fr/secteurs/?zone=maghreb#telecom', { wait: 1500 }),
     D = JSON.parse(readFileSync(new URL('../dist/v1/sectors.json', import.meta.url)));
   assert.equal(await p.locator('.fields button').count(), 12);
-  assert.match(await p.locator('.dossier h2').first().innerText(), /Télécommunications · Algérie/);
-  const dz = D.fields.telecom.cc.find(([x]) => x === 'DZ')?.[1] ?? 0;
-  if (!dz) assert.match(await p.locator('.dossier .empty').first().innerText(), /ne veut pas dire/);
+  assert.match(await p.locator('.dossier h2').first().innerText(), /Télécommunications · Maghreb/);
+  const near = D.fields.telecom.cc.some(([x]) => D.zones.maghreb.includes(x));
+  if (!near) assert.match(await p.locator('.dossier .empty').first().innerText(), /ne veut pas dire/);
   for (const k of Object.keys(D.fields)) {
     await p.locator('.fields button').nth(Object.keys(D.fields).indexOf(k)).click();
     for (const x of await p.locator('.flaws li').all()) assert.ok((await x.locator('small').innerText()).length > 8);
@@ -848,10 +849,10 @@ test('a report keeps facts, interpretation and limits apart', async () => {
   await p.locator('.made .report').waitFor({ timeout: 10000 });
   const heads = await p.locator('.made .big').allTextContents();
   assert.deepEqual(heads, ['Résumé exécutif', 'Faits observés', 'Interprétation', 'Limites']);
-  await p.locator('.compose select').nth(2).selectOption('c:DZ');
+  await p.locator('.compose select').nth(2).selectOption('c:MA');
   await p.locator('.compose button[type=submit]').click();
-  await p.getByRole('heading', { name: /Algérie, 30 derniers jours/ }).waitFor({ timeout: 10000 });
-  assert.match(p.url(), /a=c%3ADZ/);
+  await p.getByRole('heading', { name: /Maroc, 30 derniers jours/ }).waitFor({ timeout: 10000 });
+  assert.match(p.url(), /a=c%3AMA/);
   assert.deepEqual(log, []);
   await c.close();
 });
@@ -1039,7 +1040,7 @@ test('the claims of past years open on demand, year by year, and stay out of the
   );
   assert.ok(await p.locator('main .tb time').count());
   await period.selectOption('all');
-  await p.locator('main select').nth(2).selectOption('DZ');
+  await p.locator('main select').nth(2).selectOption('MA');
   await p.waitForTimeout(2500);
   assert.ok((await p.locator('main .tb').first().innerText()).length > 20);
   assert.deepEqual(log, []);
@@ -1069,6 +1070,10 @@ test('the poster is signed, the footer bears the name alone, and Algeria no long
   assert.equal(await dz.p.locator('.help > li').count(), 7);
   assert.match(said, /pas un conseil juridique/);
   assert.match(said, /projet indépendant/);
+  // Organisations there are not shown, and no "0" says that nothing happened.
+  assert.doesNotMatch(said, /Organisations citées|Revendications, toutes années/);
+  for (const f of [...readdirSync('dist/v1/victims').map((x) => `victims/${x}`), 'africa.json', 'leaks.json'])
+    assert.doesNotMatch(readFileSync(`dist/v1/${f}`, 'utf8'), /\["r[wk]-[\da-f]+",[^\]]*"DZ"/, f);
   assert.equal(await dz.p.locator('.laws a[href^="https://www.joradp.dz/"]').count(), 8);
   assert.deepEqual(dz.log, []);
   await dz.c.close();
@@ -1111,7 +1116,8 @@ test('the music waits for a first touch, stays low, stops for good on demand', a
     p = await c.newPage(),
     asked = [],
     log = [];
-  p.on('pageerror', (e) => log.push(e.message));
+  // Edge tells as an error the fade between two pages that a third one cuts short. It is its own message, not one of ours.
+  p.on('pageerror', (e) => /^Transition was aborted/.test(e.message) || log.push(e.message));
   p.on('request', (r) => r.url().includes('/sound/') && asked.push(r.url()));
   // The levels asked for are noted as they are asked: Firefox does not tell where a change of level stands.
   await p.addInitScript(() => {

@@ -320,9 +320,6 @@
 .zone li {
   min-height: 33px;
 }
-.zone li.dz1 {
-  background: linear-gradient(90deg, #00623352, transparent 70%);
-}
 .zone li a {
   display: flex;
   align-items: center;
@@ -330,9 +327,6 @@
   min-height: 33px;
   color: var(--ink);
   font-size: 14px;
-}
-.zone li.dz1 a {
-  font-weight: 660;
 }
 .zone li img {
   width: 28px;

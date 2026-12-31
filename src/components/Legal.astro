@@ -16,6 +16,7 @@ const L = (en: string, f: string) => (fr ? f : lang === 'ar' ? arabic('L', en) :
     <div class="prose">
       <h2 id="names">{L('Organisations named, and corrections', 'Organisations citées et corrections')}</h2>
       <p>{L('Names repeat what ransomware groups publish. They are always shown as claims. Never shown: the stolen files, the text of the threats, the addresses of the criminal sites, names the group masks, and names that may be those of a private person.', 'Les noms reprennent ce que publient les groupes de ransomware. Ils sont toujours présentés comme des revendications. Jamais affichés : les fichiers volés, le texte des menaces, les adresses des sites criminels, les noms masqués par le groupe et ceux qui pourraient être d’un particulier.')}</p>
+      <p>{t('q_note')}</p>
       <p>{L('To have a name corrected or removed, ', 'Pour faire corriger ou retirer un nom, ')}{REPO ? <a href={REPO} rel="noopener noreferrer" target="_blank">{L('open a request', 'ouvrez une demande')}</a> : L('open a request', 'ouvrez une demande')}{L('. That page is public: do not write anything confidential there.', '. Cette page est publique : n’y écrivez rien de confidentiel.')}</p>
 
       <h2>{L('Your privacy', 'Votre vie privée')}</h2>

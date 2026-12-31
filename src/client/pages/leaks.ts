@@ -286,7 +286,7 @@ export default async function (app: HTMLElement) {
         label: t('region'),
         options: [
           ['', t('allf')],
-          ...(['DZ', 'MA', 'TN', 'EG'].map((c) => [c, place(c)]) as [string, string][]),
+          ...(['MA', 'TN', 'EG'].map((c) => [c, place(c)]) as [string, string][]),
           ['mg', t('af_mg')],
           ['north', t('af_north')],
           ['sub', t('dk_sub')],
@@ -606,17 +606,17 @@ export default async function (app: HTMLElement) {
     }),
   );
 
-  // ── Algeria, the Maghreb, Egypt ──
+  // ── the Maghreb, Egypt ──
   const lands = h('ul', { class: 'cards lead even' });
   const home = () =>
     lands.replaceChildren(
-      ...['DZ', 'MA', 'TN', 'EG', 'LY', 'MR'].map((c) => {
+      ...['MA', 'TN', 'EG', 'LY', 'MR'].map((c) => {
         const l = sorted.filter((x) => x[4] === c && x[11] !== 4),
           within = (d: number) => l.filter((x) => Date.parse(x[6]) > Date.parse(D.at) - d * DAY).length;
         return h(
           'li',
-          { class: c === 'DZ' ? 'dz' : '' },
-          h('h3', null, flag(c), h('a', { href: c === 'DZ' ? path(lang, 'algeria') : placeUrl(c) }, place(c))),
+          null,
+          h('h3', null, h('a', { href: placeUrl(c) }, place(c))),
           h(
             'dl',
             { class: 'nums' },
@@ -783,7 +783,7 @@ export default async function (app: HTMLElement) {
     ),
     nav,
     h('div', { id: 'dk-map' }, theatre),
-    ...(head('dz', 'dk_dz', t('dk_dz_s')) as Node[]),
+    ...(head('dz', 'dk_dz', `${t('dk_dz_s')} ${t('q_note')}`) as Node[]),
     lands,
     ...(head('list', 'dk_list', t('dk_list_s')) as Node[]),
     f.el,

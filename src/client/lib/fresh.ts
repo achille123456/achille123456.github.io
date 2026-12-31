@@ -85,7 +85,7 @@ const PAGE: Record<string, Kind[]> = {
   data: [],
   reports: ['claims', 'press', 'kev', 'ips'],
   region: ['claims', 'press', 'news'],
-  algeria: ['claims', 'press', 'ips', 'c2', 'news'],
+  algeria: ['claims', 'ips', 'c2', 'news'],
   country: ['claims', 'press', 'ips', 'c2', 'lures', 'origin'],
   ot: ['ics', 'claims', 'press', 'kev', 'mitre'],
   supply: ['packs', 'kev', 'mitre', 'news'],

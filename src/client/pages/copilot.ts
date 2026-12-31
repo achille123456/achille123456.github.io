@@ -32,7 +32,7 @@ import { fromArabic } from '../lib/ask-ar';
 import { flat, index, read, understood, type Asked, type Index, type Row, type Subject, type Thing } from '../lib/ask';
 import { $, fill, h, out } from '../lib/dom';
 import { groupName, headline } from '../lib/events';
-import { ago, day, HUE, lang, month, num, pct, place, placeUrl, SOURCE, t } from '../lib/fmt';
+import { ago, day, HUE, lang, month, num, pct, place, placeUrl, quiet, SOURCE, t } from '../lib/fmt';
 import { save } from '../lib/save';
 import { put } from '../lib/shelf';
 import { words } from '../lib/words';
@@ -627,9 +627,9 @@ async function land(cc: string): Promise<Answer> {
   return {
     title: name,
     facts: [
-      { by: 'claim', s: w('c1', { n: num(x.rw30 ?? 0), m: num(x.rw365 ?? 0) }), to },
+      ...(quiet(cc) ? [] : [{ by: 'claim', s: w('c1', { n: num(x.rw30 ?? 0), m: num(x.rw365 ?? 0) }), to } as Fact]),
       ...(ever ? [{ by: 'claim', s: w('c7', { n: num(ever), y: R.files![0] }) } as Fact] : []),
-      { by: 'press', s: w('c2', { n: num(x.inc30 ?? 0), m: num(x.inc365 ?? 0) }), to },
+      ...(quiet(cc) ? [] : [{ by: 'press', s: w('c2', { n: num(x.inc30 ?? 0), m: num(x.inc365 ?? 0) }), to } as Fact]),
       ...(g.length
         ? [{ by: 'claim', s: w('c3', { l: few(g.map(([k, n]) => `${groupName(k)} (${num(n)})`)) }) } as Fact]
         : []),
@@ -637,7 +637,7 @@ async function land(cc: string): Promise<Answer> {
       ...(x.a ? [{ by: 'count', s: w('c5', { n: num(x.a) }) } as Fact] : []),
       ...late.map(line),
     ],
-    gaps: [w('c0'), w('c6')],
+    gaps: quiet(cc) ? [t('q_note'), w('c6')] : [w('c0'), w('c6')],
     next: [w('qc', { x: name }), w('q3')],
   };
 }
@@ -845,7 +845,10 @@ async function versus(a: Asked): Promise<Answer> {
   if (same && x.k === 'cc') {
     const S = await sum(),
       p = [x, y].map((z) => S.countries[z.v] ?? {}),
-      r = (k: string, f: 'rw30' | 'rw365' | 'inc365') => [k, num(p[0][f] ?? 0), num(p[1][f] ?? 0)];
+      r = (k: string, f: 'rw30' | 'rw365' | 'inc365') => [
+        k,
+        ...p.map((q, i) => (quiet([x, y][i].v) ? '–' : num(q[f] ?? 0))),
+      ];
     return {
       title,
       table: {
@@ -856,7 +859,9 @@ async function versus(a: Asked): Promise<Answer> {
         (z, i) =>
           ({
             by: 'claim',
-            s: `${label(z)} : ${w('c1', { n: num(p[i].rw30 ?? 0), m: num(p[i].rw365 ?? 0) })}`,
+            s: quiet(z.v)
+              ? `${label(z)} : ${t('q_note')}`
+              : `${label(z)} : ${w('c1', { n: num(p[i].rw30 ?? 0), m: num(p[i].rw365 ?? 0) })}`,
             to: [label(z), placeUrl(z.v)],
           }) as Fact,
       ),

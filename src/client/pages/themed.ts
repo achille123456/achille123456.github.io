@@ -13,13 +13,12 @@ import {
   type News,
   type Ransom,
   type Series,
-  type Summary,
   type Supply,
   type Vuln,
   moment,
 } from '../lib/data';
 import { groupName } from '../lib/events';
-import { day, HUE, lang, month, num, pct, place, SOURCE, t } from '../lib/fmt';
+import { day, HUE, lang, month, num, pct, place, quiet, SOURCE, t } from '../lib/fmt';
 import { pharma } from '../lib/pharma';
 import type { Slide } from '../lib/pptx';
 import { bundle, flaw, report } from '../lib/stix';
@@ -43,7 +42,7 @@ const w = words({
   africa: ['Africa report', 'Rapport Afrique'],
   africa_s: ['Thirty days on the continent.', 'Trente jours sur le continent.'],
   maghreb: ['Maghreb report', 'Rapport Maghreb'],
-  maghreb_s: ['Algeria, Morocco, Tunisia, Libya, Mauritania.', 'Algérie, Maroc, Tunisie, Libye, Mauritanie.'],
+  maghreb_s: ['Morocco, Tunisia, Libya, Mauritania.', 'Maroc, Tunisie, Libye, Mauritanie.'],
   dz: ['Algeria report', 'Rapport Algérie'],
   dz_s: ['Twelve months, and what remains unknown.', 'Douze mois, et ce qui reste inconnu.'],
   health: ['Healthcare report', 'Rapport santé'],
@@ -179,15 +178,14 @@ const w = words({
     '{n} [paquet malveillant signalé|paquets malveillants signalés], dont {p} sur {e}.',
   ],
   x11: ['The latest: {p} ({e}), on {d}.', 'Le dernier : {p} ({e}), le {d}.'],
-  x12: [
-    '{n} [organisation|organisations] claimed in Algeria in twelve months, {m} [incident|incidents] told by the press.',
-    '{n} [organisation revendiquée|organisations revendiquées] en Algérie en douze mois, {m} [incident raconté|incidents racontés] par la presse.',
-  ],
   x13: [
     '{n} [address|addresses] reported for attacks and hosted in Algeria.',
     '{n} [adresse signalée|adresses signalées] pour des attaques et hébergées en Algérie.',
   ],
-  x14: ['Neighbours over the same period: {l}.', 'Les voisins sur la même période : {l}.'],
+  x14: [
+    'Ransomware claims among the neighbours, over twelve months: {l}.',
+    'Revendications de ransomwares chez les voisins, sur douze mois : {l}.',
+  ],
   x15: [
     '{n} drug [maker|makers] or biotechnology companies claimed, against {p} over the period before. Unverified.',
     '{n} [fabricant de médicaments ou société|fabricants de médicaments ou sociétés] de biotechnologie [revendiqué|revendiqués], contre {p} sur la période précédente. Non vérifié.',
@@ -222,8 +220,8 @@ const w = words({
     'Un seul auteur signale {p} des paquets : le compte suit son travail autant que les attaques.',
   ],
   i7: [
-    'So few traces are a lack of publication, not proof of calm: in Algeria, hardly any attack is made public.',
-    'Si peu de traces, c’est un manque de publication, pas une preuve de calme : en Algérie, presque aucune attaque n’est rendue publique.',
+    'An address reported here is often a home router or an infected computer: its owner is a victim too. Nothing in this says who attacks.',
+    'Une adresse signalée ici est souvent une box ou un ordinateur infecté : son propriétaire est lui aussi une victime. Rien de cela ne dit qui attaque.',
   ],
   // Limits
   l1: [
@@ -629,14 +627,12 @@ async function zeros(p: number, at: string): Promise<Sheet> {
 }
 
 async function algeria(at: string): Promise<Sheet> {
-  const [D, S, A, V] = await Promise.all([
+  const [D, A, V] = await Promise.all([
       load<Dz>('dz.json'),
-      load<Summary>('summary.json'),
       load<Africa>('africa.json'),
       load<{ vulns: Vuln[] }>('vulns.json'),
     ]),
     now = moment(),
-    c = S.countries.DZ ?? {},
     around = D.around.filter((x) => x[0] !== 'DZ' && x[1]).sort((a, b) => b[1] - a[1]),
     fix = V.vulns
       .filter((v) => v.pr === 1)
@@ -646,13 +642,10 @@ async function algeria(at: string): Promise<Sheet> {
   return {
     ...head,
     tiles: [
-      ['ransom', w('claims'), num(c.rw365 ?? 0), null, HUE.ransom],
-      ['incident', w('told'), num(c.inc365 ?? 0), null, HUE.incident],
       ['attack', w('addr'), num(D.total), null, HUE.attack],
       ['apt', w('said'), num(D.actors.length), null, HUE.apt],
     ],
     sum: some([
-      w('x12', { n: num(c.rw365 ?? 0), m: num(c.inc365 ?? 0) }),
       w('x13', { n: num(D.total) }),
       around.length > 0 &&
         w('x14', {
@@ -663,28 +656,11 @@ async function algeria(at: string): Promise<Sheet> {
         }),
     ]),
     slides: [
-      ...grid(
-        w('claims'),
-        t('cp_claims_s'),
-        [w('org'), w('grp'), w('sec'), w('date')],
-        [6, 3, 3, 2],
-        D.claims.map((x) => ({
-          cells: [x.v ?? t('r_masked'), groupName(x.g), x.s ? sector(lang, x.s) : '–', day(x.pub)],
-          url: here('ransomware', `#${x.id}`),
-        })),
-      ),
-      ...grid(
-        w('told'),
-        t('cp_told_s'),
-        [w('ref'), w('date')],
-        [10, 2],
-        D.press.map((x) => ({ cells: [x.title, day(x.at)], url: x.url })),
-      ),
       ...bar(
         w('land'),
         w('unv'),
         A.table
-          .filter((r) => A.zones.maghreb.includes(r[0]))
+          .filter((r) => A.zones.maghreb.includes(r[0]) && !quiet(r[0]))
           .map((r) => [place(r[0]), r[2]] as [string, number])
           .sort((a, b) => b[1] - a[1]),
         HUE.ransom,
@@ -705,11 +681,9 @@ async function algeria(at: string): Promise<Sheet> {
       ...grid(w('fix'), w('fix_s'), flawHead(), [3, 6, 2, 2, 6], fix.map(flawRow)),
     ],
     read: [w('i7')],
-    limits: [t('cp_l1'), t('cp_l3'), t('cp_l4')],
+    limits: [t('q_note'), t('cp_l1'), t('cp_l3'), t('cp_l4')],
     head: ['kind', 'name', 'detail', 'date', 'url'],
     rows: [
-      ...D.claims.map((x) => ['ransomware claim', x.v, groupName(x.g), x.pub, x.url]),
-      ...D.press.map((x) => ['press', x.title, null, x.at, x.url]),
       ...D.ops.map((o) => ['operator', o.name, `${o.n} addresses`, null, null]),
       ...D.actors.map((a) => ['group', a.name, 'said to have targeted Algeria', null, a.ref]),
       ...fix.map((v) => ['exploited flaw', v.c, product(v), v.a, nvd(v.c)]),

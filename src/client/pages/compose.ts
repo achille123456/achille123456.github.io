@@ -151,7 +151,10 @@ export async function composer() {
       flaws[0] ? t('cp_x4', { n: num(flaws.length), v: `${product(flaws[0])} (${flaws[0].c})` }) : null,
       ...read.slice(0, 2),
     ].filter((x) => !!x) as string[];
-    const limits = (['cp_l1', 'cp_l2', 'cp_l3', 'cp_l4'] as const).map((k) => t(k));
+    const limits = [
+      ...(a === 'maghreb' || a === 'africa' ? (['q_note'] as const) : []),
+      ...(['cp_l1', 'cp_l2', 'cp_l3', 'cp_l4'] as const),
+    ].map((k) => t(k));
     const deck = (): Slide[] => [
       { title: t('cp_exec'), points: sum },
       {

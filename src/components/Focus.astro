@@ -2,13 +2,13 @@
 import { dict, path, type Lang } from '../i18n';
 import { AFRICA } from '../../pipeline/modules.mjs';
 import { ICONS } from '../lib/icons';
-import { nameOf, num, summary as S, urlOf } from '../lib/site';
+import { known, nameOf, num, summary as S, urlOf } from '../lib/site';
 const { lang } = Astro.props as { lang: Lang };
 const t = dict(lang), of = (cc: string) => ({ cc, v: S?.countries[cc]?.rw365 ?? 0, p: S?.countries[cc]?.inc365 ?? 0 });
 const all = (Object.values(AFRICA).flat() as string[]).filter((c) => c !== 'DZ').map(of).sort((a, b) => b.v - a.v || b.p - a.p);
 const maghreb = (AFRICA.maghreb as string[]).filter((c) => c !== 'DZ').map(of).sort((a, b) => b.v - a.v);
-// Algeria first, then its neighbours, then the countries most often named in the rest of the continent.
-const list = [of('DZ'), ...maghreb.slice(0, 3), ...all.filter((x) => !maghreb.includes(x) && !(AFRICA.maghreb as string[]).includes(x.cc)).slice(0, 6)];
+// The Maghreb first, then the countries most often named in the rest of the continent.
+const list = [...maghreb, ...all.filter((x) => !(AFRICA.maghreb as string[]).includes(x.cc))].filter((x) => known.includes(x.cc)).slice(0, 10);
 const top = Math.max(1, ...list.map((x) => x.v));
 ---
 <div class="focus">
@@ -16,7 +16,7 @@ const top = Math.max(1, ...list.map((x) => x.v));
     <header><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.africa} /></svg><div><h2>{t('z_title')}</h2><p>{t('z_sub')}</p></div><a href={path(lang, 'region')}>{t('see_all')}<span class="sr">: {t('z_title')}</span></a></header>
     <div class="cols" aria-hidden="true"><span></span><span>{t('z_claims')}</span><span>{t('z_press')}</span></div>
     <ul>{list.map((x) => (
-      <li class:list={{ dz1: x.cc === 'DZ' }}><a href={urlOf(lang, x.cc)}><img src={x.cc === 'DZ' ? '/flag-dz.svg' : `/flags/${x.cc.toLowerCase()}.svg`} width="28" height={x.cc === 'DZ' ? 19 : 21} alt="" loading="lazy" /><span>{nameOf(lang, x.cc)}</span></a><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="r" width="100" height="8" /><rect class="v" width={Math.round((x.v / top) * 1000) / 10} height="8" /></svg><b>{num(lang, x.v)}<span class="sr"> {t('z_claims')}</span></b><em>{num(lang, x.p)}<span class="sr"> {t('z_press')}</span></em></li>))}</ul>
+      <li><a href={urlOf(lang, x.cc)}><img src={`/flags/${x.cc.toLowerCase()}.svg`} width="28" height="21" alt="" loading="lazy" /><span>{nameOf(lang, x.cc)}</span></a><svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="r" width="100" height="8" /><rect class="v" width={Math.round((x.v / top) * 1000) / 10} height="8" /></svg><b>{num(lang, x.v)}<span class="sr"> {t('z_claims')}</span></b><em>{num(lang, x.p)}<span class="sr"> {t('z_press')}</span></em></li>))}</ul>
   </section>
   <section class="pane pride" aria-labelledby="pride">
     <span class="wind big" aria-hidden="true">{Array.from({ length: 36 }, () => <i></i>)}</span>

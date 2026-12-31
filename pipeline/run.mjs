@@ -10,6 +10,7 @@ import { pathToFileURL } from 'node:url';
 import ip4 from '../src/data/ip4.mjs';
 import { build } from './build.mjs';
 import { interop } from './interop.mjs';
+import { hush } from './quiet.mjs';
 import { stateOf } from './state.mjs';
 import { text } from './clean.mjs';
 import { CONNECTORS, REFUSED } from './connectors/index.mjs';
@@ -163,6 +164,8 @@ async function main(dir) {
         console.warn(`state/${f} unreadable, starting afresh`);
       }
   await collect(state, { now, env, force: process.argv.includes('--force'), log: console.log });
+  // Before anything is written: these names are not kept here either.
+  Object.assign(state, hush(state));
   const alive = Object.values(state.health).filter((h) => h.ok).length;
   if (!alive) throw new Error('no source has ever answered: nothing is published');
   const net = await readFile(new URL('../src/data/net.bin.gz', import.meta.url)),

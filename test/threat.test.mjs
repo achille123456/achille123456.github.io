@@ -188,7 +188,7 @@ test('industrial, supply chain, regional and search files follow from the source
               g: 'qilin',
               pub: '2026-12-29T10:00:00.000Z',
               at: '2026-12-28T00:00:00.000Z',
-              cc: 'DZ',
+              cc: 'MA',
               sector: 'Manufacturing',
               url: 'https://www.ransomware.live/id/x',
               press: null,
@@ -207,7 +207,7 @@ test('industrial, supply chain, regional and search files follow from the source
   assert.equal(f['ot.json'].claims30, 1);
   assert.equal(f['supply.json'].pk.length, 1);
   assert.equal(f['africa.json'].claims.length, 1);
-  assert.deepEqual(f['africa.json'].table[0].slice(0, 2), ['DZ', 1]);
+  assert.deepEqual(f['africa.json'].table[0].slice(0, 2), ['MA', 1]);
   assert.ok(f['find.json'].rows.some((r) => r[0] === 'g' && r[1] === 'qilin'));
   const types = f['events.json'].events.map((e) => [e.type, e.status]);
   assert.deepEqual(types.sort(), [

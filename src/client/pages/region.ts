@@ -3,7 +3,7 @@ import { bars, columns, figure } from '../lib/charts';
 import { load, type Africa, type Claim, type Spotlight, type Summary } from '../lib/data';
 import { $, h, out } from '../lib/dom';
 import { groupName } from '../lib/events';
-import { colon, ago, day, HUE, lang, month, num, place, placeUrl, SOURCE, t } from '../lib/fmt';
+import { colon, ago, day, HUE, lang, month, num, place, placeUrl, quiet, SOURCE, t } from '../lib/fmt';
 import { saver } from '../lib/save';
 import { filters, fold, grow, hero, table } from '../lib/table';
 
@@ -25,16 +25,20 @@ export default async function (app: HTMLElement) {
       p = P[c] ?? {};
     return h(
       'li',
-      { class: c === 'DZ' ? 'dz' : '' },
+      null,
       h('h3', null, flag(c), h('a', { href: c === 'DZ' ? path(lang, 'algeria') : placeUrl(c) }, place(c))),
       h(
         'dl',
         { class: 'nums' },
         (
           [
-            [y1, 'c_claims12'],
-            [m1, 'c_30'],
-            [inc, 'l_press'],
+            ...(quiet(c)
+              ? []
+              : [
+                  [y1, 'c_claims12'],
+                  [m1, 'c_30'],
+                  [inc, 'l_press'],
+                ]),
             [a, 'c_a'],
             [c2 + ph, 'af_infra'],
           ] as [number, Key][]
@@ -141,7 +145,7 @@ export default async function (app: HTMLElement) {
       ['attack', num(sum(D.table.map((r) => r[4]))), t('af_k4'), t('p_1')],
     ),
     h('h2', { class: 'sec' }, t('af_maghreb')),
-    h('p', { class: 'note' }, t('dk_home_s')),
+    h('p', { class: 'note' }, `${t('dk_home_s')} ${t('q_note')}`),
     h('ul', { class: 'cards lead' }, maghreb.map(card)),
     h('p', { class: 'go' }, h('a', { href: `${path(lang, 'sectors')}?zone=maghreb` }, t('se_go'))),
     h(
@@ -256,7 +260,7 @@ export default async function (app: HTMLElement) {
                   class: 'r',
                   'data-h': `${[t('c_30'), t('c_claims12'), t('l_press'), t('c_a'), t('af_infra')][i]}:`,
                 },
-                num(n),
+                i < 3 && quiet(r[0]) ? '–' : num(n),
               ),
             ),
           ),

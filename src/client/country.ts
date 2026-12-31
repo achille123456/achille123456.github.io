@@ -4,7 +4,7 @@ import { path, sector } from '../i18n';
 import type { Ev, Ransom, Series, Spotlight, Summary } from './lib/data';
 import { h, out } from './lib/dom';
 import { groupName, row } from './lib/events';
-import { ago, day, dayShort, HUE, lang, num, place, placeUrl, SOURCE, t } from './lib/fmt';
+import { ago, day, dayShort, HUE, lang, num, place, placeUrl, quiet, SOURCE, t } from './lib/fmt';
 import { TYPES } from './sift';
 
 export interface World {
@@ -28,15 +28,19 @@ export function stats(cc: string, S: Summary) {
   return h(
     'dl',
     { class: 'stats' },
-    f(p.rw30, t('c_rw30'), 'ransom', rank(S, cc, 'rw30')),
-    f(p.rw365, t('c_rw365'), 'ransom'),
-    f(p.inc365, t('c_inc'), 'incident'),
+    quiet(cc)
+      ? null
+      : [
+          f(p.rw30, t('c_rw30'), 'ransom', rank(S, cc, 'rw30')),
+          f(p.rw365, t('c_rw365'), 'ransom'),
+          f(p.inc365, t('c_inc'), 'incident'),
+        ],
     f(p.a, t('c_a'), 'attack', rank(S, cc, 'a')),
     f(p.c2, t('c_c2'), 'c2', rank(S, cc, 'c2')),
     f(p.ph, t('c_ph'), 'phish'),
     f(p.apt, t('c_apt'), 'apt'),
     f(p.vx, t('c_vx'), 'kev'),
-    f(p.ot30, t('c_ot'), 'ot'),
+    quiet(cc) ? null : f(p.ot30, t('c_ot'), 'ot'),
   );
 }
 export function weeks(cc: string, SE: Series) {
@@ -89,7 +93,7 @@ export function file(cc: string, w: World, o: { close: () => void; open: (e: Ev)
           ),
         )
       : null,
-    part(t('c_year'), weeks(cc, w.SE)),
+    quiet(cc) ? h('p', { class: 'note' }, t('q_note')) : part(t('c_year'), weeks(cc, w.SE)),
     gr.length
       ? [
           h('h2', { class: 'h3' }, t('c_groups')),

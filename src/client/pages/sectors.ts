@@ -1,4 +1,4 @@
-/** Twelve sectors, for the world, one of its regions or Algeria: the same questions each time, answered with what is recorded. */
+/** Twelve sectors, for the world or one of its regions: the same questions each time, answered with what is recorded. */
 import { load, type Alerts, type Claim, type Sector, type Sectors, moment } from '../lib/data';
 import { $, fill, h, out } from '../lib/dom';
 import { bars, columns, figure, spark } from '../lib/charts';
@@ -12,7 +12,6 @@ import { heading, sheet } from './warning';
 
 const ZONES: [string, Key][] = [
   ['world', 'v_world'],
-  ['dz', 'algeria'],
   ['maghreb', 'af_mg'],
   ['nafrica', 'se_nafrica'],
   ['africa', 'se_africa'],
@@ -32,7 +31,6 @@ export default async function (app: HTMLElement) {
     land: Record<string, Set<string> | null> = {
       ...Object.fromEntries(Object.entries(D.zones).map(([k, l]) => [k, new Set(l)])),
       world: null,
-      dz: new Set(['DZ']),
     },
     name = (k: string) => t(`se_${k}` as Key),
     ask = new URLSearchParams(location.search);
@@ -99,8 +97,8 @@ export default async function (app: HTMLElement) {
     shown = here(x.claims, (c) => c[6]);
     const press = here(x.press, (p) => p[3]),
       news = here(x.news, (n) => n[3]),
-      // Every claim of Algeria is in the file; a region has its own figures, since only its latest claims are.
-      z = zone === 'dz' ? null : x.z[zone],
+      // A region has its own figures, since only its latest claims are in the file.
+      z = x.z[zone],
       by = z ? z[2] : in_ ? D.months.map((m) => shown.filter((c) => c[1].startsWith(m)).length) : x.by,
       since = new Date(moment() - 30 * 864e5).toISOString(),
       n30 = z ? z[0] : in_ ? shown.filter((c) => c[1] > since).length : x.n30,

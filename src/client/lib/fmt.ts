@@ -7,6 +7,9 @@ const nf = new Intl.NumberFormat(loc),
   names = new Intl.DisplayNames(loc, { type: 'region' }),
   english = new Intl.DisplayNames('en-GB', { type: 'region' }),
   rel = new Intl.RelativeTimeFormat(loc, { numeric: 'auto', style: 'short' });
+import { QUIET } from '../../../pipeline/quiet-list.mjs';
+/** Claims and attacks there are not published here: no figure, and above all no zero, which would be false. */
+export const quiet = (cc?: string | null) => !!cc && QUIET.includes(cc);
 export const num = (n: number) => nf.format(n);
 /** Whole numbers run up to their value. The final text is there from the start: only the display moves. */
 export function roll(el: HTMLElement, calm: boolean) {
