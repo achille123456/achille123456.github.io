@@ -623,3 +623,96 @@ textarea {
     display: none;
   }
 }
+/* ── zero-days: five steps, with what is known of each ── */
+.steps5 {
+  counter-reset: s;
+  display: grid;
+  gap: 0;
+  margin: 12px 0 18px;
+}
+.steps5 li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 130px 1fr;
+  gap: 2px 14px;
+  padding: 0 0 16px 30px;
+}
+.steps5 li::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 5px;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--dim);
+  border-radius: 50%;
+  background: #02130c;
+}
+.steps5 li.on::before {
+  border-color: #2ee08f;
+  background: #2ee08f;
+}
+.steps5 li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 11px;
+  top: 21px;
+  bottom: -4px;
+  width: 1px;
+  background: var(--line);
+}
+.steps5 time {
+  font-weight: 620;
+}
+.steps5 p {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  color: var(--soft);
+}
+/* ── a question and its answer ── */
+.asks .fig {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ask {
+  display: grid;
+  gap: 10px;
+}
+.ask label {
+  display: grid;
+  gap: 5px;
+  font-size: 13.5px;
+  color: var(--soft);
+}
+.ask input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r2);
+  background: #010d08;
+  color: var(--ink);
+  font-size: 16px;
+}
+.ask .cta {
+  justify-self: start;
+  height: 42px;
+  padding: 0 20px;
+  color: #fff;
+  font-size: 14.5px;
+}
+.ask .cta:disabled {
+  opacity: 0.55;
+}
+.answer > * + * {
+  margin-top: 10px;
+}
+.verdict.warn {
+  box-shadow: inset 3px 0 #e9b935;
+  color: #ffdc7c;
+}
+.verdict.ok {
+  box-shadow: inset 3px 0 #2ee08f;
+  color: #a7f3cd;
+}

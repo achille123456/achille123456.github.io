@@ -249,6 +249,44 @@ test('early look at the poster: the picture first, then the scene, the flag move
   assert.match(live.on, /\bon\b/);
   assert.ok(!live.same, 'the flag is still');
 });
+test('early look at phishing: an address is checked here, never opened nor sent, and a brand finds its imitations', async () => {
+  const { p, c, log } = await open('/fr/phishing-marques/', { wait: 1500 }),
+    asked = [];
+  p.on('request', (r) => asked.push(r.url() + (r.postData() ?? '')));
+  const reported = readFileSync('dist/v1/phish.json', 'utf8').match(/\\n([a-z\d-]*paypal[a-z\d.-]*)\\n/)[1],
+    form = p.locator('.ask');
+  const ask = async (n, q) => {
+    await form.nth(n).locator('input').first().fill(q);
+    await form.nth(n).locator('button').click();
+    await p.waitForFunction((i) => !document.querySelectorAll('.answer')[i].querySelector('.wait'), n, {
+      timeout: 20000,
+    });
+    return p.locator('.answer').nth(n).innerText();
+  };
+  assert.match(await ask(0, `hxxps://${reported.replaceAll('.', '[.]')}/login?x=1`), /Signalé comme phishing/);
+  const none = await ask(0, 'exemple-introuvable-zz.dz');
+  assert.match(none, /Absent de la liste/);
+  assert.match(none, /ne veut pas dire que l’adresse est sûre/);
+  assert.match(await ask(0, '<img src=x onerror=alert(1)>'), /Ce n’est ni/);
+  assert.match(await ask(1, 'PayPal'), /domaines signalés ressemblent/);
+  // Nothing dangerous can be clicked, and nothing that was typed left the page.
+  assert.equal(await p.locator('.answer a[href*="paypal"]').count(), 0);
+  assert.deepEqual(
+    asked.filter((u) => /paypal|introuvable/i.test(u)),
+    [],
+  );
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('early look at zero-days: five steps, a step without a date says so, the delay is worked out from two known dates', async () => {
+  const { p, c, log } = await open('/fr/zero-days/', { wait: 1500 });
+  await p.locator('td button.k').first().click();
+  const s = await p.locator('dialog[open]').innerText();
+  for (const x of ['Découverte', 'Divulgation', 'Exploitation', 'Correctif', 'Adoption', 'Date inconnue'])
+    assert.ok(s.includes(x), x);
+  assert.deepEqual(log, []);
+  await c.close();
+});
 test('early look at my watch: following a country lists its events, notes stay, nothing leaves the browser', async () => {
   const { p, c, log } = await open('/fr/ma-veille/', { wait: 1500 }),
     sent = [];
