@@ -129,6 +129,8 @@ async function visit(path, { change, js, bypassCSP = false } = {}) {
       return out;
     })),
   );
+  // An answer still being poisoned must not outlive the page it was for.
+  await p.unrouteAll({ behavior: 'wait' });
   await c.close();
   return found;
 }

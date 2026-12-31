@@ -42,8 +42,8 @@ after(async () => {
 });
 
 /** A page whose data comes from dist/, whatever the address it was built for. `data` replaces a file. */
-async function open(path, { size = DESK, data = {}, down = false, wait = 1200, ...o } = {}) {
-  const c = await web.newContext({ viewport: size, reducedMotion: 'reduce', ...o }),
+async function open(path, { size = DESK, data = {}, down = false, wait = 1200, by = web, ...o } = {}) {
+  const c = await by.newContext({ viewport: size, reducedMotion: 'reduce', ...o }),
     p = await c.newPage(),
     log = [];
   p.on('console', (m) => m.type() === 'error' && log.push(m.text()));
@@ -223,9 +223,11 @@ test('without WebGL the figures, the alerts and the country lists remain', async
   );
   await c.close();
 });
-test('early look at the poster: the picture first, then the scene, the flag moves, and rests when asked', async () => {
+test('early look at the poster: the picture first, then the scene, the flag moves, and rests when asked', async (t) => {
+  // Firefox gives no WebGL to a machine without a graphics card, unless it is told to.
+  const own = NAME === 'firefox' && (await pw.firefox.launch({ firefoxUserPrefs: { 'webgl.force-enabled': true } }));
   const shot = async (o) => {
-    const { p, c, log } = await open('/fr/', { wait: 2500, ...o });
+    const { p, c, log } = await open('/fr/', { wait: 3500, by: own || web, ...o });
     assert.equal(await p.locator('h1').getAttribute('aria-label'), 'Tellurion');
     const box = await p.locator('#hero').boundingBox(),
       clip = {
@@ -234,20 +236,36 @@ test('early look at the poster: the picture first, then the scene, the flag move
         width: Math.min(230, box.width * 0.2),
         height: box.height * 0.4,
       },
-      on = await p.evaluate(() => document.querySelector('#hero').className),
-      a = await p.screenshot({ clip });
+      { on, able, picture } = await p.evaluate(() => ({
+        on: document.querySelector('#hero').className,
+        able: !!document.createElement('canvas').getContext('webgl2'),
+        picture: [...document.querySelectorAll('#hero img')].some((i) => i.complete && i.naturalWidth > 200),
+      }));
+    assert.deepEqual(log, []);
+    const a = await p.screenshot({ clip });
     await p.waitForTimeout(1500);
     const b = await p.screenshot({ clip });
-    assert.deepEqual(log, []);
+    // In WebKit the tool that takes the pictures adds an empty style sheet, which our policy refuses.
+    assert.deepEqual(NAME === 'webkit' ? log.filter((l) => !/^Refused to apply a stylesheet/.test(l)) : log, []);
     await c.close();
-    return { on, same: a.equals(b) };
+    return { on, able, picture, same: a.equals(b) };
   };
-  const calm = await shot({}),
-    live = await shot({ reducedMotion: 'no-preference' });
-  assert.match(calm.on, /\bon\b/);
-  assert.ok(calm.same, 'moves although the reader asked for no movement');
-  assert.match(live.on, /\bon\b/);
-  assert.ok(!live.same, 'the flag is still');
+  try {
+    const calm = await shot({}),
+      live = await shot({ reducedMotion: 'no-preference' });
+    assert.ok(calm.picture && live.picture, 'the picture is missing');
+    assert.ok(calm.same, 'moves although the reader asked for no movement');
+    if (!live.able) {
+      t.diagnostic(`${NAME} has no WebGL here: only the still picture was checked`);
+      assert.match(live.on, /\bflat\b/);
+      return;
+    }
+    assert.match(calm.on, /\bon\b/);
+    assert.match(live.on, /\bon\b/);
+    assert.ok(!live.same, 'the flag is still');
+  } finally {
+    if (own) await own.close();
+  }
 });
 test('early look at phishing: an address is checked here, never opened nor sent, and a brand finds its imitations', async () => {
   const { p, c, log } = await open('/fr/phishing-marques/', { wait: 1500 }),

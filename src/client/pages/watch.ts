@@ -4,7 +4,7 @@ import { indicator } from '../../../pipeline/indicator.mjs';
 import { beats, found, lev, news, read, start, title, w as b, where } from '../bell';
 import { spark } from '../lib/charts';
 import { load, type Actor, type Group, type Knowledge, type Ransom, type Summary, type Vuln } from '../lib/data';
-import { $, fill, h } from '../lib/dom';
+import { $, fill, h, type Child } from '../lib/dom';
 import { groupName } from '../lib/events';
 import { ago, day, HUE, lang, num, pct, place, t, when } from '../lib/fmt';
 import { likes, prefer } from '../lib/prefs';
@@ -816,6 +816,14 @@ export default async function (app: HTMLElement) {
     void side();
     return [h('p', { class: 'note' }, w('c_s')), cadd, table];
   };
+  const ROOMS = new Map<Tab, () => Child[]>([
+    ['follow', follow],
+    ['alerts', alerts],
+    ['files', files],
+    ['compare', compare],
+    ['history', history_],
+    ['data', mine],
+  ]);
   function draw() {
     const n = news().length;
     fill(
@@ -829,11 +837,7 @@ export default async function (app: HTMLElement) {
         ),
       ),
     );
-    fill(
-      room,
-      h('h2', { class: 'sec' }, w(at)),
-      { follow, alerts, files, compare, history: history_, data: mine }[at]() as Node[],
-    );
+    fill(room, h('h2', { class: 'sec' }, w(at)), ROOMS.get(at)?.() ?? []);
   }
   onShelf(() => {
     if (!quiet) draw();

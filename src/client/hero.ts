@@ -122,7 +122,11 @@ void main(){ float r=length(gl_PointCoord-.5); vec3 c=w>.93?vec3(1.,.25,.30):w>.
 
 type Prog = { p: WebGLProgram; u: Record<string, WebGLUniformLocation | null> };
 const box = $('#hero');
-if (box) start(box).catch(() => box.classList.add('flat'));
+if (box)
+  start(box).catch((e: unknown) => {
+    box.classList.add('flat');
+    console.warn(`poster: ${e instanceof Error ? e.message : 'not drawn'}`);
+  });
 
 async function start(host: HTMLElement) {
   const cv = $<HTMLCanvasElement>('canvas', host)!,

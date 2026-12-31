@@ -3,7 +3,7 @@ import { likes } from './prefs';
  * The only way this site puts anything on a page. Text goes in as text, never as markup, and links are
  * checked: a hostile string from a feed can be displayed but cannot run. There is no innerHTML anywhere.
  */
-type Child = Node | string | number | null | undefined | false | Child[];
+export type Child = Node | string | number | null | undefined | false | Child[];
 type Props = Record<string, unknown> & { on?: Record<string, (e: never) => void> };
 const SVG = 'http://www.w3.org/2000/svg';
 export const safeUrl = (u: unknown) => {
