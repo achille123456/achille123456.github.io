@@ -42,7 +42,7 @@ Navigateur  ←  CDN  ←  API en lecture seule (branche live, v1/*.json)  ←�
 | `pipeline/warning.mjs`, `fields.mjs`, `graph.mjs` | Alertes précoces, secteurs, graphe de corrélation |
 | `pipeline/stix.mjs`, `interop.mjs` | STIX 2.1, flux MISP, fichiers pour un SIEM |
 | `tools/taxii.mjs` | Serveur TAXII 2.1 en lecture seule, sans dépendance |
-| `src/client/lib/save.ts`, `stix.ts`, `pptx.ts` | Exports CSV, JSON, STIX 2.1 et PowerPoint |
+| `src/client/lib/save.ts`, `stix.ts`, `pptx.ts`, `docx.ts` | Exports CSV, JSON, STIX 2.1, PowerPoint et Word |
 | `src/client/globe.ts`, `stage.ts` | Moteur de la carte et du globe |
 | `src/client/board.ts`, `lib/charts.ts` | Panneaux de l'accueil, graphiques |
 | `src/client/settings.ts` | Réglages : animations, carte ou globe (gardés dans le navigateur) |
@@ -51,7 +51,7 @@ Navigateur  ←  CDN  ←  API en lecture seule (branche live, v1/*.json)  ←�
 | `src/world/`, `pipeline/world/` | Rubrique Monde, avec sa propre politique de sécurité |
 | `test/`, `e2e/` | Tests unitaires, d'intégration, de sécurité ; tests dans un vrai navigateur |
 
-Documents : [audit et architecture](docs/AUDIT.md) · [version 3](docs/V3.md) · [sources et licences](docs/SOURCES.md) · [sécurité, modèle de menaces, résultats des tests](docs/SECURITY.md)
+Documents : [audit et architecture](docs/AUDIT.md) · [état et limites](docs/ETAT.md) · [choix de conception](docs/CHOIX.md) · [sources et licences](docs/SOURCES.md) · [sécurité, modèle de menaces, résultats des tests](docs/SECURITY.md)
 
 ## Lancer chez soi
 

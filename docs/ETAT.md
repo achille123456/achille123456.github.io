@@ -1,4 +1,4 @@
-# Tellurion V4 : état réel, architecture et limites
+# Tellurion : état réel, architecture et limites
 
 Mis à jour le 31 décembre 2026. Une ligne n'est dite **OPÉRATIONNELLE** que si un essai automatique la couvre et qu'elle a été vue sur le site publié.
 
@@ -7,7 +7,7 @@ Mis à jour le 31 décembre 2026. Une ligne n'est dite **OPÉRATIONNELLE** que s
 | OPÉRATIONNEL | marche avec de vraies données, essayé |
 | PARTIEL | marche, mais ne couvre pas tout ce qui était demandé ; le manque est écrit |
 | EN ATTENTE | demande une clé, un serveur ou une décision |
-| INDISPONIBLE | aucune source ne le permet honnêtement |
+| ÉCARTÉ | ne sera pas fait, par choix |
 
 Rien n'est en mode DÉMO, sauf l'exemple de la page SBOM, présenté comme tel.
 
@@ -16,13 +16,13 @@ Rien n'est en mode DÉMO, sauf l'exemple de la page SBOM, présenté comme tel.
 | Partie | État | Ce qui marche, ce qui manque |
 | --- | --- | --- |
 | 1 Centre de commandement | OPÉRATIONNEL | 13 indicateurs, indice par axes, chronologie filtrable |
-| 2 Carte mondiale | PARTIEL | plan et globe, neuf couches allumées dès l'ouverture, missiles, périodes, année rejouée. Pas de trait d'un pays à un autre : voir § 3 |
+| 2 Carte mondiale | OPÉRATIONNEL | plan et globe, neuf couches, missiles, périodes, année rejouée, liste lisible au clavier sous la carte. La couche « Trafic d'attaque » n'existe pas tant que sa source n'est pas branchée. Pas de trait d'un pays à un autre : voir § 3 |
 | 3 Acteurs | OPÉRATIONNEL | dix catégories avec leur raison, fiche, activité sur 90 jours, graphe. Les groupes dont la fiche ne dit rien restent sans catégorie |
 | 4 Incidents | PARTIEL | statut, source, chronologie, liens. La fiche complète (vecteur, impact) dépend de ce que l'article publie |
 | 5 Dark Web Leak Monitor | OPÉRATIONNEL | deux suivis croisés ; jamais de fichier volé ni d'adresse criminelle |
 | 6 Laboratoire d'IOC | OPÉRATIONNEL | recherche par empreinte, pivots, CSV, JSON, STIX |
-| 7 Malwares et botnets | PARTIEL | fiches et familles ; l'évolution dans le temps reste à faire |
-| 8 Serveurs de commande | PARTIEL | liste, pays d'hébergement, réseaux ; pas de page à part |
+| 7 Malwares et botnets | OPÉRATIONNEL | fiches, familles, évolution année par année depuis 2013 |
+| 8 Serveurs de commande | OPÉRATIONNEL | page à part : pays d'hébergement, réseaux, arrivées et départs |
 | 9 à 11 Vulnérabilités, zero-day, phishing | OPÉRATIONNEL | |
 | 12 Chaîne d'approvisionnement, SBOM | PARTIEL | paquets malveillants de 60 jours et failles exploitées ; pas toutes les failles ordinaires |
 | 13 à 15 Cloud, OT, mobile, IoT, IA | OPÉRATIONNEL | |
@@ -33,16 +33,16 @@ Rien n'est en mode DÉMO, sauf l'exemple de la page SBOM, présenté comme tel.
 | 20 Copilot | OPÉRATIONNEL | réponses calculées sur les données et citées. Pas de modèle de langage : EN ATTENTE d'une clé et d'un serveur |
 | 21 Rapports | OPÉRATIONNEL | 16 modèles, PDF, PowerPoint, Word, HTML, CSV, JSON, STIX |
 | 22 Alertes et veille | PARTIEL | dans le navigateur. Courriel et webhooks EN ATTENTE d'un serveur |
-| 23 Répertoire des sources | EN ATTENTE | le registre est dans `docs/SOURCES.md` ; la page publique attend une décision, l'ancienne ayant été retirée à la demande |
+| 23 Répertoire des sources | ÉCARTÉ | le registre est dans `docs/SOURCES.md` ; la page publique a été retirée à la demande du propriétaire |
 | 24 Collecte | PARTIEL | 52 connecteurs, reprise, dernière bonne réponse gardée, historique. Toutes les 10 minutes au mieux : ce n'est pas de l'instantané |
 | 25 Qualité des données | PARTIEL | confiance, corroboration, fraîcheur, statuts ; les neuf statuts demandés ne sont pas tous distingués |
-| 26 à 28 Design, animations, usage | PARTIEL | manquent le menu repliable, le tableau de bord à composer et les modes d'affichage |
+| 26 à 28 Design, animations, usage | OPÉRATIONNEL | menu par familles, animations coupées sur demande ou selon le réglage du système. Menu repliable, tableau de bord à composer et modes d'affichage : écartés, le périmètre est figé |
 | 29 API | OPÉRATIONNEL | fichiers publics documentés ; webhooks EN ATTENTE d'un serveur |
 | 30 Sécurité | OPÉRATIONNEL | voir `docs/SECURITY.md` ; aucun site n'est inviolable |
-| 32 Performance | PARTIEL | mesurée sur machine sans carte graphique seulement |
+| 32 Performance | OPÉRATIONNEL | voir `docs/SECURITY.md` § 7 ; mesurée sans carte graphique, où la 3D pèse le plus |
 | 33 Français et anglais | OPÉRATIONNEL | l'arabe n'est pas prêt |
 
-## 2. Rançongiciels : ce qui est compté
+## 2. Ransomwares : ce qui est compté
 
 - Douze derniers mois : relus toutes les 10 minutes. Depuis 2013 : fichiers annuels du même projet ouvert, relus chaque mois, pour qu'un nom retiré là-bas le soit aussi ici.
 - Au premier passage, le 31 décembre 2026 : 35 092 revendications, dont 11 453 sur douze mois.
@@ -56,13 +56,21 @@ Chacun est un fait publié sur la période choisie, rejoué en boucle.
 
 | Mouvement | Fait | Connu | Inconnu |
 | --- | --- | --- | --- |
-| tombe, rouge | victime citée par un groupe de rançongiciel | pays touché | origine |
+| tombe, rouge | victime citée par un groupe de ransomware | pays touché | origine |
 | tombe, orange | attaque relatée par la presse | pays touché | origine |
 | monte, vert, gris, rose ou violet | machine signalée : attaque, exploration, phishing, serveur de commande | pays de l'adresse | cible |
 
 Aucun trait ne relie deux pays, faute de source gratuite qui le publie. Le connecteur Cloudflare Radar est prêt : avec sa clé gratuite dans les secrets de GitHub Actions, la couche « Trafic d'attaque » apparaît et s'allume seule.
 
-## 4. Architecture
+## 4. Règles de calcul communes
+
+- Une seule horloge : les périodes de 24 h, 7, 30 et 365 jours glissent à partir de la dernière collecte, dans les deux langues et sur toutes les pages. Les rapports hebdomadaires et mensuels suivent le calendrier.
+- Incidents : comptés à la date de publication de l'article, si l'attaque est récente. Revendications : à la date de leur découverte.
+- Gravité d'une revendication : la même partout. « Critique » seulement si une source autre que les criminels en parle.
+- Un second suivi de revendications est lu depuis octobre 2026. Les pages le disent, car il explique une partie de la hausse.
+- Un service partagé (hébergement gratuit, dépôt de fichiers, DNS public), un nom de fichier ou une ligne de code cités dans un rapport ne deviennent jamais un indicateur.
+
+## 5. Architecture
 
 ```
 sources ouvertes ──> GitHub Actions (toutes les 10 min) ──> branche live (fichiers JSON)

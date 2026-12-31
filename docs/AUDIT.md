@@ -38,7 +38,7 @@ Le diagnostic a été fait avant toute modification, sur le code, sur les donné
 | --- | --- |
 | Accueil | Cinq chiffres avec période, source, définition, évolution et courbe de 30 jours ; planisphère animé ou globe à dix couches ; alertes récentes filtrables ; tendances, secteurs, groupes, derniers rapports ; à corriger d'abord ; incidents confirmés ; Afrique et Maghreb ; état des sources |
 | Incidents | Confirmé, rapporté, revendiqué et officiel séparés ; filtres par secteur, pays, gravité, confiance, priorité ; techniques et indicateurs liés |
-| Rançongiciels | 7, 30 et 90 jours, comparaison de quatre groupes, fiche par groupe |
+| Ransomwares | 7, 30 et 90 jours, comparaison de quatre groupes, fiche par groupe |
 | Vulnérabilités | Priorité P1 à P4 avec ses raisons, versions, vecteur, EPSS, KEV, liste européenne, exploit public, correctif, délai CISA |
 | IP et IOC | Jusqu'à 200 indicateurs à la fois, opérateur, relations |
 | Acteurs | Graphe entre groupes, campagnes, outils, failles et indicateurs |

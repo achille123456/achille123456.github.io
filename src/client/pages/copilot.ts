@@ -28,18 +28,7 @@ import {
   type Vuln,
   moment,
 } from '../lib/data';
-import {
-  flat,
-  index,
-  read,
-  SECTORS,
-  understood,
-  type Asked,
-  type Index,
-  type Row,
-  type Subject,
-  type Thing,
-} from '../lib/ask';
+import { flat, index, read, understood, type Asked, type Index, type Row, type Subject, type Thing } from '../lib/ask';
 import { $, fill, h, out } from '../lib/dom';
 import { groupName, headline } from '../lib/events';
 import { ago, day, HUE, lang, month, num, pct, place, placeUrl, SOURCE, t } from '../lib/fmt';

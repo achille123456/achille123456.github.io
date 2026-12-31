@@ -182,7 +182,6 @@ const T = {
   set_view: ['Home page view', 'Vue de l’accueil'],
   set_on: ['On', 'Activées'],
   set_off: ['Off', 'Désactivées'],
-  set_lang: ['Language', 'Langue'],
   set_note: ['These choices stay in this browser. Nothing is sent.', 'Ces choix restent dans ce navigateur. Rien n’est envoyé.'],
   v_flat: ['Map', 'Carte'],
   v_globe: ['Globe', 'Globe'],
@@ -428,7 +427,6 @@ const T = {
   
   
   
-  k8: ['Sources answering', 'Sources qui répondent'],
   k8s: ['last run', 'dernière collecte'],
   
   k10: ['Groups tracked', 'Groupes suivis'],
@@ -1056,7 +1054,6 @@ const T = {
   mx_ent: ['Enterprise', 'Entreprise'],
   mx_ics: ['Industrial (ICS)', 'Industrielle (ICS)'],
   mx_by: ['Shade by', 'Teinte selon'],
-  mx_of: ['Techniques of a group', 'Techniques d’un groupe'],
   mx_g: ['Groups', 'Groupes'],
   mx_s: ['Software', 'Logiciels'],
   mx_up: ['Part of', 'Fait partie de'],

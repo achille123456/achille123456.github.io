@@ -655,7 +655,7 @@ test('early look at a sector: claims and incidents apart, every flaw says why it
   ]) {
     await p.locator('.fields button').first().click();
     await p.locator('.seg button', { hasText: new RegExp(`^${name}$`) }).click();
-    assert.match(await p.locator('.dossier h2').first().innerText(), new RegExp(`Santé · ${name}`));
+    assert.match(await p.locator('.dossier h2').first().innerText(), new RegExp(`Santé, hors pharmacie · ${name}`));
     assert.match(
       (await p.locator('.dossier .hero').innerText()).replace(/\D/g, ' '),
       new RegExp(`\\b${D.fields.health.z[z][0]}\\b`),

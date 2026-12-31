@@ -1,5 +1,5 @@
 /** The reader's own room: what they follow, what is new, their files and notes, and things set side by side. */
-import { path, sector } from '../../i18n';
+import { sector } from '../../i18n';
 import { indicator } from '../../../pipeline/indicator.mjs';
 import { beats, found, lev, news, read, start, title, w as b, where } from '../bell';
 import { spark } from '../lib/charts';

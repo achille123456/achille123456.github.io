@@ -9,7 +9,6 @@
  *   key    waits for a key or a contract
  *   out    studied and not connected
  */
-export const STATES = ['on', 'link', 'late', 'stale', 'down', 'key', 'out'];
 export function stateOf(s, now = Date.now()) {
   if (s.status === 'refused') return s.api ? 'key' : 'out';
   if (s.status === 'off') return 'key';

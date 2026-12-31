@@ -1,4 +1,6 @@
-# Tellurion V3 : audit, choix et état
+# Tellurion : choix de conception de décembre 2026
+
+Document historique. L'état actuel est dans `docs/ETAT.md`.
 
 L'audit a été écrit avant tout changement, le 30 décembre 2026, à partir du code (commit d527464) et des données du soir. Le § 6 dit ce qui est livré.
 
