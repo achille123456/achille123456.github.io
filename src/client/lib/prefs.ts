@@ -6,6 +6,7 @@ type Name =
   | 'notify'
   | 'home'
   | 'mode'
+  | 'music'
   | 'rail'
   | 'follow'
   | 'leaks-seen'

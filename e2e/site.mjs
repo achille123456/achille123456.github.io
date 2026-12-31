@@ -333,7 +333,12 @@ test('early look at the attack surface: my own list is compared here, a range an
 test('early look at an SBOM: the example is said to be one, a real file is read here, a trapped one stays text', async () => {
   const { p, c, log } = await open('/fr/sbom/', { wait: 1200 }),
     asked = [];
-  p.on('request', (r) => asked.push(r.url()));
+  // The first click also fetches the music and a font: fixed files, asked without a word about the reader.
+  p.on('request', (r) => {
+    const fixed =
+      r.method() === 'GET' && /^http:\/\/localhost:\d+\/(sound\/signal\.mp3|a\/[\w.-]+\.woff2)$/.test(r.url());
+    if (!fixed) asked.push(r.url());
+  });
   await p.locator('.dropin button').click();
   let s = await p.locator('#app').innerText();
   assert.match(s, /Exemple écrit pour cette page/);
@@ -1008,6 +1013,46 @@ test('the claims and incidents of 30 days are the same on the home page and in t
     .evaluateAll((l) => l.map((x) => x.offsetWidth));
   assert.ok(Math.max(...wide) - Math.min(...wide) <= 1, wide.join());
   assert.deepEqual(log, []);
+  await c.close();
+});
+test('the music waits for a first touch, stays low, stops for good on demand', async () => {
+  const c = await web.newContext({ viewport: DESK }),
+    p = await c.newPage(),
+    asked = [];
+  p.on('request', (r) => r.url().includes('/sound/') && asked.push(r.url()));
+  // The level really sent to the speakers is read where the music leaves the page.
+  await p.addInitScript(() => {
+    const was = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (to, ...x) {
+      if (to instanceof AudioDestinationNode) globalThis.out = this;
+      return was.call(this, to, ...x);
+    };
+  });
+  await p.goto(`${URL0}/fr/incidents/`);
+  await p.waitForTimeout(1500);
+  const on = p.locator('#sound');
+  assert.equal(await on.getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(asked, []);
+  await p.mouse.click(700, 300);
+  await p.waitForFunction(() => globalThis.out?.gain.value > 0.1, null, { timeout: 15000 });
+  assert.equal(await on.getAttribute('aria-pressed'), 'true');
+  await p.waitForTimeout(1500);
+  assert.ok((await p.evaluate(() => globalThis.out.gain.value)) < 0.2);
+  // Followed by a link, the music goes on by itself where the browser allows it, and never asks for anything.
+  await p.locator('#nav a[href="/fr/ransomware/"]').first().click();
+  await p.waitForURL('**/fr/ransomware/');
+  await p.waitForTimeout(1500);
+  if ((await on.getAttribute('aria-pressed')) === 'false') await p.mouse.click(700, 300);
+  await p.waitForFunction(() => document.querySelector('#sound')?.getAttribute('aria-pressed') === 'true');
+  await on.click();
+  assert.equal(await on.getAttribute('aria-pressed'), 'false');
+  await p.waitForFunction(() => globalThis.out.context.state === 'suspended');
+  asked.length = 0;
+  await p.goto(`${URL0}/fr/vulnerabilites/`);
+  await p.mouse.click(700, 300);
+  await p.waitForTimeout(800);
+  assert.equal(await on.getAttribute('aria-pressed'), 'false');
+  assert.deepEqual(asked, []);
   await c.close();
 });
 test('an unknown address gets our own page, with a way back', async () => {

@@ -130,6 +130,9 @@ const T = {
   set_keys: ['One-letter shortcuts', 'Raccourcis d’une lettre'],
   set_keys_s: ['Press ? to see them', 'Appuyez sur ? pour les voir'],
   bell: ['Alerts from my watch', 'Alertes de ma veille'],
+  snd: ['Background music', 'Musique de fond'],
+  snd_on: ['Play the music', 'Mettre la musique'],
+  snd_off: ['Stop the music', 'Couper la musique'],
   // ── shell
   sec_global: ['Global intelligence', 'Vue mondiale'],
   sec_threats: ['Threats', 'Menaces'],

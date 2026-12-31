@@ -5,6 +5,7 @@ import { load, watch, type Summary } from './lib/data';
 import { likes } from './lib/prefs';
 import { $, calm } from './lib/dom';
 import { ago, lang, pct, t, when } from './lib/fmt';
+import { music } from './music';
 
 document.documentElement.classList.toggle('still', calm);
 
@@ -144,4 +145,5 @@ addEventListener(
   { passive: true },
 );
 if ($('#sky')) void import('./scene');
+music();
 countVisit();
