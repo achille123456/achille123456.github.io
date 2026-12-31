@@ -15,10 +15,11 @@ const wave = Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${i * 4} ${(1
   <a class="brand" href={home(lang)}><Logo /><span><b>Tellurion</b></span></a>
   <p class="slogan">{t('slogan')}</p>
   <button type="button" class="lookup" id="find" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K" aria-label={t('q_open')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.search} /></svg><span>{t('q_open')}</span><kbd aria-hidden="true">/</kbd></button>
+  <button type="button" class="bell" id="bell" aria-haspopup="dialog" aria-label={t('bell')}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.500v-5a6 6 0 0 1 12 0v5l1.500 1.500h-15zM10 20.500h4" /></svg><b hidden></b></button>
   <p class="health" id="health"><i></i><span><b data-h="n">{t('h_coll')}</b> <small data-h="t">{t('h_wait')}</small></span></p>
   <p class="clocks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 7.500V12l3 2" /></svg><span><time class="clock" data-z="UTC"></time> UTC<small data-day></small></span></p>
   <p class="clocks alg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 7a2.600 2.600 0 1 0 0 5.200A2.600 2.600 0 0 0 12 7z" /></svg><span><time class="clock" data-z="Africa/Algiers"></time><small>{t('algiers')}</small></span></p>
-  <a class="dz" href={path(lang, 'algeria')}><img src="/flag-dz.svg" width="33" height="22" alt={t('flag')} /><span>{t('dz_project')}<small lang="ar" dir="rtl">مشروع جزائري</small></span></a>
+  <a class="dz" href={path(lang, 'algeria')}><span class="wind" role="img" aria-label={t('flag')}>{Array.from({ length: 12 }, () => <i></i>)}</span><span>{t('dz_project')}<small lang="ar" dir="rtl">مشروع جزائري</small></span></a>
   {LANGS.filter((l) => l !== lang).map((l) => <a class="lang" href={to[l]} lang={l} hreflang={l}><span class="sr">{NAMES[l]} </span>{l.toUpperCase()}</a>)}
 </header>
 <aside class="rail" id="nav" aria-label="Tellurion">
@@ -44,3 +45,4 @@ const wave = Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${i * 4} ${(1
   <svg class="wave" viewBox="0 0 120 16" aria-hidden="true"><path d={wave} /></svg>
   <p class="ver"><b>Tellurion</b> v{version}</p>
 </aside>
+<div id="say" class="say" role="status"></div>

@@ -1,0 +1,21 @@
+---
+import '../styles/hero.css';
+import { dict, path, type Lang } from '../i18n';
+import { ICONS } from '../lib/icons';
+const { lang } = Astro.props as { lang: Lang };
+const t = dict(lang);
+---
+<section class="hero0" id="hero" aria-labelledby="name">
+  <i class="bay" aria-hidden="true"></i><i class="orb" aria-hidden="true"></i><i class="sight" aria-hidden="true"></i>
+  <img class="cape" src="/flag-dz.svg" width="900" height="600" alt="" />
+  <img class="man" src="/hero/guardian.webp" width="1024" height="1024" alt="" fetchpriority="high" />
+  <canvas aria-hidden="true"></canvas>
+  <div class="says">
+    <p class="over">{t('a_over')}</p>
+    <h1 id="name" aria-label="Tellurion">{[...'TELLURION'].map((c, i) => <span class:list={{ g: i > 5 }} aria-hidden="true">{c}</span>)}</h1>
+    <p class="line">{t('a_one')}<br /><em>{t('a_two')}</em></p>
+    <i class="bar" aria-hidden="true"></i>
+    <p class="go"><a class="cta" href="#map"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.world} /></svg>{t('a_map')}</a><a class="ghost" href={path(lang, 'situation')}>{t('situation')}</a></p>
+  </div>
+  <p class="where">{t('a_where')}</p>
+</section>

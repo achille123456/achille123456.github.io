@@ -1,4 +1,5 @@
 /** Addresses reported or measured by sensor networks and scanners. A location is the country of registration, nothing finer. */
+import { figures } from '../lures.mjs';
 import { date, indicator, ip4, ip6, list, text } from '../clean.mjs';
 
 const pub = (s) => ip4(s) || ip6(s);
@@ -164,6 +165,42 @@ export const phishing = {
     return {
       data: { items: [...ips].slice(0, 60000), first: since(now, state.phishdb?.data?.first, ips) },
       n: ips.size,
+    };
+  },
+};
+/** The names themselves, from the same project: about four hundred thousand, tested as still active by its authors. */
+export const lure = {
+  id: 'phishdom',
+  name: 'Phishing.Database (domains)',
+  parent: 'phishdb',
+  kind: 'phishing',
+  home: 'https://github.com/Phishing-Database/Phishing.Database',
+  licence: 'MIT',
+  every: 720,
+  hosts: ['raw.githubusercontent.com'],
+  async run({ get, now, state }) {
+    const B =
+        'https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE/phishing-domains-ACTIVE',
+      parts = lines(await get(`${B}.manifest.txt`, { as: 'text', max: 1e4 }))
+        .map((s) => /^phishing-domains-ACTIVE(\d{1,3})\.txt$/.exec(s.trim())?.[1])
+        .filter(Boolean),
+      all = new Set();
+    for (const p of [...new Set(parts)].slice(0, 6))
+      for (const l of lines(await get(`${B}${p}.txt`, { as: 'text', max: 16e6, ms: 60e3 }))) {
+        const d = l.trim().toLowerCase();
+        if (d.length < 101 && /^(?=.*[a-z])[a-z\d_]([a-z\d_-]*[a-z\d_])?(\.[a-z\d_-]+)+$/.test(d)) all.add(d);
+        if (all.size >= 700000) break;
+      }
+    if (all.size < 1000) throw new Error('empty list');
+    const list = [...all].sort(),
+      old = state.phishdom?.data,
+      had = old ? new Set(old.list.split('\n')) : null,
+      h = hour(now),
+      added = Object.fromEntries(Object.entries(old?.added ?? {}).filter(([d, t]) => t > h - 720 && all.has(d)));
+    if (had) for (const d of list.filter((x) => !had.has(x)).slice(0, 5000)) added[d] = h;
+    return {
+      data: { list: list.join('\n'), added, since: old?.since ?? h, stats: figures(list) },
+      n: list.length,
     };
   },
 };

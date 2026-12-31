@@ -174,7 +174,7 @@ export function campaigns({ att, ics, reports, now }) {
 }
 
 // ── ATT&CK ────────────────────────────────────────────────────────────────
-export function matrix(att, ics, actors) {
+export function matrix(att, ics, mob, actors) {
   const one = (m, users) => {
     const ng = tally(users.flatMap((a) => a.t)),
       nc = tally(m.camps.flatMap((c) => c.t)),
@@ -190,19 +190,37 @@ export function matrix(att, ics, actors) {
         ng.get(t.id) ?? 0,
         nc.get(t.id) ?? 0,
         ns.get(t.id) ?? 0,
+        t.os ?? [],
       ]),
     };
   };
   return {
     ent: one(att, actors),
     ics: { ...one(ics, ics.groups), assets: ics.assets ?? [] },
+    mob: one(mob, mob.groups),
     soft: [
       ...new Map(
-        [...att.soft, ...ics.soft].map((s) => [s.id, [s.id, s.name, s.kind === 'tool' ? 1 : 0, s.t ?? []]]),
+        [...att.soft, ...ics.soft, ...mob.soft].map((s) => [s.id, [s.id, s.name, s.kind === 'tool' ? 1 : 0, s.t ?? []]]),
       ).values(),
     ],
     // Groups of the industrial matrix, with what they did there.
     gics: ics.groups.map((g) => [g.id, g.name, g.t, g.s]),
+    gmob: mob.groups.map((g) => [g.id, g.name, g.t, g.s]),
+    // Sectors named in published studies on each group: the ground of a matrix by sector.
+    sec: Object.fromEntries(actors.filter((a) => a.t.length && a.sectors?.length).map((a) => [a.id, a.sectors])),
+  };
+}
+/** What stops a technique and what shows it, for the three matrices. Read only when a sheet is opened. */
+export function defend(...m) {
+  const by = {};
+  for (const x of m) {
+    for (const c of x.cure ?? [])
+      for (const [t, how] of c.t) (by[t] ??= { m: [], d: [] }).m.push([c.id, how]);
+    for (const [t, id, name, os, need] of x.signs ?? []) (by[t] ??= { m: [], d: [] }).d.push([id, name, os, need]);
+  }
+  return {
+    cure: [...new Map(m.flatMap((x) => (x.cure ?? []).map((c) => [c.id, [c.id, c.name, c.what]]))).values()],
+    by,
   };
 }
 

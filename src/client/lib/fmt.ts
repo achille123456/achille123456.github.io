@@ -81,6 +81,7 @@ export const SOURCE: Record<string, string> = {
   dshield: 'SANS ISC / DShield',
   c2intel: 'C2IntelFeeds',
   phishdb: 'Phishing.Database',
+  phishdom: 'Phishing.Database',
   ipsum: 'IPsum',
   tweetfeed: 'TweetFeed',
   iscdiary: 'SANS ISC',
@@ -117,6 +118,7 @@ export const SOURCE: Record<string, string> = {
   euvd: 'ENISA EUVD',
   families: 'MISP Galaxy',
   attackics: 'MITRE ATT&CK ICS',
+  attackmobile: 'MITRE ATT&CK Mobile',
   abuseipdb: 'AbuseIPDB',
 };
 /** One colour per kind of thing, the same everywhere: globe, lists and charts. */

@@ -1,6 +1,7 @@
 import { path, sector } from '../../i18n';
 import type { Ev } from './data';
 import { h, out } from './dom';
+import { follow, keep } from './shelf';
 import { ago, cap, defang, lang, place, SOURCE, t, when } from './fmt';
 
 export const groupName = (g: string) => (g === g.toLowerCase() ? cap(g) : g);
@@ -112,6 +113,17 @@ export function detail(e: Ev) {
   dialog(
     headline(e),
     h('p', { class: 'tags' }, typeTag(e)),
+    h(
+      'p',
+      { class: 'acts' },
+      keep(
+        e.id,
+        headline(e),
+        `${path(lang, 'incidents')}?p=45&q=${encodeURIComponent((e.cve?.[0] ?? e.who ?? e.title ?? '').slice(0, 60))}`,
+      ),
+      e.g ? follow('g', e.g, groupName(e.g)) : null,
+      e.cc && e.loc !== 'host' ? follow('cc', e.cc, place(e.cc)) : null,
+    ),
     h('p', { class: `verdict ${e.status}` }, t(`st_${e.status}`)),
     e.ok && h('p', { class: 'note' }, t(`k_ok_${e.ok}`)),
     measures(e.sev, e.conf, e.pri),

@@ -1,10 +1,11 @@
+import { follow } from '../lib/shelf';
 import { path } from '../../i18n';
 import { file } from '../country';
 import { load, type Ev, type Ransom, type Series, type Spotlight, type Summary } from '../lib/data';
 import { $, h } from '../lib/dom';
 import { detail } from '../lib/events';
 import { timeline } from '../scenes';
-import { ago, lang, t } from '../lib/fmt';
+import { ago, lang, t, place } from '../lib/fmt';
 export default async function (app: HTMLElement) {
   const [S, { events: E }, SE, R, { places }] = await Promise.all([
       load<Summary>('summary.json'),
@@ -23,6 +24,7 @@ export default async function (app: HTMLElement) {
     h(
       'p',
       { class: 'more sec' },
+      follow('cc', cc, place(cc)),
       h('a', { class: 'btn', href: `${path(lang)}?c=${cc}` }, t('c_on')),
       h('a', { class: 'btn', href: `${path(lang, 'ransomware')}?p=365&c=${cc}` }, t('r_victims')),
       h('a', { class: 'btn', href: `${path(lang, 'ips')}?c=${cc}` }, t('ips')),

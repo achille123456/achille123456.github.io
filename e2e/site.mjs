@@ -223,6 +223,61 @@ test('without WebGL the figures, the alerts and the country lists remain', async
   );
   await c.close();
 });
+test('early look at the poster: the picture first, then the scene, the flag moves, and rests when asked', async () => {
+  const shot = async (o) => {
+    const { p, c, log } = await open('/fr/', { wait: 2500, ...o });
+    assert.equal(await p.locator('h1').getAttribute('aria-label'), 'Tellurion');
+    const box = await p.locator('#hero').boundingBox(),
+      clip = {
+        x: box.x,
+        y: box.y + box.height * 0.35,
+        width: Math.min(230, box.width * 0.2),
+        height: box.height * 0.4,
+      },
+      on = await p.evaluate(() => document.querySelector('#hero').className),
+      a = await p.screenshot({ clip });
+    await p.waitForTimeout(1500);
+    const b = await p.screenshot({ clip });
+    assert.deepEqual(log, []);
+    await c.close();
+    return { on, same: a.equals(b) };
+  };
+  const calm = await shot({}),
+    live = await shot({ reducedMotion: 'no-preference' });
+  assert.match(calm.on, /\bon\b/);
+  assert.ok(calm.same, 'moves although the reader asked for no movement');
+  assert.match(live.on, /\bon\b/);
+  assert.ok(!live.same, 'the flag is still');
+});
+test('early look at my watch: following a country lists its events, notes stay, nothing leaves the browser', async () => {
+  const { p, c, log } = await open('/fr/ma-veille/', { wait: 1500 }),
+    sent = [];
+  p.on('request', (r) => r.method() !== 'GET' && sent.push(r.url()));
+  await p.evaluate(() =>
+    localStorage.setItem(
+      'tellurion.shelf',
+      JSON.stringify({
+        v: 1,
+        rules: [{ id: 'cc:US', k: 'cc', v: 'US', n: 'États-Unis', min: 0, on: true, at: '2020-01-01T00:00:00.000Z' }],
+        files: [],
+        done: [],
+        asked: [],
+      }),
+    ),
+  );
+  await p.reload();
+  await p.waitForTimeout(1800);
+  assert.match(await p.locator('main').innerText(), /États-Unis/);
+  await p.locator('#bell').click();
+  await p.waitForTimeout(500);
+  assert.ok(await p.locator('dialog[open]').isVisible());
+  assert.deepEqual(sent, []);
+  assert.deepEqual(
+    log.filter((l) => /page error/.test(l)),
+    [],
+  );
+  await c.close();
+});
 test('the scene says what a point is, changes shape on demand, and its page works without it', async () => {
   const { p, c, log } = await open('/ransomware/', { wait: 3000 });
   if (await p.evaluate(() => !document.documentElement.classList.contains('flat'))) {

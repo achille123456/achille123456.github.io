@@ -4,11 +4,15 @@ export const LANGS: Lang[] = ['en', 'fr'];
 export const NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' };
 type P = readonly [en: string, fr: string];
 
-export const MODULES = [
+const ALL = [
   'map', 'situation', 'copilot', 'watch', 'warning', 'sectors', 'region', 'algeria', 'incidents', 'ot', 'supply', 'ransomware', 'leaks', 'vulns', 'zeroday', 'ioc', 'ips', 'phishing', 'exposure', 'cloud', 'mobile', 'sbom', 'actors', 'campaigns', 'graph', 'matrix', 'malware',
   'analytics', 'reports', 'news', 'data', 'legal',
 ] as const;
-export type Module = (typeof MODULES)[number];
+export type Module = (typeof ALL)[number];
+/** Written but not finished: no page, no menu entry, no link until they work and are tested. */
+const SOON: readonly string[] = ['copilot', 'zeroday', 'phishing', 'exposure', 'cloud', 'mobile', 'sbom'];
+export const open = (m: string) => !SOON.includes(m);
+export const MODULES: readonly Module[] = ALL.filter(open);
 const SLUG: Record<Module, P> = {
   map: ['', ''],
   situation: ['global-situation', 'situation-mondiale'],
@@ -45,7 +49,7 @@ const SLUG: Record<Module, P> = {
 };
 /** The entries of the menu. Each one opens its first page; the others are tabs of that page. */
 export type Spot = Module | 'world';
-export const GROUPS: [
+const MENU: [
   id:
     | 'home' | 'copilot' | 'desk' | 'lures' | 'cloud' | 'warning' | 'attacks' | 'ransomware' | 'leaks' | 'vulns' | 'indicators' | 'groups' | 'graph' | 'malware' | 'attck' | 'ot' | 'supply' | 'sectors' | 'africa' | 'world' | 'studies',
   pages: Spot[],
@@ -72,6 +76,7 @@ export const GROUPS: [
   ['world', ['world']],
   ['studies', ['analytics', 'reports', 'news', 'data']],
 ];
+export const GROUPS = MENU.map(([id, pages]) => [id, pages.filter(open)] as (typeof MENU)[number]).filter(([, l]) => l.length);
 export const COUNTRY: P = ['country', 'pays'];
 const i = (l: Lang) => (l === 'en' ? 0 : 1);
 export const home = (l: Lang) => (l === 'en' ? '/' : '/fr/');
@@ -127,6 +132,9 @@ const T = {
   t_sbom: ['SBOM Intelligence Center: check your software components', 'SBOM Intelligence Center : vérifiez vos composants logiciels'],
   d_sbom: ['Open a CycloneDX or SPDX file in your browser: malicious packages, exploited products, missing versions and licences. The file is never sent.', 'Ouvrez un fichier CycloneDX ou SPDX dans votre navigateur : paquets malveillants, produits exploités, versions et licences manquantes. Le fichier n’est jamais envoyé.'],
   sb_lead: ['Open the list of components of a program: it is read here, in your browser, and never sent.', 'Ouvrez la liste des composants d’un logiciel : elle est lue ici, dans votre navigateur, et jamais envoyée.'],
+  set_keys: ['One-letter shortcuts', 'Raccourcis d’une lettre'],
+  set_keys_s: ['Press ? to see them', 'Appuyez sur ? pour les voir'],
+  bell: ['Alerts from my watch', 'Alertes de ma veille'],
   // ── shell
   brand: ['Global Cyber Threat Intelligence Center', 'Centre mondial de renseignement sur les cybermenaces'],
   m_home: ['Global view', 'Vue globale'],
@@ -305,6 +313,7 @@ const T = {
   c_min: ['{n} or more', '{n} ou plus'],
   k_at: ['Event', 'Événement'],
   k_pub: ['Published', 'Publication'],
+  k_keep: ['Keep', 'Garder'],
   k_first: ['First collected', 'Première collecte'],
   k_seen: ['Last read', 'Dernière lecture'],
   k_was: ['Former status', 'Statut précédent'],
@@ -581,6 +590,18 @@ const T = {
   nf: ['This page does not exist', 'Cette page n’existe pas'],
   nf_s: ['The address may be mistyped, or the page belonged to the previous version of the site.', 'L’adresse est peut-être erronée, ou la page appartenait à l’ancienne version du site.'],
   flag: ['Flag of Algeria', 'Drapeau de l’Algérie'],
+  a_over: ['Global cyber threat intelligence center', 'Centre mondial de renseignement cyber'],
+  a_one: ['A global view of cyber threats.', 'Une vision globale des cybermenaces.'],
+  a_two: ['An Algerian ambition.', 'Une ambition algérienne.'],
+  a_map: ['Explore the map', 'Explorer la carte'],
+  a_where: ['Algiers, Maqam Echahid', 'Alger, Maqam Echahid'],
+  z_title: ['Focus on Africa and the Maghreb', 'Focus Afrique et Maghreb'],
+  z_sub: ['Last 12 months · claims by criminals, not verified', '12 derniers mois · revendications criminelles, non vérifiées'],
+  z_claims: ['Claims', 'Revendications'],
+  z_press: ['Reported by the press', 'Rapportés par la presse'],
+  z_one: ['An Algerian initiative', 'Une initiative algérienne'],
+  z_two: ['for a safer cyberspace', 'pour un cyberespace plus sûr'],
+  z_go: ['Follow Algeria', 'Suivre l’Algérie'],
   dz_project: ['Algerian project', 'Projet algérien'],
   menu3: ['Main sections', 'Rubriques principales'],
   made: ['is an Algerian project.', 'est un projet algérien.'],

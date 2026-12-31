@@ -1,3 +1,4 @@
+import { follow, keep } from '../lib/shelf';
 import { load, type Actor, type Infra, type Knowledge, type News, type Ransom } from '../lib/data';
 import { $, fill, h, out, s } from '../lib/dom';
 import { facts } from '../lib/events';
@@ -240,6 +241,7 @@ export default async function (app: HTMLElement) {
     fill(
       card,
       h('h2', null, a.name),
+      h('p', { class: 'acts' }, follow('a', a.id, a.name), keep(a.id, a.name, `${path(lang, 'actors')}#${a.id}`)),
       a.alias.length ? h('p', { class: 'note' }, `${t('a_alias')} ${a.alias.join(', ')}`) : null,
       h('p', { class: 'what' }, a.what),
       facts([

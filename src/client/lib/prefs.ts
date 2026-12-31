@@ -1,5 +1,17 @@
 /** The reader's choices. They stay in the browser; without storage the defaults apply. */
-type Name = 'calm' | 'view' | 'follow' | 'leaks-seen' | 'stock' | 'warn-seen' | 'zone';
+type Name =
+  | 'calm'
+  | 'view'
+  | 'keys'
+  | 'notify'
+  | 'home'
+  | 'mode'
+  | 'rail'
+  | 'follow'
+  | 'leaks-seen'
+  | 'stock'
+  | 'warn-seen'
+  | 'zone';
 export function likes(k: Name) {
   try {
     return localStorage.getItem(`tellurion.${k}`);

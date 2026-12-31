@@ -18,6 +18,7 @@ import {
   AFRICA,
   africa,
   campaigns,
+  defend,
   finder,
   industrial,
   malware,
@@ -59,6 +60,9 @@ const tally = (l) => {
   return m;
 };
 /** The same story told by several papers: most of the meaningful words of the title are shared. */
+/** "PaperCut PaperCut NG" reads badly: the vendor is written once. */
+const named = ({ vendor = '', product = '' }) =>
+  product.toLowerCase().startsWith(vendor.toLowerCase()) ? product : [vendor, product].filter(Boolean).join(' ');
 const wordsOf = (t) =>
   new Set(
     t
@@ -154,6 +158,7 @@ export function build(
     ),
     feodo = data('feodo') ?? [],
     phish = data('phishdb') ?? { items: [], first: {} },
+    baits = data('phishdom') ?? null,
     block = data('blocklist') ?? {},
     shield = data('dshield') ?? { ips: [], ports: [], level: null },
     radar = data('radar'),
@@ -161,6 +166,7 @@ export function build(
       (data(s) ?? []).map((r) => ({ ...r, src: s, ioc: (r.ioc ?? []).filter((v) => !quiet.has(v)) })),
     ),
     ics = data('attackics') ?? { groups: [], tech: [], soft: [], camps: [], tactics: [], assets: [] },
+    mob = data('attackmobile') ?? { groups: [], tech: [], soft: [], camps: [], tactics: [] },
     adv = Object.values(data('csaf')?.list ?? {}),
     advAll = data('csaf')?.by ?? {},
     packs = data('osv') ?? [],
@@ -316,7 +322,7 @@ export function build(
         status: 'official',
         conf: BASE.kev,
         url: 'https://www.cisa.gov/known-exploited-vulnerabilities-catalog',
-        title: `${v.cve} · ${v.vendor} ${v.product}`,
+        title: `${v.cve} · ${named(v)}`,
         cve: [v.cve],
         ransom: v.ransom || undefined,
       });
@@ -335,7 +341,7 @@ export function build(
         status: 'official',
         conf: BASE.nvd,
         url: `https://nvd.nist.gov/vuln/detail/${v.cve}`,
-        title: `${v.cve}${v.vendor || v.product ? ` · ${[v.vendor, v.product].filter(Boolean).join(' ')}` : ''}`,
+        title: `${v.cve}${v.vendor || v.product ? ` · ${named(v)}` : ''}`,
         cve: [v.cve],
         cvss: v.cvss,
       });
@@ -1110,7 +1116,7 @@ export function build(
         nets: Object.fromEntries(nets.map((n) => [n.as, n.name])),
       },
       'news.json': { at: summary.at, items: news },
-      'pulse.json': { at: summary.at, since: kept.since, rows: pulse(events, now) },
+      'pulse.json': { at: summary.at, since: kept.since, rows: pulse(events, now), doms: Object.entries(baits?.added ?? {}).filter(([, t]) => t > nowH - 168).sort((a, b) => b[1] - a[1]).slice(0, 1500).map(([d, t]) => [d, iso(t)]) },
       'situation.json': {
         ...situation({
           now,
@@ -1130,6 +1136,26 @@ export function build(
         }),
         since: kept.since,
       },
+      ...(baits
+        ? {
+            // One text, read whole by the page that searches it: what a reader looks for is then never sent anywhere.
+            'phish.json': {
+              at: seenAt('phishdom'),
+              from: 'Phishing.Database, MIT License, Copyright (c) 2018-2026 Mitchell Krog, Nissar Chababy and Phishing.Database contributors',
+              list: baits.list,
+            },
+            'lures.json': {
+              at: summary.at,
+              read: seenAt('phishdom'),
+              since: iso(baits.since),
+              total: baits.list.split('\n').length,
+              added: Object.entries(baits.added)
+                .sort((a, b) => b[1] - a[1])
+                .map(([d, t]) => [d, iso(t)]),
+              ...baits.stats,
+            },
+          }
+        : {}),
       'reports.json': {
         at: summary.at,
         list: periods({ now, claims, press, vulns, news, groups, attack: days }),
@@ -1148,7 +1174,8 @@ export function build(
       'malware.json': { at: summary.at, rows: M.rows },
       ...Object.fromEntries(M.shards.map((s, i) => [`malware/${i.toString(16)}.json`, s])),
       'campaigns.json': { at: summary.at, ...C },
-      'attack.json': { at: seenAt('attack'), ...matrix(att, ics, att.groups) },
+      'attack.json': { at: seenAt('attack'), ...matrix(att, ics, mob, actors) },
+      'defend.json': { at: seenAt('attack'), ...defend(att, mob, ics) },
       'ot.json': { at: summary.at, ...O },
       'supply.json': { at: summary.at, ...S },
       'places.json': { at: summary.at, places: P },

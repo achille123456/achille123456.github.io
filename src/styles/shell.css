@@ -263,6 +263,160 @@ img {
   border-radius: 3px;
   box-shadow: 0 0 0 1px #ffffff24;
 }
+/* The flag in the wind: thin upright slices, each a little behind the one before. */
+.wind {
+  --w: 36px;
+  --h: 24px;
+  --n: 12;
+  display: flex;
+  width: var(--w);
+  height: var(--h);
+  flex: none;
+}
+.wind i {
+  position: relative;
+  width: calc(var(--w) / var(--n));
+  height: 100%;
+  background: url(/flag-dz.svg) calc(var(--k) * var(--w) / var(--n) * -1) 0 / var(--w) var(--h) no-repeat;
+  animation: wind 2.6s cubic-bezier(0.37, 0, 0.63, 1) calc(var(--k) * (-2.6s / var(--n)) * -1.3 - 6s) infinite alternate;
+}
+.wind i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#001b10, #001b10);
+  opacity: 0.06;
+  animation: fold 2.6s cubic-bezier(0.37, 0, 0.63, 1) calc(var(--k) * (-2.6s / var(--n)) * -1.3 - 7.3s) infinite
+    alternate;
+}
+@keyframes wind {
+  from {
+    transform: translateY(calc(var(--h) * -0.055));
+  }
+  to {
+    transform: translateY(calc(var(--h) * 0.055));
+  }
+}
+@keyframes fold {
+  from {
+    opacity: 0.02;
+  }
+  to {
+    opacity: 0.3;
+  }
+}
+.still .wind i,
+.still .wind i::after {
+  animation: none;
+}
+.wind i {
+  --k: 0;
+}
+.wind i:nth-child(2) {
+  --k: 1;
+}
+.wind i:nth-child(3) {
+  --k: 2;
+}
+.wind i:nth-child(4) {
+  --k: 3;
+}
+.wind i:nth-child(5) {
+  --k: 4;
+}
+.wind i:nth-child(6) {
+  --k: 5;
+}
+.wind i:nth-child(7) {
+  --k: 6;
+}
+.wind i:nth-child(8) {
+  --k: 7;
+}
+.wind i:nth-child(9) {
+  --k: 8;
+}
+.wind i:nth-child(10) {
+  --k: 9;
+}
+.wind i:nth-child(11) {
+  --k: 10;
+}
+.wind i:nth-child(12) {
+  --k: 11;
+}
+.wind i:nth-child(13) {
+  --k: 12;
+}
+.wind i:nth-child(14) {
+  --k: 13;
+}
+.wind i:nth-child(15) {
+  --k: 14;
+}
+.wind i:nth-child(16) {
+  --k: 15;
+}
+.wind i:nth-child(17) {
+  --k: 16;
+}
+.wind i:nth-child(18) {
+  --k: 17;
+}
+.wind i:nth-child(19) {
+  --k: 18;
+}
+.wind i:nth-child(20) {
+  --k: 19;
+}
+.wind i:nth-child(21) {
+  --k: 20;
+}
+.wind i:nth-child(22) {
+  --k: 21;
+}
+.wind i:nth-child(23) {
+  --k: 22;
+}
+.wind i:nth-child(24) {
+  --k: 23;
+}
+.wind i:nth-child(25) {
+  --k: 24;
+}
+.wind i:nth-child(26) {
+  --k: 25;
+}
+.wind i:nth-child(27) {
+  --k: 26;
+}
+.wind i:nth-child(28) {
+  --k: 27;
+}
+.wind i:nth-child(29) {
+  --k: 28;
+}
+.wind i:nth-child(30) {
+  --k: 29;
+}
+.wind i:nth-child(31) {
+  --k: 30;
+}
+.wind i:nth-child(32) {
+  --k: 31;
+}
+.wind i:nth-child(33) {
+  --k: 32;
+}
+.wind i:nth-child(34) {
+  --k: 33;
+}
+.wind i:nth-child(35) {
+  --k: 34;
+}
+.wind i:nth-child(36) {
+  --k: 35;
+}
 .dz small {
   display: block;
   font-size: 13px;
@@ -864,7 +1018,8 @@ kbd {
   font-weight: 560;
   color: var(--dim);
 }
-.seek .got a {
+.seek .got a,
+.seek .got button {
   display: flex;
   align-items: baseline;
   gap: 12px;
@@ -872,8 +1027,8 @@ kbd {
   border-radius: var(--r2);
   color: var(--ink);
 }
-.seek .got a:hover,
-.seek .got a.on {
+.seek .got :is(a, button):hover,
+.seek .got .on {
   background: var(--lift);
   text-decoration: none;
 }
@@ -1002,7 +1157,7 @@ kbd {
   }
 }
 @media (max-width: 1640px) {
-  .dz span {
+  .dz > span:not(.wind) {
     display: none;
   }
 }

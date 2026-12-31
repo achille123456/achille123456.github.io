@@ -50,6 +50,16 @@ export const open = () => {
         if (b && (b.getAttribute('aria-pressed') === 'true') !== (v === 'globe')) b.click();
       },
     ),
+    choice(
+      t('set_keys'),
+      t('set_keys_s'),
+      likes('keys') === '0' ? '0' : '1',
+      [
+        ['1', t('set_on')],
+        ['0', t('set_off')],
+      ],
+      (v) => prefer('keys', v),
+    ),
     h('p', { class: 'note' }, t('set_note')),
   );
 };

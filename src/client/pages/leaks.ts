@@ -1,3 +1,4 @@
+import { follow } from '../lib/shelf';
 import { LEVELS, NATURE, STATE } from '../../lib/leaks';
 import { path, sector, type Key } from '../../i18n';
 import { bars, columns, figure, hideTip, ring, showTip, spark } from '../lib/charts';
@@ -188,6 +189,7 @@ export default async function (app: HTMLElement) {
     const known = D.d365.cc.length ? g.n / Math.max(1, Math.round((Date.now() - Date.parse(g.first)) / (7 * DAY))) : 0;
     dialog(
       groupName(g.g),
+      h('p', { class: 'acts' }, follow('g', g.g, groupName(g.g))),
       h('p', { class: 'verdict claimed' }, t('dk_v_claimed')),
       facts([
         [t('n_ransom'), t('dk_spans', { a: num(g.n7), b: num(g.n30), c: num(g.n) })],

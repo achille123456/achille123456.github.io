@@ -1,3 +1,4 @@
+import { follow, keep } from '../lib/shelf';
 import { bars, columns, figure, hideTip, showTip } from '../lib/charts';
 import { load, type Summary, type Vuln } from '../lib/data';
 import { $, fill, h, onWidth, out, s } from '../lib/dom';
@@ -144,6 +145,12 @@ export default async function (app: HTMLElement) {
     dialog(
       v.c,
       h('p', null, h('strong', null, product(v))),
+      h(
+        'p',
+        { class: 'acts' },
+        follow('cve', v.c, v.c),
+        keep(v.c, `${v.c} · ${product(v)}`, `${path(lang, 'vulns')}#${v.c}`),
+      ),
       used(v) ? h('p', { class: 'verdict bad' }, t('v_used')) : null,
       measures(sev(v.s) ?? 'low', null, v.pr),
       h('p', { class: 'note' }, v.wy.length ? t('v_why', { w: why(v) }) : t('v_why0')),

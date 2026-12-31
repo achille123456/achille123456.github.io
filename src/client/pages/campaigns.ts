@@ -1,3 +1,4 @@
+import { keep } from '../lib/shelf';
 import { path } from '../../i18n';
 import { load, type Camp, type Campaigns, type Knowledge, type Matrix, type Report, type Summary } from '../lib/data';
 import { $, h, out, onWidth, s } from '../lib/dom';
@@ -28,6 +29,7 @@ export default async function (app: HTMLElement) {
     const to = [...new Set(c.g.flatMap((g) => actor.get(g)?.sectors ?? []))];
     dialog(
       c.name,
+      h('p', { class: 'acts' }, keep(c.id, c.name, `${path(lang, 'campaigns')}#${encodeURIComponent(c.id)}`)),
       h(
         'p',
         { class: 'tags' },
@@ -51,6 +53,7 @@ export default async function (app: HTMLElement) {
     history.replaceState(null, '', `#${encodeURIComponent(r.id)}`);
     dialog(
       r.title,
+      h('p', { class: 'acts' }, keep(r.id, r.title, `${path(lang, 'campaigns')}#${encodeURIComponent(r.id)}`)),
       h(
         'p',
         { class: 'tags' },

@@ -9,6 +9,8 @@ import { fill, h } from './lib/dom';
 import { groupName } from './lib/events';
 import { lang, place, placeUrl, t } from './lib/fmt';
 import { fold } from './lib/table';
+import { acts, w } from './palette';
+import { put, shelf } from './lib/shelf';
 import { COUNTRIES } from './spots';
 
 type Row = [kind: 'g' | 'a' | 'm' | 'v' | 't' | 'k' | 'o', key: string, name: string, more: string | number];
@@ -33,7 +35,7 @@ let box: HTMLDialogElement | null = null,
   input: HTMLInputElement,
   got: HTMLElement,
   rows: [Row, string][] | null = null,
-  hits: HTMLAnchorElement[] = [],
+  hits: HTMLElement[] = [],
   at = -1;
 
 /** The best matches come first: the whole word, then its beginning, then anywhere inside. */
@@ -80,7 +82,40 @@ function draw() {
     hits.push(a);
     return a;
   };
-  if (text.length < 2) return fill(got, h('p', null, t('q_hint')));
+  const run = () => {
+    const l = acts(text);
+    if (!l.length) return;
+    nodes.push(h('h3', null, w('acts')));
+    for (const a of l) {
+      const el =
+        typeof a.go === 'string'
+          ? h('a', { href: a.go }, h('span', null, a.name))
+          : h(
+              'button',
+              { type: 'button', on: { click: () => (box!.close(), (a.go as () => void)()) } },
+              h('span', null, a.name),
+            );
+      hits.push(el);
+      nodes.push(el);
+    }
+  };
+  if (text.length < 2 || text[0] === '>') {
+    const past = text ? [] : shelf().asked.slice(0, 6);
+    if (past.length) {
+      nodes.push(h('h3', null, w('asked')));
+      for (const q of past) {
+        const el = h(
+          'button',
+          { type: 'button', on: { click: () => ((input.value = q), draw(), input.focus()) } },
+          h('span', null, q),
+        );
+        hits.push(el);
+        nodes.push(el);
+      }
+    }
+    run();
+    return fill(got, text ? null : h('p', null, t('q_hint')), nodes);
+  }
   // An address or a fingerprint is never searched here: the indicator page has its own, more private, way.
   const ioc = indicator(text);
   if (ioc && ioc.kind !== 'cve')
@@ -94,7 +129,9 @@ function draw() {
     if (x.head !== head) nodes.push(h('h3', null, t((head = x.head) as Key)));
     nodes.push(add(x));
   }
-  fill(got, nodes.length ? nodes : h('p', { role: 'status' }, rows ? t('q_none', { q: text }) : t('loading')));
+  if (!nodes.length) nodes.push(h('p', { role: 'status' }, rows ? t('q_none', { q: text }) : t('loading')));
+  run();
+  fill(got, nodes);
   if (hits.length) move(0);
 }
 function move(i: number) {
@@ -135,7 +172,13 @@ export function open() {
     box.addEventListener('click', (e) => {
       if (e.target === box) box!.close();
       // A result on the page already open only changes the end of the address: the box must close by itself.
-      if ((e.target as Element).closest('.got a')) box!.close();
+      if ((e.target as Element).closest('.got a')) {
+        const q = input.value.trim();
+        // An address or a fingerprint that is being checked is nobody's business: it is never kept.
+        if (q.length > 2 && q[0] !== '>' && !indicator(q))
+          put((s) => (s.asked = [q, ...s.asked.filter((x) => x !== q)]));
+        box!.close();
+      }
     });
     input.addEventListener('input', draw);
     input.addEventListener('keydown', (e) => {

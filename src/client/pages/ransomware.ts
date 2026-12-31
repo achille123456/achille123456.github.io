@@ -1,3 +1,4 @@
+import { follow, keep } from '../lib/shelf';
 import { path, sector } from '../../i18n';
 import { bars, columns, figure, spark } from '../lib/charts';
 import {
@@ -175,6 +176,12 @@ export default async function (app: HTMLElement) {
     const chips = (l: Node[]) => l.length > 0 && h('p', { class: 'chips' }, l);
     dialog(
       groupName(g.g),
+      h(
+        'p',
+        { class: 'acts' },
+        follow('g', g.g, groupName(g.g)),
+        keep(`g:${g.g}`, groupName(g.g), `${path(lang, 'ransomware')}#${encodeURIComponent(g.g)}`),
+      ),
       h('p', { class: 'verdict claimed' }, t('st_claimed')),
       g.what ? h('p', { lang: 'en' }, g.what) : null,
       facts([

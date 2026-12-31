@@ -1,6 +1,8 @@
 import { stateOf } from '../../pipeline/state.mjs';
+import { path } from '../i18n';
 import { countVisit } from '../lib/visits';
 import { load, watch, type Summary } from './lib/data';
+import { likes } from './lib/prefs';
 import { $, calm } from './lib/dom';
 import { ago, lang, pct, t, when } from './lib/fmt';
 
@@ -61,11 +63,45 @@ addEventListener('keydown', (e) => {
   burger.focus();
 });
 
+// ── bell: nothing is fetched for a reader who follows nothing ──
+const bell = () => import('./bell');
+$('#bell')?.addEventListener('click', () => void bell().then((m) => m.open()));
+let rules = false;
+try {
+  rules = /"rules":\[\{/.test(localStorage.getItem('tellurion.shelf') ?? '');
+} catch {}
+if (rules) setTimeout(() => void bell().then((m) => m.start().catch(() => {})), 1200);
+
 // ── search: its code and its index are only fetched when it is opened ──
 const seek = () => void import('./seek').then((m) => m.open());
 $('#find')?.addEventListener('click', seek);
 $('#find2')?.addEventListener('click', seek);
 $('#set')?.addEventListener('click', () => void import('./settings').then((m) => m.open()));
+// ── one-letter shortcuts, unless the reader turned them off ──
+let after = 0;
+addEventListener('keydown', (e) => {
+  const root = document.documentElement;
+  if (e.key === 'Escape' && root.classList.contains('show') && !document.querySelector('dialog[open]'))
+    return void import('./palette').then((m) => m.present());
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || likes('keys') === '0') return;
+  if (
+    (e.target as Element).closest?.('input, select, textarea, [contenteditable]') ||
+    document.querySelector('dialog[open]')
+  )
+    return;
+  const k = e.key.toLowerCase(),
+    second = Date.now() - after < 1500;
+  after = 0;
+  if (second) return void import('./palette').then((m) => m.PLACES[k] && location.assign(path(lang, m.PLACES[k])));
+  if (k === 'g') after = Date.now();
+  else if (k === '?') void import('./palette').then((m) => m.help());
+  else if (k === 'n') void bell().then((m) => m.open());
+  else if (k === 'f') void import('./palette').then((m) => m.present());
+});
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement && document.documentElement.classList.contains('show'))
+    void import('./palette').then((m) => m.present());
+});
 addEventListener('keydown', (e) => {
   const busy = (e.target as Element).closest?.('input, select, textarea, [contenteditable]');
   if (

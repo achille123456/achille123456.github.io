@@ -3,20 +3,20 @@ const LIVE = (import.meta.env.PUBLIC_LIVE as string | undefined) ?? '';
 const ORIGINS = [LIVE && `${LIVE}/v1`, '/v1'].filter(Boolean) as string[];
 const kept = new Map<string, Promise<unknown>>();
 
-async function one(url: string, max: number) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(20e3), credentials: 'omit', referrerPolicy: 'no-referrer' });
+async function one(url: string, max: number, ms: number) {
+  const r = await fetch(url, { signal: AbortSignal.timeout(ms), credentials: 'omit', referrerPolicy: 'no-referrer' });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
   const b = await r.text();
   if (b.length > max) throw new Error('answer too large');
   return JSON.parse(b);
 }
-export function load<T>(file: string, { fresh = false, max = 12e6 } = {}): Promise<T> {
+export function load<T>(file: string, { fresh = false, max = 12e6, ms = 20e3 } = {}): Promise<T> {
   if (!fresh && kept.has(file)) return kept.get(file) as Promise<T>;
   const p = (async () => {
     let err: unknown;
     for (const o of ORIGINS)
       try {
-        return await one(`${o}/${file}`, max);
+        return await one(`${o}/${file}`, max, ms);
       } catch (e) {
         err = e;
       }
@@ -62,6 +62,8 @@ export interface Ev {
   first?: string;
   was?: [Ev['status'], string];
   cc: CC | null;
+  /** What the country is: where the organisation is, or only where a machine is hosted. */
+  loc?: 'victim' | 'host';
   sev: 'critical' | 'high' | 'medium' | 'low';
   status: 'claimed' | 'reported' | 'confirmed' | 'official' | 'observed';
   /** 1 look now, 4 for information. Not a severity, not a confidence. */

@@ -1,5 +1,7 @@
 ---
 import '../styles/home.css';
+import Hero from './Hero.astro';
+import Focus from './Focus.astro';
 import Base from '../layouts/Base.astro';
 import { dict, path, sector, type Key, type Lang, type Module } from '../i18n';
 import { ICONS } from '../lib/icons';
@@ -35,6 +37,7 @@ const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
   { '@type': 'WebApplication', name: 'Tellurion', url, description: t('d_map'), applicationCategory: 'SecurityApplication', operatingSystem: 'Web', isAccessibleForFree: true, offers: { '@type': 'Offer', price: 0, priceCurrency: 'USD' } },
 ]}>
   <main id="main" class="hq">
+    <Hero {lang} />
     <ul class="tiles">{CARDS.map((c) => { const s = spark(c.y); return (
       <li class={c.cls}>
         <a href={path(lang, c.to)}>
@@ -47,9 +50,9 @@ const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
         <button type="button" class="info" data-kpi={c.id} aria-label={`${t('q_def')}: ${t(`q_${c.id}` as Key)}`}>i</button>
       </li>); })}</ul>
     <div class="front">
-      <section class="pane theatre" aria-labelledby="h1">
+      <section class="pane theatre" id="map" aria-labelledby="h1">
         <header>
-          <svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.world} /></svg><h1 id="h1">{t('h_map')}</h1>
+          <svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.world} /></svg><h2 id="h1">{t('h_map')}</h2>
           <button type="button" id="brief" class="cta"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500v11l9-5.500z" /></svg><span>{t('brief')}</span></button>
           <div class="seg" id="where" role="group" aria-label={t('f_country')}><button type="button" data-go="world" aria-pressed="true">{t('v_world')}</button><button type="button" data-go="maghreb" aria-pressed="false">Maghreb</button><button type="button" data-go="dz" aria-pressed="false"><img src="/flag-dz.svg" width="21" height="14" alt="" />{t('algeria')}</button></div>
           <div class="seg" id="win" role="group" aria-label={t('w_title')}>{WIN.map(([id, k]) => <button type="button" data-win={id} aria-pressed={id === 'd30' ? 'true' : 'false'} title={t(k)}>{t(`w_${id}`)}</button>)}</div>
@@ -75,6 +78,7 @@ const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
     <noscript><p class="wrap">{t('noscript')}</p></noscript>
     <div class="decks">{DECK.map(([id, icon, title, sub, to]) => (
       <section class:list={['pane', id]}><header><svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg><div><h2>{t(title)}</h2><p>{t(sub)}</p></div><a href={path(lang, to)}>{t('see_all')}<span class="sr">: {t(title)}</span></a></header><div class="body" id={id}></div></section>))}</div>
+    <Focus {lang} />
     <ul class="slim">{MORE.map(([id, to, v]) => (
       <li><a href={path(lang, to)}><span>{t(`q_${id}` as Key)}</span><b data-k={id}>{v}</b><small data-s={id}>{t(`q_${id}_s` as Key, { n: '–' })}</small></a><button type="button" class="info" data-kpi={id} aria-label={`${t('q_def')}: ${t(`q_${id}` as Key)}`}>i</button></li>))}</ul>
     <div id="desk"></div>
@@ -87,5 +91,5 @@ const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
       <dl class="legend">{(['ransom', 'attack', 'c2', 'phish', 'press', 'vuln', 'ot', 'scan'] as const).map((id) => <div class={id}><dt><i></i>{t(`l_${id}`)}</dt><dd>{t(`l_${id}_i`)}</dd></div>)}</dl>
     </section>
   </main>
-  <script>import '../client/pages/map';</script>
+  <script>import '../client/hero'; import '../client/pages/map';</script>
 </Base>

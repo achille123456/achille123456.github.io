@@ -1,0 +1,391 @@
+/* The poster of the home page. The boxes give the scene its places; the pictures stand in for it without WebGL. */
+.hero0 {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: clamp(450px, 63svh, 700px);
+  margin: -14px calc(var(--gut) * -1) 0 -16px;
+  background: linear-gradient(#010b0a, #02201f 70%, #010f0b);
+  container-type: size;
+}
+.hero0 > :is(i, img, canvas) {
+  position: absolute;
+}
+.hero0 canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.hero0.on canvas {
+  opacity: 1;
+}
+.hero0.on > img {
+  visibility: hidden;
+}
+/* Algiers: the memorial stands at 88 % of the picture. */
+.hero0 .bay {
+  height: 84cqh;
+  aspect-ratio: 1536 / 564;
+  right: calc(2cqw - 19cqh);
+  bottom: 0;
+}
+.hero0.flat .bay {
+  background: url(/hero/algiers.webp) 100% 100% / 100% 100%;
+  mask: linear-gradient(transparent, #000 34%);
+}
+.hero0 .man {
+  height: 104cqh;
+  width: 104cqh;
+  left: calc(15cqw + 4cqh);
+  top: 3cqh;
+}
+.hero0 .cape {
+  width: 96cqh;
+  height: auto;
+  left: calc(17cqw - 42cqh);
+  top: 32cqh;
+  opacity: 0;
+}
+.hero0.flat .cape {
+  opacity: 1;
+}
+.hero0 .sight {
+  width: 128cqh;
+  height: 128cqh;
+  left: calc(15cqw - 5cqh);
+  top: -24cqh;
+}
+.hero0 .orb {
+  width: 84cqh;
+  height: 84cqh;
+  right: 9cqw;
+  top: -6cqh;
+}
+.hero0 .says {
+  position: absolute;
+  z-index: 1;
+  left: calc(15cqw + 102cqh);
+  top: 50%;
+  translate: 0 -44%;
+}
+.hero0 .over {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #d2f2e0;
+  text-shadow: 0 1px 10px #000c08;
+}
+.hero0 h1 {
+  display: flex;
+  margin: 4px 0 8px;
+  font-size: clamp(40px, 4.75cqw, 96px);
+  font-weight: 760;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-shadow: 0 2px 26px #000c08e6;
+}
+.hero0 h1 .g {
+  color: #2ee08f;
+}
+.hero0 .line {
+  font-size: clamp(15px, 1.55cqw, 26px);
+  line-height: 1.32;
+  color: #eaf5ee;
+  text-shadow: 0 1px 14px #00100a;
+}
+.hero0 .line em {
+  font-style: normal;
+  font-weight: 640;
+  color: #4fe3a0;
+}
+.hero0 .bar {
+  display: block;
+  width: 190px;
+  height: 4px;
+  margin: 16px 0 18px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, #00a45c 0 33.3%, #fff 0 66.6%, #e01b3c 0);
+  transform-origin: 0 50%;
+}
+.hero0 .go {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.hero0 .go a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  height: 44px;
+  padding: 0 20px;
+  border-radius: 11px;
+  font-size: 14.5px;
+  font-weight: 640;
+  color: #fff;
+}
+.hero0 .go a:hover {
+  text-decoration: none;
+}
+.hero0 .go .cta svg {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1.7;
+}
+.hero0 .go .ghost {
+  border: 1px solid #ffffff52;
+  background: #03150e99;
+}
+.hero0 .go .ghost:hover {
+  border-color: #fff;
+  background: #0a3a27cc;
+}
+.hero0 .where {
+  position: absolute;
+  z-index: 1;
+  right: 18px;
+  bottom: 58px;
+  font-size: 12px;
+  color: #d9e9df;
+  text-shadow: 0 1px 8px #000;
+}
+/* The figures sit on the foot of the poster. */
+.hero0 + .tiles {
+  position: relative;
+  z-index: 2;
+  margin-top: -58px;
+}
+.hero0 + .tiles li {
+  backdrop-filter: blur(9px);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.still) .hero0 h1 span {
+    animation: letter 0.8s cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+  }
+  html:not(.still) .hero0 h1 span:nth-child(n + 4) {
+    animation-delay: 0.1s;
+  }
+  html:not(.still) .hero0 h1 span:nth-child(n + 7) {
+    animation-delay: 0.22s;
+  }
+  html:not(.still) .hero0 .bar {
+    animation: draw0 0.9s 0.45s cubic-bezier(0.2, 0.75, 0.2, 1) backwards;
+  }
+}
+@keyframes letter {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+@keyframes draw0 {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (max-width: 900px) {
+  .hero0 {
+    height: clamp(560px, 82svh, 700px);
+    margin: -12px -12px 0;
+  }
+  .hero0 .man {
+    width: 54cqh;
+    height: 54cqh;
+    left: calc(62cqw - 27cqh);
+    top: 5cqh;
+  }
+  .hero0 .cape {
+    width: 48cqh;
+    left: -8cqw;
+    top: 20cqh;
+  }
+  .hero0 .sight {
+    width: 66cqh;
+    height: 66cqh;
+    left: calc(62cqw - 33cqh);
+    top: -8cqh;
+  }
+  .hero0 .orb {
+    width: 34cqh;
+    height: 34cqh;
+    right: -9cqh;
+    top: -3cqh;
+  }
+  .hero0 .bay {
+    height: 46cqh;
+    right: -3cqw;
+    bottom: 14cqh;
+  }
+  .hero0 .says {
+    left: 16px;
+    right: 16px;
+    top: auto;
+    bottom: 74px;
+    translate: none;
+  }
+  .hero0 .says::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -90px -16px -90px;
+    background: linear-gradient(transparent, #010d09b3 34%, #010d09e6);
+  }
+  .hero0 h1 {
+    font-size: clamp(44px, 15cqw, 76px);
+  }
+  .hero0 .over {
+    font-size: 11px;
+    letter-spacing: 0.09em;
+  }
+  .hero0 .go {
+    flex-wrap: nowrap;
+  }
+  .hero0 .go a {
+    padding: 0 14px;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  .hero0 .where {
+    display: none;
+  }
+}
+/* ── Africa and the Maghreb, and the signature of the project ── */
+.focus {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 14px;
+}
+.zone .cols,
+.zone li {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) 1fr 92px 92px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 14px;
+}
+.zone .cols {
+  font-size: 12px;
+  color: var(--dim);
+}
+.zone .cols span:nth-child(2) {
+  grid-column: 3;
+}
+.zone .cols span:nth-child(n + 2),
+.zone li b,
+.zone li em {
+  text-align: right;
+}
+.zone ul {
+  padding-block: 4px 12px;
+}
+.zone li {
+  min-height: 33px;
+}
+.zone li.dz1 {
+  background: linear-gradient(90deg, #00623352, transparent 70%);
+}
+.zone li a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-height: 33px;
+  color: var(--ink);
+  font-size: 14px;
+}
+.zone li.dz1 a {
+  font-weight: 660;
+}
+.zone li img {
+  width: 28px;
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px #ffffff24;
+}
+.zone li svg {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+}
+.zone .r {
+  fill: #16b46f1f;
+}
+.zone .v {
+  fill: #ff3b52;
+}
+.zone li b,
+.zone li em {
+  font-size: 14px;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+.zone li em {
+  color: var(--soft);
+}
+.pride {
+  flex-direction: column;
+  text-align: center;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+  padding: 26px 22px;
+  background:
+    radial-gradient(70% 90% at 26% 50%, #00764559, transparent 75%),
+    linear-gradient(120deg, #022416, #020f0a 60%, #1c050b);
+}
+.wind.big {
+  --w: 324px;
+  --h: 216px;
+  --n: 36;
+  filter: drop-shadow(0 14px 22px #000a);
+}
+.pride h2:not(.sr) {
+  font-size: clamp(19px, 1.5vw, 27px);
+  line-height: 1.22;
+}
+.pride h2 em {
+  font-style: normal;
+  color: #4fe3a0;
+}
+.pride p {
+  margin: 8px 0 16px;
+  font-size: 19px;
+  text-align: center;
+  color: #e6f3ea;
+}
+.pride .cta {
+  display: inline-flex;
+  height: 40px;
+  padding: 0 18px;
+  color: #fff;
+}
+@media (max-width: 1180px) {
+  .focus {
+    grid-template-columns: 1fr;
+  }
+}
+@media (max-width: 620px) {
+  .zone .cols,
+  .zone li {
+    grid-template-columns: minmax(118px, 1fr) 0.6fr 62px 62px;
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .zone .cols {
+    font-size: 11px;
+    align-items: end;
+  }
+  .zone li a {
+    min-height: 40px;
+  }
+  .wind.big {
+    --w: 252px;
+    --h: 168px;
+  }
+}
