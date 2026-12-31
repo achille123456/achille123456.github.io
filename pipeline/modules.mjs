@@ -200,7 +200,10 @@ export function matrix(att, ics, mob, actors) {
     mob: one(mob, mob.groups),
     soft: [
       ...new Map(
-        [...att.soft, ...ics.soft, ...mob.soft].map((s) => [s.id, [s.id, s.name, s.kind === 'tool' ? 1 : 0, s.t ?? []]]),
+        [...att.soft, ...ics.soft, ...mob.soft].map((s) => [
+          s.id,
+          [s.id, s.name, s.kind === 'tool' ? 1 : 0, s.t ?? []],
+        ]),
       ).values(),
     ],
     // Groups of the industrial matrix, with what they did there.
@@ -214,8 +217,7 @@ export function matrix(att, ics, mob, actors) {
 export function defend(...m) {
   const by = {};
   for (const x of m) {
-    for (const c of x.cure ?? [])
-      for (const [t, how] of c.t) (by[t] ??= { m: [], d: [] }).m.push([c.id, how]);
+    for (const c of x.cure ?? []) for (const [t, how] of c.t) (by[t] ??= { m: [], d: [] }).m.push([c.id, how]);
     for (const [t, id, name, os, need] of x.signs ?? []) (by[t] ??= { m: [], d: [] }).d.push([id, name, os, need]);
   }
   return {

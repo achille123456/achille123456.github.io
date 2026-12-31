@@ -1116,7 +1116,16 @@ export function build(
         nets: Object.fromEntries(nets.map((n) => [n.as, n.name])),
       },
       'news.json': { at: summary.at, items: news },
-      'pulse.json': { at: summary.at, since: kept.since, rows: pulse(events, now), doms: Object.entries(baits?.added ?? {}).filter(([, t]) => t > nowH - 168).sort((a, b) => b[1] - a[1]).slice(0, 1500).map(([d, t]) => [d, iso(t)]) },
+      'pulse.json': {
+        at: summary.at,
+        since: kept.since,
+        rows: pulse(events, now),
+        doms: Object.entries(baits?.added ?? {})
+          .filter(([, t]) => t > nowH - 168)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 1500)
+          .map(([d, t]) => [d, iso(t)]),
+      },
       'situation.json': {
         ...situation({
           now,
