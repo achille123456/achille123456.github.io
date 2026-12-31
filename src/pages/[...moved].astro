@@ -3,11 +3,14 @@
 import { policy } from '../lib/policy';
 export const getStaticPaths = () => {
   const MOVED: Record<string, string> = {
-    sources: '/legal-notice/',
-    method: '/legal-notice/',
+    sources: '/',
+    method: '/',
+    'legal-notice': '/',
+    'fr/mentions-legales': '/fr/',
+    'ar/legal-notice': '/ar/',
     'world/sources': '/world/',
-    'fr/sources': '/fr/mentions-legales/',
-    'fr/methode': '/fr/mentions-legales/',
+    'fr/sources': '/fr/',
+    'fr/methode': '/fr/',
     'fr/monde/sources': '/fr/monde/',
   };
   return Object.entries(MOVED).map(([moved, to]) => ({ params: { moved }, props: { to } }));

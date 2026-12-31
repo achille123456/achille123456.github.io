@@ -1212,6 +1212,17 @@ kbd {
   font-size: 12.5px;
   max-width: 120ch;
 }
+.fine summary {
+  width: max-content;
+  padding-block: 5px;
+  cursor: pointer;
+}
+.fine summary:hover {
+  color: var(--soft);
+}
+.fine p {
+  margin-top: 8px;
+}
 @media (min-width: 901px) {
   .top .brand {
     display: none;

@@ -8,7 +8,7 @@ comme le sien. Les conditions de GitHub permettent seulement de le consulter et 
 
 Cette mention ne couvre pas ce qui appartient à d'autres, et qui garde sa propre licence :
 - les données collectées, les cartes et les polices (voir docs/SOURCES.md dans la branche « source »
-  et les crédits de https://tellurion-dz.github.io/fr/mentions-legales/) ;
+  et les crédits en bas de chaque page du site) ;
 - les bibliothèques installées par package.json.
 
 ------------------------------------------------------------------------------------------------------------
@@ -21,5 +21,5 @@ may be copied, modified, republished, distributed, sold or presented as one's ow
 allow it to be viewed and forked on GitHub.
 
 This notice does not cover what belongs to others and keeps its own licence: the collected data, the maps
-and the fonts (see docs/SOURCES.md in the "source" branch and the credits in the site's legal notice), and
+and the fonts (see docs/SOURCES.md in the "source" branch and the credits at the foot of the site), and
 the libraries installed by package.json.

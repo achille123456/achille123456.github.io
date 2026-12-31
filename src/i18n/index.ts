@@ -12,7 +12,7 @@ type P = readonly [en: string, fr: string];
 
 const ALL = [
   'map', 'situation', 'copilot', 'watch', 'warning', 'sectors', 'region', 'algeria', 'incidents', 'ot', 'supply', 'ransomware', 'leaks', 'breaches', 'vulns', 'zeroday', 'ioc', 'ips', 'servers', 'phishing', 'exposure', 'cloud', 'mobile', 'sbom', 'actors', 'campaigns', 'graph', 'matrix', 'malware', 'evolution',
-  'analytics', 'reports', 'news', 'data', 'legal',
+  'analytics', 'reports', 'news', 'data',
 ] as const;
 export type Module = (typeof ALL)[number];
 /** Written but not finished: no page, no menu entry, no link until they work and are tested. */
@@ -54,7 +54,6 @@ const SLUG: Record<Module, P> = {
   analytics: ['analytics', 'analyses'],
   reports: ['reports', 'rapports'],
   data: ['api', 'api'],
-  legal: ['legal-notice', 'mentions-legales'],
 };
 /** The entries of the menu. Each one opens its first page; the others are tabs of that page. */
 export type Spot = Module | 'world';
@@ -489,7 +488,7 @@ const T = {
   r_inpress: ['In the press', 'Dans la presse'],
   r_deep: ['Reading twelve months of claims…', 'Lecture de douze mois de revendications…'],
   r_date: ['Published', 'Publié'],
-  r_remove: ['Your organisation is named here by mistake? The legal notice explains how to ask for a correction.', 'Votre organisation est citée à tort ? Les mentions légales expliquent comment demander une correction.'],
+  r_remove: ['Your organisation is named here by mistake? Ask for a correction at the foot of this page, under “Credits and corrections”.', 'Votre organisation est citée à tort ? Demandez une correction en bas de cette page, sous « Crédits et corrections ».'],
   // ── malicious addresses
   x_lead: ['Every address below was reported by at least one public source. An address changes hands: check the last sighting and the confidence before blocking.', 'Chaque adresse ci-dessous a été signalée par au moins une source publique. Une adresse change de main : vérifiez la dernière vue et la confiance avant de bloquer.'],
   x_find: ['Address, operator, activity or country', 'Adresse, opérateur, activité ou pays'],
@@ -1296,9 +1295,7 @@ const T = {
   cp_old_s: ['One per week and per month, compared with the period before.', 'Un par semaine et par mois, comparé à la période d’avant.'],
   k_ok_site: ['The organisation says so on its own website.', 'L’organisation l’annonce sur son propre site.'],
   k_ok_filed: ['A notice was filed with an authority.', 'Un avis a été déposé auprès d’une autorité.'],
-  legal: ['Legal notice', 'Mentions légales'],
-  t_legal: ['Legal notice, corrections and privacy', 'Mentions légales, corrections et vie privée'],
-  d_legal: ['How to have a name corrected, what this site knows about you, how to read its words, and the credits that licences require.', 'Comment faire corriger un nom, ce que le site sait de vous, comment lire ses mots, et les crédits exigés par les licences.'],
+  credits: ['Credits and corrections', 'Crédits et corrections'],
   unv: ['Claims, unverified', 'Revendications, non vérifiées'],
   seen_ref: ['Reference', 'Référence'],
   // ── dark web leak monitor

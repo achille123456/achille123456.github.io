@@ -731,16 +731,7 @@ test('early look at Arabic: from right to left, nothing left in English, same it
   assert.match(p.url(), /\/ar\/sectors\/\?zone=maghreb#telecom$/);
   await p.waitForTimeout(800);
   assert.match(await p.locator('.dossier h2').first().innerText(), /المغرب العربي/);
-  for (const u of [
-    '',
-    'global-situation/',
-    'copilot/',
-    'my-watch/',
-    'reports/',
-    'algeria/',
-    'legal-notice/',
-    'attack-surface/',
-  ]) {
+  for (const u of ['', 'global-situation/', 'copilot/', 'my-watch/', 'reports/', 'algeria/', 'attack-surface/']) {
     await p.goto(`${URL0}/ar/${u}`);
     await p.waitForTimeout(900);
     assert.equal(await p.evaluate(() => document.documentElement.dir + document.documentElement.lang), 'rtlar');
@@ -998,7 +989,7 @@ test('when the collection stops, the header says so and nothing looks up to date
   assert.match(await p.locator('#health b').textContent(), /\b0\s?%/);
   await c.close();
 });
-test('the pages say nothing of where the data is gathered, except in the legal notice and on each sheet', async () => {
+test('the pages say nothing of where the data is gathered, except in the folded credits and on each sheet', async () => {
   const { p, c } = await open('/');
   for (const path of [
     '/',
@@ -1025,8 +1016,13 @@ test('the pages say nothing of where the data is gathered, except in the legal n
     assert.equal(await p.locator('a[href$="/sources/"], a[href$="/method/"], a[href$="/methode/"]').count(), 0, path);
   }
   await p.goto(new URL('/sources/', p.url()).href);
-  await p.waitForURL('**/legal-notice/', { timeout: 10000 });
-  assert.match(await p.locator('main').innerText(), /CC BY-NC-SA/);
+  await p.waitForURL(`${URL0}/`, { timeout: 10000 });
+  // The page of legal notices has gone: its address leads home, and the credits licences ask for are one click away.
+  await p.goto(new URL('/fr/mentions-legales/', p.url()).href);
+  await p.waitForURL('**/fr/', { timeout: 10000 });
+  assert.equal(await p.locator('a[href*="mentions-legales"], a[href*="legal-notice"]').count(), 0);
+  await p.locator('.foot summary').click();
+  assert.match(await p.locator('.foot details').innerText(), /demande[^]*CC BY-NC-SA/);
   await c.close();
 });
 test('the search of the header finds a flaw and a group, with the keyboard alone', async () => {

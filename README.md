@@ -19,7 +19,7 @@ Projet algérien 🇩🇿. Plateforme publique de renseignement sur les menaces 
 | Secteurs | Douze dossiers, pour le monde et ses régions |
 | Analyses et rapports | Tendances, sept modèles de rapport (PDF, PowerPoint, CSV, JSON, STIX), actualités cyber |
 | API et formats | JSON, STIX 2.1, flux MISP, TAXII 2.1 (à lancer chez soi), CSV et ECS pour un SIEM |
-| Mentions légales | Corrections, vie privée, règles de lecture, crédits exigés par les licences |
+| Bas de page | Crédits exigés par les licences, demande de correction |
 
 Tout se télécharge en CSV et en JSON, et en STIX 2.1 quand cela a un sens.
 

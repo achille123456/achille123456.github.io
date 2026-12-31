@@ -1,9 +1,9 @@
 /** What a machine can read here: files, formats, what was tested with which tool, and what was not. */
 import { load } from '../lib/data';
 import { fill, h } from '../lib/dom';
-import { ago, lang, num, t } from '../lib/fmt';
+import { ago, num, t } from '../lib/fmt';
 import { hero } from '../lib/table';
-import { path, type Key } from '../../i18n';
+import type { Key } from '../../i18n';
 
 const HOME = location.origin,
   FAST = (import.meta.env.PUBLIC_LIVE as string | undefined) || '';
@@ -197,7 +197,20 @@ export default async function (app: HTMLElement) {
         'ul',
         { class: 'dots' },
         ...(['ap_r1', 'ap_r2', 'ap_r3', 'ap_r4', 'ap_r5'] as const).map((k) => h('li', null, t(k))),
-        h('li', null, t('ap_r6'), ' ', h('a', { href: path(lang, 'legal') }, t('legal'))),
+        h(
+          'li',
+          null,
+          t('ap_r6'),
+          ' ',
+          h(
+            'a',
+            {
+              href: '#credits',
+              on: { click: () => document.querySelector('.foot details')?.setAttribute('open', '') },
+            },
+            t('credits'),
+          ),
+        ),
       ),
       FAST ? h('p', null, t('ap_fast')) : null,
       FAST ? line(`${FAST}/v1/`) : null,

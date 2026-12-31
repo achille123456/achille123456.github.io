@@ -1,10 +1,21 @@
 ---
 import { MODULES, dict, nameKey, path, worldHome, type Lang } from '../i18n';
+import { arabic } from '../i18n/ar';
+import { COUNTER } from '../lib/visits';
 interface Props { lang: Lang }
-const { lang } = Astro.props, t = dict(lang);
+const { lang } = Astro.props, t = dict(lang), fr = lang === 'fr';
+const LIVE = (import.meta.env.PUBLIC_LIVE as string | undefined) ?? '', [, SLUG = ''] = LIVE.match(/githubusercontent\.com\/([^/]+\/[^/]+)/) ?? [], REPO = SLUG ? `https://github.com/${SLUG}/issues` : '';
+const L = (en: string, f: string) => (fr ? f : lang === 'ar' ? arabic('L', en) : en);
 ---
 <footer class="foot">
   <div class="sign"><img src="/flag-dz.svg" width="54" height="36" alt="" /><p><b>Tellurion</b> {t('made')} <span lang="ar" dir="rtl">الجزائر</span><small>{t('indep')}</small><small class="rights">{t('rights')}</small></p></div>
-  <nav aria-label={t('menu2')}>{MODULES.filter((m) => m !== 'legal').map((m) => <a href={path(lang, m)}>{t(nameKey(m))}</a>)}<a href={worldHome(lang)}>{t('world')}</a></nav>
-  <p class="fine"><a href={path(lang, 'legal')}>{t('legal')}</a></p>
+  <nav aria-label={t('menu2')}>{MODULES.map((m) => <a href={path(lang, m)}>{t(nameKey(m))}</a>)}<a href={worldHome(lang)}>{t('world')}</a></nav>
+  {/* Folded, but there: the licences of the data ask for these credits, and a person named by mistake needs a way to say so. */}
+  <details class="fine">
+    <summary>{t('credits')}</summary>
+    <p>{L('To have a name corrected or removed, ', 'Pour faire corriger ou retirer un nom, ')}{REPO ? <a href={REPO} rel="noopener noreferrer" target="_blank">{L('open a request', 'ouvrez une demande')}</a> : L('open a request', 'ouvrez une demande')}{L('. That page is public: do not write anything confidential there.', '. Cette page est publique : n’y écrivez rien de confidentiel.')}</p>
+    {COUNTER && <p>{L('Visits are counted by GoatCounter: page, title, origin site and screen width, nothing else.', 'Les visites sont comptées par GoatCounter : page, titre, site d’origine et largeur d’écran, rien d’autre.')}</p>}
+    <p>{L('Mentions required by the licences of the data and maps used here. Each owner keeps its rights; none of them endorses this site. The site is free, carries no advertising and sells nothing.', 'Mentions exigées par les licences des données et des cartes utilisées ici. Chaque auteur garde ses droits ; aucun ne cautionne ce site. Le site est gratuit, sans publicité, et ne vend rien.')}</p>
+    <p id="credits" dir="ltr">ransomware.live · RansomLook (CC BY 4.0) · Have I Been Pwned (CC BY 4.0) · blocklist.de · SANS Internet Storm Center (CC BY-NC-SA 4.0) · C2IntelFeeds (CC BY-NC-SA 4.0) · FIRST EPSS · CERT-FR (Licence Ouverte 2.0) · ENISA EUVD (CC BY 4.0) · Malpedia (CC BY-NC-SA 3.0) · Phishing.Database (MIT) · ESET (BSD 2-Clause) · Metasploit (BSD 3-Clause) · Palo Alto Unit 42 (GPL-3.0) · Exploit-DB (GPL-2.0) · OpenSSF (Apache-2.0) · © The MITRE Corporation, ATT&CK® · adsb.lol (ODbL) · Fintraffic (CC BY 4.0) · Transport for London · Singapore LTA · Open-Meteo (CC BY 4.0) · GeoNames (CC BY 4.0) · CelesTrak · NASA · NOAA · USGS</p>
+  </details>
 </footer>

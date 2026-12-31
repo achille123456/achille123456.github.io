@@ -23,7 +23,6 @@ const PAGES = [
   '/threat-actors/',
   '/ioc-search/',
   '/analytics/',
-  '/legal-notice/',
   '/news/',
   '/reports/',
   '/algeria/',
