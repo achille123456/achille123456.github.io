@@ -25,6 +25,7 @@ const now = Math.max(...Object.values(state.health).map((h) => h.ok ?? 0)) + 100
     counts: state.counts ?? {},
     book: state.leaks ?? {},
     memory: state.ledger,
+    hosts: state.servers,
   });
 await rm(`${dir}/v1`, { recursive: true, force: true });
 const put = async (f, x) => {

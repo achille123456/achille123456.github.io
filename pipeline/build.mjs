@@ -15,7 +15,6 @@ import { CONNECTORS } from './connectors/index.mjs';
 import { ALWAYS, harmless } from './connectors/threat.mjs';
 import { PRESS, subjects } from './connectors/press.mjs';
 import {
-  AFRICA,
   africa,
   campaigns,
   defend,
@@ -32,7 +31,8 @@ import { eventPriority, priority, ranges } from './priority.mjs';
 import { fields } from './fields.mjs';
 import { ledger, pulse } from './ledger.mjs';
 import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
-import { situation } from './situation.mjs';
+import { serverFile, servers as watchServers } from './servers.mjs';
+import { REGIONS, situation } from './situation.mjs';
 
 /** Mistakes found in a source and checked against the organisation's own website: each one is dated and explained. */
 const FIXED = JSON.parse(readFileSync(new URL('./corrections.json', import.meta.url), 'utf8'));
@@ -121,7 +121,7 @@ export function motive(type, what) {
 }
 export function build(
   state,
-  { now, bin, net, days = {}, counts = {}, book = {}, memory = null, site = 'http://localhost:4321' },
+  { now, bin, net, days = {}, counts = {}, book = {}, memory = null, hosts = null, site = 'http://localhost:4321' },
 ) {
   const data = (k) => state[k]?.data ?? null,
     { where, who } = networks(bin, net),
@@ -567,6 +567,11 @@ export function build(
       on: x.on,
     });
   }
+  const farm = watchServers(
+    infraC2.map((x) => ({ ...x, src: 'on' in x ? 'feodo' : 'c2intel' })),
+    hosts,
+    now,
+  );
   for (const ip of phish.items) {
     const c = where(ip);
     add(c, 'ph');
@@ -1020,7 +1025,7 @@ export function build(
     W = warnings({ now, events, claims, groups, vulns, news: threats, supply: S, labs: LABS });
   const F = {
     months: O.months,
-    zones: AFRICA,
+    zones: REGIONS,
     fields: fields({
       now,
       claims,
@@ -1243,6 +1248,12 @@ export function build(
         at: summary.at,
         rows: finder({ groups, actors, mal: M.rows, vulns, att, ics, camps: C.camps, claims, now }),
       },
+      'servers.json': serverFile(farm, {
+        at: summary.at,
+        where,
+        who,
+        softOf: (tool) => softByName.get(flat(tool)),
+      }),
       'infra.json': {
         c2: infraC2.sort((a, b) => ((a.first ?? '') < (b.first ?? '') ? 1 : -1)),
         top: shield.ips
@@ -1259,6 +1270,7 @@ export function build(
     counts,
     book: L.book,
     memory: kept,
+    hosts: farm,
     stats: { events: events.length, dropped, indicators: summary.kpi.indicators },
   };
 }

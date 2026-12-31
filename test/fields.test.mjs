@@ -32,9 +32,9 @@ const day = (d) => new Date(NOW - d * 864e5).toISOString(),
       ...o,
     });
 
-test('eight sectors, even with nothing to say', () => {
+test('twelve sectors, even with nothing to say', () => {
   const r = go();
-  assert.equal(IDS.length, 8);
+  assert.equal(IDS.length, 12);
   for (const k of IDS) assert.deepEqual([r[k].n365, r[k].inc, r[k].vulns.length], [0, 0, 0]);
 });
 test('claims and incidents stay apart; an organisation counts once among essential services', () => {
@@ -78,7 +78,29 @@ test('a flaw needs a proof of use and a tie to the sector', () => {
 });
 test('words that look alike do not put a story in the wrong sector', () => {
   assert.ok(!FIELDS.telecom.name.test('Orange County Schools'));
-  assert.ok(!FIELDS.health.name.test('Springfield Pharmacy Bags'));
+  assert.ok(!FIELDS.pharma.name.test('Springfield Pharmacy Bags'));
   assert.ok(!FIELDS.energy.who.test('Las Vegas casinos'));
   assert.ok(FIELDS.telecom.name.test('Ooredoo Algérie'));
+  assert.ok(!FIELDS.pharma.name.test('Farmacia / Pharmacie du Centre'));
+  assert.ok(FIELDS.defence.name.test('Royal Thai Air Force'));
+  assert.ok(!FIELDS.defence.name.test('Smith Criminal Defense Attorneys'));
+});
+test('pharma and defence leave the wider sector they come from, and only where their name means it', () => {
+  const r = go({
+    claims: [
+      c('1', 'Healthcare', 'Acme Pharmaceuticals'),
+      c('2', 'Healthcare', 'City Hospital'),
+      c('3', 'Government & Defense', 'Army of X', 'US'),
+      c('4', 'Government & Defense', 'City of Y'),
+      c('5', 'Retail & E-Commerce', 'Salvation Army'),
+      c('6', 'Education', 'A School'),
+      c('7', 'Technology', 'A Software'),
+    ],
+  });
+  assert.deepEqual(
+    ['health', 'pharma', 'government', 'defence', 'education', 'technology', 'critical'].map((k) => r[k].n365),
+    [1, 1, 1, 1, 1, 1, 4],
+  );
+  assert.deepEqual(r.defence.z.namerica.slice(0, 2), [1, 1]);
+  assert.deepEqual([r.health.z.europe[1], r.health.z.maghreb[1]], [1, 0]);
 });

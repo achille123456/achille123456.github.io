@@ -592,7 +592,7 @@ test('early warning: every alert says how serious, how sure, when, who and why',
 test('early look at a sector: claims and incidents apart, every flaw says why it is there', async () => {
   const { p, c, log } = await open('/fr/secteurs/?zone=dz#telecom', { wait: 1500 }),
     D = JSON.parse(readFileSync(new URL('../dist/v1/sectors.json', import.meta.url)));
-  assert.equal(await p.locator('.fields button').count(), 8);
+  assert.equal(await p.locator('.fields button').count(), 12);
   assert.match(await p.locator('.dossier h2').first().innerText(), /Télécommunications · Algérie/);
   const dz = D.fields.telecom.cc.find(([x]) => x === 'DZ')?.[1] ?? 0;
   if (!dz) assert.match(await p.locator('.dossier .empty').first().innerText(), /ne veut pas dire/);
@@ -600,6 +600,18 @@ test('early look at a sector: claims and incidents apart, every flaw says why it
     await p.locator('.fields button').nth(Object.keys(D.fields).indexOf(k)).click();
     for (const x of await p.locator('.flaws li').all()) assert.ok((await x.locator('small').innerText()).length > 8);
     assert.doesNotMatch(await p.locator('.dossier').innerText(), /undefined|NaN|\{x\}/);
+  }
+  for (const [z, name] of [
+    ['europe', 'Europe'],
+    ['latin', 'Amérique latine'],
+  ]) {
+    await p.locator('.fields button').first().click();
+    await p.locator('.seg button', { hasText: new RegExp(`^${name}$`) }).click();
+    assert.match(await p.locator('.dossier h2').first().innerText(), new RegExp(`Santé · ${name}`));
+    assert.match(
+      (await p.locator('.dossier .hero').innerText()).replace(/\D/g, ' '),
+      new RegExp(`\\b${D.fields.health.z[z][0]}\\b`),
+    );
   }
   await p.locator('.seg button').first().click();
   assert.match(await p.locator('.dossier').innerText(), /Revendiqué par les attaquants, non vérifié/);
@@ -913,5 +925,28 @@ test('an unknown address gets our own page, with a way back', async () => {
     r = await p.goto(`${URL0}/nothing/here`);
   assert.equal(r.status(), 404);
   assert.ok(await p.locator('main a[href="/"], main a[href="/fr/"]').count());
+  await c.close();
+});
+test('early look at the command servers: hosted there is not run from there, and those that left say so', async () => {
+  const D = JSON.parse(readFileSync(new URL('../dist/v1/servers.json', import.meta.url))),
+    { p, c, log } = await open('/fr/serveurs-de-commande/', { wait: 1500 });
+  assert.match(
+    (await p.locator('main .hero').innerText()).replace(/\D/g, ' '),
+    new RegExp(`^\\W*${D.rows.filter((r) => !r[8]).length}\\b`),
+  );
+  assert.match(await p.locator('main').innerText(), /jamais par qui ni depuis où/);
+  const old = D.rows.find((r) => !r[6]);
+  if (old) assert.match(await p.locator('main table').last().innerText(), /il y a|avant le/);
+  const cc = D.rows.find((r) => r[4])[4];
+  await p.locator('main select[name=c]').selectOption(cc);
+  const n = D.rows.filter((r) => r[4] === cc).length;
+  await p.locator('main .count', { hasText: new RegExp(`^${n} `) }).waitFor({ timeout: 5000 });
+  await p.locator('main table button.k').first().click();
+  await p.locator('dialog .chips a').first().waitFor({ timeout: 15000 });
+  const said = await p.locator('dialog').innerText();
+  assert.match(said, /Cela ne dit rien de celui qui le contrôle/);
+  assert.match(said, /Rien ne dit ici que ce serveur appartient/);
+  assert.doesNotMatch(said, /undefined|NaN|\{\w\}/);
+  assert.deepEqual(log, []);
   await c.close();
 });

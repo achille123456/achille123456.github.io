@@ -292,6 +292,7 @@ export interface Sector {
   by: number[];
   cc: [CC, number][];
   g: [string, number][];
+  z: Record<string, [n30: number, n365: number, by: number[], g: [string, number][], inc: number]>;
   claims: Claim[];
   press: [at: string, title: string, url: string, cc: CC | null, who: string | null][];
   actors: [id: string, name: string, said: string[]][];
@@ -369,6 +370,27 @@ export interface Knowledge {
   tactics: [string, string][];
   tech: [string, string, string[], number][];
   reports: Report[];
+}
+/** value · 0 address, 1 name · tool · port or 0 · country of the host · network · first · last · 1 when it left · source · ATT&CK */
+export type Server = [
+  v: string,
+  name: 0 | 1,
+  tool: string,
+  port: number,
+  cc: CC | null,
+  as: number,
+  first: string | null,
+  last: string | null,
+  gone: 0 | 1,
+  src: string,
+  soft: string | null,
+];
+export interface Servers {
+  at: string;
+  since: string;
+  days: [day: string, listed: number, came: number, left: number, back: number][];
+  nets: Record<string, string>;
+  rows: Server[];
 }
 export interface Infra {
   c2: {

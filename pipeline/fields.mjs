@@ -1,21 +1,35 @@
 /**
- * Eight files on sectors, and what is known about each: claims, incidents told by the press, groups that target it, campaigns,
+ * Twelve files on sectors, and what is known about each: claims, incidents told by the press, groups that target it, campaigns,
  * flaws and trend. A flaw is listed only when something ties it to the sector, and that tie is given with it.
  */
 import { AFRICA } from './modules.mjs';
+import { REGIONS } from './situation.mjs';
 
 const DAY = 864e5;
 const TELECOM =
     /\b(tele(com|comms?|communications?|fonica|phone)\w*|t[eé]l[eé](com|phon)\w*|telco|broadband|wireless|isp|internet service|vodafone|orange (?!county)\w+|airtel|ooredoo|djezzy|mobilis|cellular|fibre optique)\b/i,
-  PHARMA = /pharma(?!cy)\w*|biotech\w*|laboratoires? /i;
-/** own: sectors of the list of claims · who: words of a study on a group · eq: sectors of an official advisory · say: words of a headline. */
+  PHARMA = /pharma(?!c[iy])\w*|biotech\w*|therapeutics|life ?sciences?|\blaboratoires? /i,
+  DEFENCE =
+    /\b(defen[cs]e|d[ée]fense|military|army|navy|naval|air force|armed forces|armament\w*|munitions?|missiles?|ordnance)\b(?! (attorneys?|lawyers?|law))/i;
+/**
+ * own: sectors of the list of claims · name: words of the organisation's own name, for what the list does not tell apart ·
+ * among: the only sectors where that name counts · not: names that belong to another file · who: words of a study on a
+ * group · eq: sectors of an official advisory · say: words of a headline.
+ */
 export const FIELDS = {
   health: {
     own: ['Healthcare'],
-    name: PHARMA,
-    who: /health|hospital|medical|pharma/i,
+    not: PHARMA,
+    who: /health|hospital|\bmedical/i,
     eq: ['Healthcare and Public Health'],
-    say: /\b(hospitals?|h[oô]pita(l|ux)|clini(c|cs|que|ques)|health(care)?|sant[eé]|medical|patients?|pharma\w*)\b/i,
+    say: /\b(hospitals?|h[oô]pita(l|ux)|clini(c|cs|que|ques)|health(care)?|sant[eé]|medical|patients?)\b/i,
+  },
+  pharma: {
+    own: [],
+    name: PHARMA,
+    who: /pharma|biomedical|biotech/i,
+    eq: [],
+    say: /\b(pharma(?!c[iy])\w*|biotech\w*|drug ?makers?|vaccines?|vaccins?)\b/i,
   },
   energy: {
     own: ['Energy & Utilities'],
@@ -50,9 +64,18 @@ export const FIELDS = {
   },
   government: {
     own: ['Government & Defense'],
-    who: /government|military|defen[sc]e/i,
-    eq: ['Government Services and Facilities', 'Defense Industrial Base', 'Emergency Services'],
-    say: /\b(governments?|gouvernement\w*|ministr(y|ies)|minist[eè]res?|municipal\w*|mairies?|city of|council|parliament|parlement|police|military|embass(y|ies)|state agenc\w+|federal agenc\w+)\b/i,
+    not: DEFENCE,
+    who: /government/i,
+    eq: ['Government Services and Facilities', 'Emergency Services'],
+    say: /\b(governments?|gouvernement\w*|ministr(y|ies)|minist[eè]res?|municipal\w*|mairies?|city of|council|parliament|parlement|police|embass(y|ies)|state agenc\w+|federal agenc\w+)\b/i,
+  },
+  defence: {
+    own: [],
+    name: DEFENCE,
+    among: ['Government & Defense', 'Manufacturing', 'Technology', null],
+    who: /military|defen[sc]e|aerospace/i,
+    eq: ['Defense Industrial Base'],
+    say: /\b(military|army|navy|air force|armed forces|arm[eé]es?|defen[cs]e (ministry|contractors?|compan(y|ies)|firms?|industr\w+|department|sector)|department of defen[cs]e|minist[eè]re de la d[eé]fense|pentagon|nato|otan)\b/i,
   },
   transport: {
     own: ['Transportation'],
@@ -60,9 +83,22 @@ export const FIELDS = {
     eq: ['Transportation Systems'],
     say: /\b(airports?|a[eé]roports?|airlines?|compagnies? a[eé]riennes?|rail(way|ways)?|trains?|sncf|maritime|shipping|logisti(cs|que)|transports?)\b/i,
   },
+  education: {
+    own: ['Education'],
+    who: /educat|universit|academi|scientific research/i,
+    eq: [],
+    say: /\b(universit(y|ies|[eé]s?)|schools?|colleges?|[eé]coles?|lyc[eé]es?|students?|[eé]tudiants?|education)\b/i,
+  },
+  technology: {
+    own: ['Technology'],
+    not: TELECOM,
+    who: /information technology|high-tech|software|semiconductor|electronics/i,
+    eq: ['Information Technology'],
+    say: /\b(tech (giants?|compan(y|ies)|firms?)|software (makers?|compan(y|ies)|firms?|vendors?)|cloud providers?|hosting (provider|compan)\w*|managed service providers?|msps?|chip ?makers?|semiconductors?)\b/i,
+  },
 };
 /** Essential services: what a country cannot do without for long. */
-const VITAL = ['health', 'energy', 'finance', 'telecom', 'government', 'transport'];
+const VITAL = ['health', 'pharma', 'energy', 'finance', 'telecom', 'government', 'defence', 'transport'];
 export const IDS = [...Object.keys(FIELDS), 'critical'];
 const count = (l, n) => {
   const m = new Map();
@@ -72,13 +108,16 @@ const count = (l, n) => {
 export function fields({ now, claims, press, actors, camps, adv, vulns, news, alerts, months, sectorOf }) {
   const ago = (d) => new Date(now - d * DAY).toISOString(),
     africa = new Set(Object.values(AFRICA).flat()),
+    lands = Object.entries(REGIONS).map(([k, l]) => [k, new Set(l)]),
     flaw = new Map(vulns.map((v) => [v.c, v])),
     year = claims.filter((c) => c.pub > ago(365)),
     told = press.filter((p) => p.at > ago(365));
   /** What belongs to one sector. A telecom operator has no sector of its own in the list of claims: its name tells it. */
   const sort = Object.fromEntries(
     Object.entries(FIELDS).map(([k, f]) => {
-      const mine = (sector, name) => f.own.includes(sector) || (!!f.name && f.name.test(name ?? ''));
+      const mine = (sector, name) =>
+        (f.own.includes(sector) && !f.not?.test(name ?? '')) ||
+        (!!f.name?.test(name ?? '') && (!f.among || f.among.includes(sector ?? null)));
       return [
         k,
         {
@@ -101,6 +140,14 @@ export function fields({ now, claims, press, actors, camps, adv, vulns, news, al
     actors: [...people.values()],
     adv: uniq(all('adv'), (a) => a.id),
     news: uniq(all('news'), (n) => n.id),
+  };
+  /** The latest lines, all those of Africa, and enough of each region for its own list. */
+  const pick = (l, first, each) => {
+    const left = Object.fromEntries(lands.map(([k]) => [k, each]));
+    return l.filter((y, i) => {
+      const near = lands.filter(([k, s]) => s.has(y.cc) && left[k]-- > 0).length;
+      return i < first || near || africa.has(y.cc);
+    });
   };
   const line = (c) => [
     c.id,
@@ -154,10 +201,27 @@ export function fields({ now, claims, press, actors, camps, adv, vulns, news, al
             c.map((y) => y.g),
             12,
           ),
-          claims: c.filter((y, i) => i < 40 || africa.has(y.cc)).map(line),
-          press: p
-            .filter((y, i) => i < 24 || africa.has(y.cc))
-            .map((y) => [y.at.slice(0, 10), y.title, y.url, y.cc, y.victim]),
+          // Region: claims of 30 days, of 12 months, month by month, groups, incidents.
+          z: Object.fromEntries(
+            lands.map(([z, s]) => {
+              const l = c.filter((y) => s.has(y.cc));
+              return [
+                z,
+                [
+                  l.filter((y) => y.pub > ago(30)).length,
+                  l.length,
+                  months.map((m) => l.filter((y) => y.pub.startsWith(m)).length),
+                  count(
+                    l.map((y) => y.g),
+                    8,
+                  ),
+                  p.filter((y) => s.has(y.cc)).length,
+                ],
+              ];
+            }),
+          ),
+          claims: pick(c, 40, 15).map(line),
+          press: pick(p, 24, 8).map((y) => [y.at.slice(0, 10), y.title, y.url, y.cc, y.victim]),
           actors: x.actors
             .toSorted(([a], [b]) => (b.v?.length ?? 0) - (a.v?.length ?? 0) || (a.name < b.name ? -1 : 1))
             .map(([a, l]) => [a.id, a.name, l.slice(0, 4)]),

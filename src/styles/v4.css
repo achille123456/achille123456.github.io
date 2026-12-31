@@ -1051,3 +1051,12 @@ td > .vd + small {
   color: var(--soft);
   overflow-wrap: anywhere;
 }
+
+/* Many choices in one row: they go to the line instead of leaving the screen. */
+.seg.wide {
+  display: flex;
+  flex-wrap: wrap;
+}
+.seg.wide button {
+  flex: none;
+}

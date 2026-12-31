@@ -29,7 +29,9 @@ export const flat = (s: string) =>
     .trim();
 /** Sectors: the key of the sector files, the names in the list of claims, the words of a question. */
 export const SECTORS: [key: string, claims: string[], say: RegExp][] = [
-  ['health', ['Healthcare'], /\b(sante|hopita(l|ux)|clinique|pharma\w*|health\w*|hospitals?|medical)\b/],
+  ['pharma', ['Healthcare'], /\b(pharma\w*|laboratoires?|biotech\w*)\b/],
+  ['defence', ['Government & Defense'], /\b(defense|defence|armees?|military|militaires?|army)\b/],
+  ['health', ['Healthcare'], /\b(sante|hopita(l|ux)|clinique|health\w*|hospitals?|medical)\b/],
   ['energy', ['Energy & Utilities'], /\b(energ(y|ie|etique)|petrole|electricite|oil|gas|gaz|utilities)\b/],
   ['finance', ['Financial Services'], /\b(financ\w+|banques?|banks?|banking|bancaire|assurances?|insurance)\b/],
   ['telecom', ['Telecommunication'], /\b(telecoms?|telecommunications?|operateurs? mobiles?)\b/],
@@ -37,11 +39,15 @@ export const SECTORS: [key: string, claims: string[], say: RegExp][] = [
   [
     'government',
     ['Government & Defense'],
-    /\b(gouvernement\w*|governments?|administrations?|secteur public|public sector|defense|defence|armee|military|collectivites)\b/,
+    /\b(gouvernement\w*|governments?|administrations?|secteur public|public sector|collectivites)\b/,
   ],
   ['transport', ['Transportation'], /\b(transports?|transportation|aviation|aeroports?|airports?|logisti\w+)\b/],
-  ['', ['Education'], /\b(education|ecoles?|universites?|enseignement|schools?|universit(y|ies))\b/],
-  ['', ['Technology'], /\b(secteur (de la )?tech\w*|technology sector|editeurs de logiciels|software companies)\b/],
+  ['education', ['Education'], /\b(education|ecoles?|universites?|enseignement|schools?|universit(y|ies))\b/],
+  [
+    'technology',
+    ['Technology'],
+    /\b(secteur (de la )?tech\w*|technology sector|editeurs de logiciels|software companies)\b/,
+  ],
   ['', ['Retail & E-Commerce'], /\b(commerce|distribution|retail|e-commerce)\b/],
 ];
 export const ZONES: [key: 'africa' | 'maghreb', say: RegExp][] = [

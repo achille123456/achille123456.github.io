@@ -174,12 +174,14 @@ async function main(dir) {
       counts: state.counts ?? {},
       book: state.leaks ?? {},
       memory: state.ledger,
+      hosts: state.servers,
       site: env.GITHUB_REPOSITORY ? `https://${env.GITHUB_REPOSITORY.split('/')[1]}` : undefined,
     });
   state.days = out.days;
   state.counts = out.counts;
   state.leaks = out.book;
   state.ledger = out.memory;
+  state.servers = out.hosts;
   // Written aside, then swapped: a crash never leaves half a data set.
   await rm(`${dir}/v1.new`, { recursive: true, force: true });
   const put = async (f, x) => {

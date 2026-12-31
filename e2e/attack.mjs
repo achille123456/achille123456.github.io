@@ -40,6 +40,7 @@ const PAGES = [
   '/cloud-identity/',
   '/mobile-iot-ai/',
   '/sbom/',
+  '/command-servers/',
   '/sectors/',
   '/api/',
   '/correlation/',

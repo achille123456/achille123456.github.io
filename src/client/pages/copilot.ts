@@ -997,7 +997,7 @@ async function listing(a: Asked): Promise<Answer> {
     return {
       title,
       facts: [
-        { by: 'count', s: w('l7', { n: num(l.length) }), to: [t('ips'), url('ips')] },
+        { by: 'count', s: w('l7', { n: num(l.length) }), to: [t('servers'), url('servers')] },
         ...(l.length
           ? [
               {

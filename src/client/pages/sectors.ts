@@ -1,4 +1,4 @@
-/** Eight sectors, for the world, Africa, the Maghreb or Algeria: the same questions each time, answered with what is recorded. */
+/** Twelve sectors, for the world, one of its regions or Algeria: the same questions each time, answered with what is recorded. */
 import { load, type Alerts, type Claim, type Sector, type Sectors } from '../lib/data';
 import { $, fill, h, out } from '../lib/dom';
 import { bars, columns, figure, spark } from '../lib/charts';
@@ -10,30 +10,37 @@ import { grow, hero, table } from '../lib/table';
 import { path, type Key } from '../../i18n';
 import { heading, sheet } from './warning';
 
-type Zone = 'world' | 'africa' | 'maghreb' | 'dz';
-const ZONES: [Zone, Key][] = [
+const ZONES: [string, Key][] = [
   ['world', 'v_world'],
-  ['africa', 'se_africa'],
-  ['maghreb', 'af_mg'],
   ['dz', 'algeria'],
+  ['maghreb', 'af_mg'],
+  ['nafrica', 'se_nafrica'],
+  ['africa', 'se_africa'],
+  ['mideast', 'se_mideast'],
+  ['europe', 'se_europe'],
+  ['namerica', 'se_namerica'],
+  ['latin', 'se_latin'],
+  ['asia', 'se_asia'],
+  ['apac', 'se_apac'],
 ];
+/** What the list does not say, and how it is worked out here. */
+const NOTES = ['telecom', 'critical', 'pharma', 'defence', 'government'];
 export default async function (app: HTMLElement) {
   const [D, W] = await Promise.all([load<Sectors>('sectors.json'), load<Alerts>('warning.json').catch(() => null)]);
   $('#stamp')!.textContent = t('updated', { t: ago(D.at) });
   const ids = Object.keys(D.fields),
-    land: Record<Zone, Set<string> | null> = {
+    land: Record<string, Set<string> | null> = {
+      ...Object.fromEntries(Object.entries(D.zones).map(([k, l]) => [k, new Set(l)])),
       world: null,
-      africa: new Set(Object.values(D.zones).flat()),
-      maghreb: new Set(D.zones.maghreb),
       dz: new Set(['DZ']),
     },
     name = (k: string) => t(`se_${k}` as Key),
     ask = new URLSearchParams(location.search);
   let at = ids.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'health',
-    zone = (ZONES.find(([z]) => z === (ask.get('zone') ?? likes('zone')))?.[0] ?? 'world') as Zone;
+    zone = ZONES.find(([z]) => z === (ask.get('zone') ?? likes('zone')))?.[0] ?? 'world';
   const total = (x: Sector) => (land[zone] ? x.cc.reduce((n, [c, v]) => n + (land[zone]!.has(c) ? v : 0), 0) : x.n365);
   const tabs = h('div', { class: 'fields', role: 'group', 'aria-label': t('se_pick') }),
-    zones = h('div', { class: 'seg', role: 'group', 'aria-label': t('wr_zone') }),
+    zones = h('div', { class: 'seg wide', role: 'group', 'aria-label': t('wr_zone') }),
     body = h('div', { class: 'dossier' });
   const list = grow<Claim>(
     (c) =>
@@ -92,22 +99,24 @@ export default async function (app: HTMLElement) {
     shown = here(x.claims, (c) => c[6]);
     const press = here(x.press, (p) => p[3]),
       news = here(x.news, (n) => n[3]),
-      by = in_ ? D.months.map((m) => shown.filter((c) => c[1].startsWith(m)).length) : x.by,
+      // Every claim of Algeria is in the file; a region has its own figures, since only its latest claims are.
+      z = zone === 'dz' ? null : x.z[zone],
+      by = z ? z[2] : in_ ? D.months.map((m) => shown.filter((c) => c[1].startsWith(m)).length) : x.by,
       since = new Date(Date.now() - 30 * 864e5).toISOString(),
-      n30 = in_ ? shown.filter((c) => c[1] > since).length : x.n30,
+      n30 = z ? z[0] : in_ ? shown.filter((c) => c[1] > since).length : x.n30,
       tally = (f: (c: Claim) => string | null) => {
         const m = new Map<string, number>();
         for (const c of shown) if (f(c)) m.set(f(c)!, (m.get(f(c)!) ?? 0) + 1);
         return [...m].sort((a, b) => b[1] - a[1]);
       },
-      groups = in_ ? tally((c) => c[3]) : x.g,
+      groups = z ? z[3] : in_ ? tally((c) => c[3]) : x.g,
       lands = in_ ? x.cc.filter(([c]) => in_.has(c)) : x.cc,
       move = x.p30 ? Math.round((x.n30 / x.p30 - 1) * 100) : null,
       alerts = in_ ? [] : x.alerts.flatMap((id) => W?.rows.find((w) => w.id === id) ?? []);
     fill(
       body,
       h('h2', null, `${name(at)} · ${place_}`),
-      at === 'telecom' || at === 'critical' ? h('p', { class: 'note' }, t(`se_n_${at}`)) : null,
+      NOTES.includes(at) ? h('p', { class: 'note' }, t(`se_n_${at}` as Key)) : null,
       hero(
         [
           'ransom',
@@ -116,7 +125,7 @@ export default async function (app: HTMLElement) {
           in_ || move === null ? t('p_30') : `${t('p_30')} · ${move > 0 ? '+' : ''}${num(move)} %`,
         ],
         ['ransom', num(total(x)), t('n_ransom'), t('p_365')],
-        ['incident', num(in_ ? press.length : x.inc), t('l_press'), t('p_365')],
+        ['incident', num(z ? z[4] : in_ ? press.length : x.inc), t('l_press'), t('p_365')],
         ['ot', num(x.adv), t('se_adv'), t('v_world')],
         ['apt', num(x.actors.length), t('se_groups'), t('v_world')],
       ),
@@ -271,7 +280,7 @@ export default async function (app: HTMLElement) {
             ),
           )
         : null,
-      shown.length ? part(t('se_claims'), in_ ? null : t('se_last'), save, list.el) : null,
+      shown.length ? part(t('se_claims'), shown.length < total(x) ? t('se_last') : null, save, list.el) : null,
     );
     list.show(shown);
   }
