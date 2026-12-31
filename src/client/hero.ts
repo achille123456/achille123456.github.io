@@ -447,7 +447,7 @@ function cape(small: boolean) {
     (x, y, t) => {
       const gust = 0.9 + 0.16 * Math.sin(t * 0.43) + 0.1 * Math.sin(t * 1.13 + 1.7);
       return [
-        -2.5 * gust,
+        -2.95 * gust,
         -0.75 * gust + 0.3 * Math.sin(t * 1.9 - x * 3.1),
         3.6 * Math.sin(t * 3.9 + x * 9.4 + y * 2.1) + 1.2 * Math.sin(t * 1.9 + y * 4.3 + x * 2.6),
       ];
