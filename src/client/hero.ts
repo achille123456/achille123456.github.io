@@ -3,6 +3,7 @@
  * The flag is a real piece of fabric computed at each picture, drawn from the exact file of the flag.
  * The place of each thing comes from the style sheet: the page keeps its layout with or without this scene.
  */
+import { GUARDIAN } from '../lib/poster';
 import { Cloth, weave, type Pin } from './cloth';
 import { $, calm, resized } from './lib/dom';
 
@@ -172,7 +173,7 @@ async function start(host: HTMLElement) {
     return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none' });
   };
   const [bot, rel, city, flag] = await Promise.all([
-    get('/hero/guardian.webp'),
+    get(GUARDIAN),
     get('/hero/relief.webp'),
     get('/hero/algiers.webp'),
     banner(),

@@ -2,13 +2,14 @@
 import '../styles/hero.css';
 import { dict, path, type Lang } from '../i18n';
 import { ICONS } from '../lib/icons';
+import { GUARDIAN } from '../lib/poster';
 const { lang } = Astro.props as { lang: Lang };
 const t = dict(lang);
 ---
 <section class="hero0" id="hero" aria-labelledby="name">
   <i class="bay" aria-hidden="true"></i><i class="orb" aria-hidden="true"></i><i class="sight" aria-hidden="true"></i>
   <img class="cape" src="/flag-dz.svg" width="900" height="600" alt="" />
-  <img class="man" src="/hero/guardian.webp" width="1024" height="1024" alt="" fetchpriority="high" />
+  <img class="man" src={GUARDIAN} width="1024" height="1024" alt="" fetchpriority="high" />
   <canvas aria-hidden="true"></canvas>
   <div class="says">
     <p class="over">{t('a_over')}</p>
