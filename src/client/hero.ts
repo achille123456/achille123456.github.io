@@ -289,7 +289,7 @@ async function start(host: HTMLElement) {
     born = performance.now(),
     slow = 0,
     keen = 1,
-    tired = false;
+    rests = 0;
   place();
   const quad = (g: Prog, b: number[], more?: () => void) => {
     gl.useProgram(g.p);
@@ -361,25 +361,27 @@ async function start(host: HTMLElement) {
   const loop = (now: number) => {
     if (!seen || document.hidden) return void (going = false);
     const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
-    // A machine that cannot follow gets a lighter picture, then a still one: the page stays quick to use.
-    slow = now - last > 45 ? slow + Math.min(8, (now - last) / 45) : Math.max(0, slow - 0.5);
+    // A machine that cannot follow gets a lighter picture, then pauses between two pictures: the page stays quick to use
+    // and the flag never stops. Full pace is tried again now and then, in case only the start was slow.
+    slow = !rests && now - last > 45 ? slow + Math.min(8, (now - last) / 45) : Math.max(0, slow - 0.5);
     last = now;
     if (slow > 24) {
       slow = 0;
       if (keen < 0.6) {
         born = -1e5;
-        draw(0);
-        return void ((seen = going = false), (tired = true));
+        rests = 40;
+      } else {
+        keen *= 0.7;
+        place();
       }
-      keen *= 0.7;
-      place();
     }
     age += dt;
     draw(dt);
-    requestAnimationFrame(loop);
+    if (rests) (rests--, setTimeout(requestAnimationFrame, 250, loop));
+    else requestAnimationFrame(loop);
   };
   const wake = () => {
-    if (going || calm || tired || !seen || document.hidden) return;
+    if (going || calm || !seen || document.hidden) return;
     going = true;
     last = performance.now();
     requestAnimationFrame(loop);
