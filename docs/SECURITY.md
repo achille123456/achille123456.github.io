@@ -102,24 +102,25 @@ Aucun test n'a visé un site tiers, ni l'infrastructure de GitHub.
 
 ## 7. Derniers résultats
 
-Relevés du 31 décembre 2026 (version 3.0.0), sur les serveurs de GitHub (onglet **Actions → Security**, consultable par tous) :
+Relevés du 31 décembre 2026, sur le code publié ce jour-là, par les serveurs de GitHub (onglet **Actions → Security**, consultable par tous) et, quand c'est écrit, en local :
 
 | Contrôle | Résultat |
 | --- | --- |
-| Tests unitaires, intégration, sécurité, charge | 106 réussis sur 106 |
-| Attaque du site (Chromium), rubrique Monde comprise | 11 essais sur 11 sans effet : aucun code exécuté, aucune requête vers l'extérieur, même la CSP retirée |
+| Tests unitaires, intégration, sécurité, charge | 163 réussis sur 163 |
+| Attaque du site (Chromium), rubrique Monde comprise | 11 essais sur 11 sans effet, avec et sans la CSP : textes, liens et types piégés sur chaque page. Aucun code exécuté, aucune requête vers l'extérieur |
 | Sources piratées, simulées à la main : environ un texte sur sept piégé dans les vraies réponses de 21 sources (archives d’ESET, Talos et Unit 42 exclues ; les flux de presse, ajoutés depuis, ne sont couverts que par les tests automatiques) | Aucune balise ni lien exécutable publié. Des pièges restent dans des champs de texte libre (noms, titres, descriptions) et s'affichent comme du texte |
 | Serveurs hostiles, simulés à la main : redirection vers un réseau interne, réponse sans fin, bombe de décompression, JSON imbriqué 200 000 fois | Aucune donnée retenue, aucune redirection suivie, aucune clé dans les messages. Une réponse vide mais bien formée est acceptée au premier passage |
 | zizmor | 0 signalement au niveau normal, après correction de trois avis moyens |
-| Navigateurs réels | 25 parcours sur 25 dans Chromium, Edge, Firefox et WebKit (le moteur de Safari) |
-| Liens internes du site construit | 99 028 vérifiés, 0 cassé (relevé du 30 décembre, avant la version 3) |
-| CodeQL `security-extended` | 0 alerte (une, dans un fichier de test, corrigée) |
-| Semgrep | 0 alerte bloquante. En local, avec toutes les règles d'avertissement : 14 signalements examinés un par un, tous sans effet (entrées bornées et testées, gabarits d'outils internes) |
+| Navigateurs réels | 44 parcours sur 44 dans Chromium, Edge, Firefox et WebKit (le moteur de Safari) |
+| Mise en page, en local | 91 pages à 8 largeurs, de 320 à 1920 px : 728 contrôles, aucun débordement une fois la page redessinée |
+| Vie privée, en local | 36 pages : aucun cookie, aucun hôte tiers contacté hors rubrique Monde, aucune saisie envoyée |
+| CodeQL `security-extended` | 0 alerte |
+| Semgrep | 0 alerte (62 règles, 297 fichiers) |
 | Gitleaks | 0 secret du projet dans l'historique ni dans le site construit. Deux fichiers de la branche de données citent des adresses d'attaquants contenant des jetons (rapports publics de Talos et d'Unit 42) : exclus de l'analyse, eux seuls |
 | npm audit | 0 vulnérabilité connue ; signatures des paquets vérifiées |
-| OWASP ZAP (exploration passive de la copie locale, 918 adresses) | 0 échec, 61 contrôles passés. Une note : une directive de la CSP sans repli, `frame-ancestors`, que cet hébergeur ne permet pas (§ 6.2). Six contrôles sont écartés d'avance, avec leur raison dans la configuration |
+| OWASP ZAP (exploration passive de la copie locale, 983 adresses) | 0 échec, 61 contrôles passés. Une note : une directive de la CSP sans repli, `frame-ancestors`, que cet hébergeur ne permet pas (§ 6.2). Six contrôles sont écartés d'avance, avec leur raison dans la configuration |
 
-Performances, mesurées sur la copie locale : contenu principal affiché en 0,3 à 1,4 s sur ordinateur, 0,9 à 2 s sur téléphone simulé (processeur ralenti 4 fois, réseau à 1,6 Mbit/s). Décalage de mise en page inférieur à 0,02. Ce sont des mesures de laboratoire, pas des relevés de visiteurs.
+Performances, mesurées avec Lighthouse sur la copie locale. Sans 3D : accueil 98 sur ordinateur et 98 sur téléphone simulé, autres pages essayées de 92 à 100 ; accessibilité et référencement 100, bonnes pratiques 100 (92 sur la rubrique Monde, dont les hôtes tiers étaient bloqués pendant l'essai). Avec la 3D calculée par le processeur, faute de carte graphique : accueil autour de 60 à 65. Aucune mesure n'a pu être faite avec une vraie carte graphique. Ce sont des mesures de laboratoire, pas des relevés de visiteurs.
 
 Serveur TAXII (`tools/taxii.mjs`) : il ne tourne pas sur le site mais chez celui qui le lance. Il n'écoute que la machine locale, ne connaît que la lecture, n'écrit rien sur le disque et ne prend aucun chemin de fichier dans l'adresse demandée. Il n'a ni mot de passe ni HTTPS : l'ouvrir à un réseau demande un proxy devant lui.
 
