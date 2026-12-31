@@ -7,6 +7,7 @@ import { colon, ago, day, defang, HUE, lang, num, place, t } from '../lib/fmt';
 import { grow, hero, table } from '../lib/table';
 import { algeria } from '../scenes';
 import { weeks } from '../country';
+import { bodies, guide, laws, noteOf } from './algeria-help';
 import { article, show } from './news';
 export default async function (app: HTMLElement) {
   const [D, S, SE, N] = await Promise.all([
@@ -113,6 +114,9 @@ export default async function (app: HTMLElement) {
             : null,
         ),
       ),
+      h('div', { class: 'full', id: 'help' }, guide(box)),
+      h('div', { class: 'full' }, bodies(box)),
+      h('div', { class: 'full' }, laws(box)),
       h(
         'div',
         { class: 'full' },
@@ -147,7 +151,9 @@ export default async function (app: HTMLElement) {
                       a.from ? `${t('a_from')}${colon} ${place(a.from)}` : t('a_unknown'),
                       a.conf !== null ? ` · ${t('a_conf', { n: a.conf })}` : '',
                     ),
-                    h('p', { lang: 'en' }, a.what, a.what.length > 255 ? '…' : ''),
+                    noteOf(a.name)
+                      ? h('p', null, noteOf(a.name))
+                      : h('p', { lang: 'en' }, a.what, a.what.length > 255 ? '…' : ''),
                     a.ref ? h('p', { class: 'go' }, out(a.ref, t('k_original'))) : null,
                   ),
                 ),

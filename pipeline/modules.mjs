@@ -436,7 +436,7 @@ export function trends({ advAll, claims, kev, press, months, adv, reports, packs
   return {
     months,
     claims: per(claims, (c) => c.pub),
-    press: per(press, (p) => p.at),
+    press: per(press, (p) => p.pub ?? p.at),
     kev: per(kev, (v) => v.added),
     kevRansom: per(
       kev.filter((v) => v.ransom),

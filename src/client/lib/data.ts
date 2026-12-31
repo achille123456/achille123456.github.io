@@ -216,6 +216,8 @@ export interface Series {
   ransom: number[];
   press: number[];
   kev: number[];
+  /** Last 30 days to the hour, and the 30 before. */
+  two?: Record<'ransom' | 'press' | 'kev', [number, number]>;
   geo: Record<string, Record<CC, number>>;
   attack: Record<string, Record<CC, number>>;
 }

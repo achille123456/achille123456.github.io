@@ -10,6 +10,8 @@ const DAY = 864e5,
   WEEKS = 52;
 /** A press article about an attack older than this many days looks back: it is not an attack of the moment. */
 export const LATE = 75;
+/** True when the attack was still recent on the day the paper wrote about it. */
+export const timely = (p) => Date.parse(p.at) > Date.parse(p.pub ?? p.at) - LATE * DAY;
 const EUROPE =
     'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK',
   LATIN =
@@ -73,7 +75,7 @@ export function situation({
     when = (x) => x.at,
     day = pub,
     added = (x) => x.added,
-    told = press.filter((p) => p.at > ago(LATE)),
+    told = press.filter(timely),
     vital = told.filter((p) => ESSENTIAL.has(sectorOf(p))),
     grave = vulns.filter((v) => v.s >= 9 && v.pub),
     studies = events.filter((e) => e.type === 'report' || e.type === 'apt' || e.type === 'malware'),
@@ -114,7 +116,7 @@ export function situation({
     [
       'events',
       weekly(
-        press.map((p) => p.pub ?? p.at),
+        told.map((p) => p.pub ?? p.at),
         now,
       ),
     ],

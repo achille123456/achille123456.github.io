@@ -35,7 +35,8 @@ export default async function (app: HTMLElement) {
   ]);
   // Two periods of 30 days, side by side.
   const sum = (y: number[], a: number, b?: number) => y.slice(a, b).reduce((n, x) => n + x, 0),
-    two = (y: number[]) => [sum(y, -30), sum(y, -60, -30)] as const,
+    // Data files written before these figures existed only hold whole days.
+    two = (k: 'ransom' | 'press' | 'kev') => D.two?.[k] ?? ([sum(D[k], -30), sum(D[k], -60, -30)] as const),
     in30 = new Map<string, [number, number]>();
   D.days.slice(-60).forEach((d, i) => {
     for (const [c, n] of Object.entries(D.geo[d] ?? {})) {
@@ -176,9 +177,9 @@ export default async function (app: HTMLElement) {
       h('h2', null, t('n_cmp')),
       h('p', { class: 'note' }, `${t('n_cmp_s')} · ${t('p_30')}`),
       hero(
-        vs('ransom', t('n_ransom'), two(D.ransom)),
-        vs('incident', t('n_press'), two(D.press)),
-        vs('kev', t('n_kev'), two(D.kev)),
+        vs('ransom', t('n_ransom'), two('ransom')),
+        vs('incident', t('n_press'), two('press')),
+        vs('kev', t('n_kev'), two('kev')),
         ['kev', num(S.kpi.critEpss), t('v_half')],
       ),
       h('p', { class: 'more' }, h('a', { class: 'btn', href: path(lang, 'reports') }, t('t_reports'))),

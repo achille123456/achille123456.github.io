@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ledger, pulse } from '../pipeline/ledger.mjs';
-import { rank, REGIONS } from '../pipeline/situation.mjs';
+import { rank, REGIONS, timely } from '../pipeline/situation.mjs';
 import { ISO } from '../pipeline/countries.mjs';
 import { NOW } from './helpers.mjs';
 
@@ -12,6 +12,11 @@ test('the rank of a week is the share of quieter weeks, and is not given without
   assert.equal(rank(new Array(52).fill(4)), 50);
   assert.equal(rank(new Array(52).fill(0)), null);
   assert.equal(rank([...new Array(45).fill(0), 1, 2, 3, 4, 5, 6, 7]), null);
+});
+test('a press incident counts on the day it was told, unless the paper looks back at an old attack', () => {
+  assert.ok(timely({ at: '2026-10-20T00:00:00.000Z', pub: '2026-12-30T00:00:00.000Z' }));
+  assert.ok(!timely({ at: '2026-06-01T00:00:00.000Z', pub: '2026-12-30T00:00:00.000Z' }));
+  assert.ok(timely({ at: '2026-06-01T00:00:00.000Z' }));
 });
 test('regions only hold real countries', () => {
   for (const [k, l] of Object.entries(REGIONS)) {

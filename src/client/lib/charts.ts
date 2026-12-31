@@ -242,7 +242,7 @@ export function heat(o: {
   const top = Math.max(...o.rows.flatMap((r) => r.v), 1);
   const el = h(
     'table',
-    { class: o.cols.length < 9 ? 'heat few' : 'heat', style: { '--rgb': o.rgb } },
+    { class: o.cols.length < 9 ? 'heat few' : 'heat', style: { '--rgb': o.rgb, '--n': o.cols.length } },
     h('caption', { class: 'sr' }, o.label),
     h(
       'thead',

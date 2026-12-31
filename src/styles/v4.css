@@ -90,6 +90,9 @@
   grid-column: 1 / 3;
   color: var(--soft);
 }
+.axes > .note {
+  margin: 14px 0 0;
+}
 .axes .spark {
   grid-column: 3;
   grid-row: 1 / 4;
@@ -1147,10 +1150,62 @@ blockquote {
 
 /* Few columns: they share the width instead of piling up on one side. */
 .heat.few {
-  table-layout: fixed;
+  min-width: 0;
 }
 .heat.few thead td {
   width: 130px;
+}
+
+/* Algeria: what to do after an attack, who does what, the law. */
+.help,
+.laws {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+.laws.pair {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 430px), 1fr));
+}
+.help li,
+.laws li {
+  position: relative;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #ffffff08;
+}
+.help li {
+  padding-inline-start: 58px;
+  counter-increment: step;
+}
+.help li::before {
+  content: counter(step);
+  position: absolute;
+  inset: 14px auto auto 14px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #006233;
+  font-weight: 700;
+  color: #fff;
+}
+.help h3,
+.laws h3 {
+  margin: 0 0 6px;
+}
+.help p,
+.laws p {
+  margin: 0;
+}
+.help .go,
+.laws .go {
+  margin-top: 8px;
 }
 
 /* How the story of an attack unfolded, oldest first. */

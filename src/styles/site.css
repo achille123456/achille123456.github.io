@@ -803,11 +803,16 @@ svg {
 .heat {
   border-collapse: separate;
   border-spacing: 2px;
+  /* Every period has the same width; the names keep theirs. */
+  table-layout: fixed;
   width: 100%;
+  min-width: calc(142px + var(--n) * 44px);
   font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .heat th {
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-weight: 450;
   color: var(--soft);
   text-align: start;
@@ -827,6 +832,8 @@ svg {
   color: #e9f0ec;
 }
 .heat thead td {
+  width: 140px;
+  min-width: 0;
   background: none;
 }
 .heat .hi {

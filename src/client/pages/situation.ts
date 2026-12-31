@@ -52,6 +52,10 @@ export const w = words({
   vital: ['Critical infrastructure', 'Infrastructures critiques'],
   vital_s: ['claims against essential sectors', 'revendications contre des secteurs essentiels'],
   week: ['this week', 'cette semaine'],
+  less: [
+    'Why {a} claims here and {b} in the figures? To compare weeks fairly, the axes about gangs only count the tracker read all year long.',
+    'Pourquoi {a} revendications ici et {b} dans les chiffres ? Pour comparer des semaines comparables, les axes sur les gangs ne comptent que l’observatoire lu toute l’année.',
+  ],
   trust: ['Confidence in the data', 'Confiance des données'],
   trust_s: [
     'How the {n} events of the last seven days are known. Mean confidence: {c}/100.',
@@ -452,6 +456,14 @@ export default async function (app: HTMLElement) {
     figs = h('ul', { class: 'thirteen' }),
     lands = h('div'),
     young = h('p', { class: 'note' });
+  /** Two counts of claims stand on this page: the reason is given where they meet, not only in the method. */
+  const less = (d: typeof D) => {
+    const a = d.axes.find((x) => x.k === 'ransom')?.w.at(-1),
+      b = d.figures.find((x) => x[0] === 'leaks')?.[1];
+    return a !== undefined && b !== undefined && a !== b
+      ? h('p', { class: 'note' }, w('less', { a: num(a), b: num(b) }))
+      : null;
+  };
   const draw = () => {
     $('#stamp')!.textContent = t('updated', { t: ago(D.at) });
     const v = D.index;
@@ -485,6 +497,7 @@ export default async function (app: HTMLElement) {
             ),
           ),
         ),
+        less(D),
       ),
       h(
         'section',

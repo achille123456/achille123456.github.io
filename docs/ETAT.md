@@ -26,7 +26,7 @@ Rien n'est en mode DÉMO, sauf l'exemple de la page SBOM, présenté comme tel.
 | 9 à 11 Vulnérabilités, zero-day, phishing | OPÉRATIONNEL | |
 | 12 Chaîne d'approvisionnement, SBOM | PARTIEL | paquets malveillants de 60 jours et failles exploitées ; pas toutes les failles ordinaires |
 | 13 à 15 Cloud, OT, mobile, IoT, IA | OPÉRATIONNEL | |
-| 16 Secteurs, pays, Algérie | PARTIEL | huit secteurs sur les douze demandés : éducation et technologie restent à faire, la défense est confondue avec l’État et la pharmacie avec la santé dans les listes ; page Algérie avec toutes les revendications connues, la première de 2020 |
+| 16 Secteurs, pays, Algérie | PARTIEL | huit secteurs sur les douze demandés : éducation et technologie restent à faire, la défense est confondue avec l’État et la pharmacie avec la santé dans les listes ; page Algérie avec toutes les revendications connues, la première de 2020, la conduite à tenir après une attaque, les organismes et les textes de loi. Pas de média algérien : aucun de ceux étudiés n'autorise la reprise de façon sûre |
 | 17 Surface d'attaque | PARTIEL | passif seulement, dans le navigateur |
 | 18 ATT&CK | OPÉRATIONNEL | |
 | 19 Corrélation | OPÉRATIONNEL | chaque lien porte source, nature et confiance |
@@ -49,6 +49,14 @@ Rien n'est en mode DÉMO, sauf l'exemple de la page SBOM, présenté comme tel.
 - Les années passées ne sont jamais ajoutées aux chiffres de l'année. Un même groupe qui cite deux fois la même organisation en deux mois ne compte qu'une fois sur la page Algérie.
 - Pays : le domaine national d'abord, puis la liste, puis une phrase qui dit sans ambiguïté où est le siège. `pipeline/corrections.json` garde les erreurs corrigées, avec leur preuve.
 - SOCRadar n'est pas recopié : ses conditions interdisent la collecte automatique et la redistribution. Comparaison faite à la main le 31 décembre 2026 : sur ses 100 dernières revendications, 7 manquaient ici, dont une postérieure à notre relevé. Sur les 5 victimes qu'il range en Algérie, une est au Pakistan et une au Chili.
+
+## 2 bis. Incidents de presse : la même règle partout
+
+Un incident compte le jour où la presse le raconte, si l'attaque avait alors moins de 75 jours (`timely`, dans `pipeline/situation.mjs`). L'accueil, la situation, les analyses et les courbes suivent cette règle. Les chiffres « 30 jours » sont comptés à l'heure près (`two`, dans `series.json`), pas en jours entiers.
+
+## 2 ter. Page Algérie : d'où viennent les règles citées
+
+Lues dans l'édition française du Journal officiel le 31 décembre 2026 : loi 04-15 (n° 71 de 2004), loi 09-04 (n° 47 de 2009), loi 18-07 (n° 34 de 2018), loi 25-11 (n° 48 de 2025, article 45 bis 8 pour les cinq jours), décret 25-321 (n° 87 de 2025), décret 26-07 (n° 4 de 2026). À relire quand un texte change. Aucun montant ni durée de peine n'est donné : ils ont pu être modifiés depuis. Aucun numéro de téléphone, à la demande du propriétaire. Le portail de l'ANPDP ne répondait pas depuis nos outils le jour de la rédaction : son adresse vient des moteurs de recherche.
 
 ## 3. Les missiles de la carte
 

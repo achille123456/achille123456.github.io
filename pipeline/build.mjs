@@ -34,7 +34,7 @@ import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
 import { gangs, kin } from './lineage.mjs';
 import { hits, kinds, standing } from './reading.mjs';
 import { serverFile, servers as watchServers } from './servers.mjs';
-import { LATE, REGIONS, situation } from './situation.mjs';
+import { REGIONS, situation, timely } from './situation.mjs';
 
 /** Mistakes found in a source and checked against the organisation's own website: each one is dated and explained. */
 const FIXED = JSON.parse(readFileSync(new URL('./corrections.json', import.meta.url), 'utf8'));
@@ -205,7 +205,7 @@ export function build(
     feed = (self, title, keep) => atom({ rows: L.rows, now, site, self, title, keep });
 
   /** An attack told by the press over the last days: the article is recent, and so is the attack. Older ones are looks back. */
-  const recent = (p, days) => p.pub > ago(days) && p.at > ago(LATE);
+  const recent = (p, days) => p.pub > ago(days) && timely(p);
   const inPress = new Map(press.filter((p) => p.k).map((p) => [p.k, p]));
   const byAlias = new Map();
   for (const g of att.groups) for (const a of [g.name, ...g.alias]) if (flat(a).length > 3) byAlias.set(flat(a), g.id);
@@ -733,7 +733,18 @@ export function build(
     if (c.cc) (geo[cal[i]] ??= {})[c.cc] = ((geo[cal[i]] ??= {})[c.cc] ?? 0) + 1;
   }
   for (const v of kev) if (slot.has(v.added)) sKev[slot.get(v.added)]++;
-  for (const p of press) if (slot.has(p.at.slice(0, 10))) sPress[slot.get(p.at.slice(0, 10))]++;
+  // Same rule as everywhere else: an incident counts on the day the press told it.
+  for (const p of press) if (timely(p) && slot.has(p.pub.slice(0, 10))) sPress[slot.get(p.pub.slice(0, 10))]++;
+  // The last 30 days to the hour, and the 30 before: the figures of the home page, never those of whole days.
+  const span = (l, f) => [
+      l.filter((x) => f(x) > ago(30)).length,
+      l.filter((x) => f(x) > ago(60) && f(x) <= ago(30)).length,
+    ],
+    two = {
+      ransom: span(claims, (c) => c.pub),
+      press: span(press.filter(timely), (p) => p.pub),
+      kev: span(kev, (v) => v.added),
+    };
   const months = [...new Set(claims.map((c) => c.pub.slice(0, 7)))].sort().slice(-12);
 
   // ── time windows, by country ────────────────────────────────────────────
@@ -1151,7 +1162,7 @@ export function build(
     files: {
       'summary.json': summary,
       'events.json': { at: summary.at, events },
-      'series.json': { days: cal, ransom: sRansom, kev: sKev, press: sPress, geo, attack: days },
+      'series.json': { days: cal, ransom: sRansom, kev: sKev, press: sPress, two, geo, attack: days },
       'ransomware.json': ransomware,
       'vulns.json': { at: summary.at, epss: data('epss')?.day ?? null, vulns },
       ...victims,
@@ -1251,7 +1262,7 @@ export function build(
           advAll,
           claims,
           kev,
-          press,
+          press: press.filter(timely),
           months,
           adv,
           reports: told,

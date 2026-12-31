@@ -961,14 +961,19 @@ test('a group is found by its category, and the category says what it rests on',
 });
 test('the poster is signed, the footer bears the name alone, and Algeria no longer gives emergency numbers', async () => {
   const { p, c, log } = await open('/fr/', { wait: 2500 });
-  assert.match(await p.locator('.hero0 .maker').innerText(), /créé par AIT BENAMAR IBRAHIM/);
+  assert.match(await p.locator('.hero0 .maker').innerText(), /créé par\s+AIT BENAMAR IBRAHIM/);
   assert.equal((await p.locator('.ver').first().textContent()).trim(), 'Tellurion');
   assert.deepEqual(log, []);
   await c.close();
   // A page of its own: leaving the poster while it loads is told as an error by Safari.
   const dz = await open('/fr/algerie/', { wait: 2500 });
   await dz.p.locator('main .fig').first().waitFor({ timeout: 15000 });
-  assert.doesNotMatch(await dz.p.locator('main').innerText(), /1548|1055|ppgn|Après une attaque/);
+  const said = await dz.p.locator('main').innerText();
+  assert.doesNotMatch(said, /1548|1055|ppgn|\b0\d{2}[ .]\d{2}/);
+  assert.equal(await dz.p.locator('.help > li').count(), 7);
+  assert.match(said, /pas un conseil juridique/);
+  assert.match(said, /projet indépendant/);
+  assert.equal(await dz.p.locator('.laws a[href^="https://www.joradp.dz/"]').count(), 8);
   assert.deepEqual(dz.log, []);
   await dz.c.close();
 });
@@ -986,6 +991,22 @@ test('the four panels show the figures of the data file, and the settings are ke
   await p.locator('dialog[open] .seg button').nth(3).click();
   await p.keyboard.press('Escape');
   assert.equal(await p.evaluate(() => localStorage.getItem('tellurion.view')), 'globe');
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('the claims and incidents of 30 days are the same on the home page and in the analyses', async () => {
+  const { kpi } = JSON.parse(readFileSync('dist/v1/summary.json', 'utf8')),
+    { two } = JSON.parse(readFileSync('dist/v1/series.json', 'utf8'));
+  assert.deepEqual([two.ransom[0], two.press[0], two.kev[0]], [kpi.claims30, kpi.incidents30, kpi.kev30]);
+  const { p, c, log } = await open('/fr/analyses/', { wait: 2500 });
+  await p.locator('.heat').first().waitFor({ timeout: 15000 });
+  // Every month of a table has the same width.
+  const wide = await p
+    .locator('.heat')
+    .first()
+    .locator('thead th')
+    .evaluateAll((l) => l.map((x) => x.offsetWidth));
+  assert.ok(Math.max(...wide) - Math.min(...wide) <= 1, wide.join());
   assert.deepEqual(log, []);
   await c.close();
 });

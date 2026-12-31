@@ -207,6 +207,7 @@ export const refused = [
   { id: 'virustotal', name: 'VirusTotal', home: 'https://www.virustotal.com/', why: 'vt', api: 1 },
   { id: 'kaspersky', name: 'Kaspersky Cyberthreat Map', home: 'https://cybermap.kaspersky.com/', why: 'private' },
   { id: 'openphish', name: 'OpenPhish', home: 'https://openphish.com/', why: 'terms' },
+  { id: 'tsa', name: 'TSA Algérie', home: 'https://www.tsa-algerie.com/', why: 'copy' },
   { id: 'gdelt', name: 'GDELT', home: 'https://www.gdeltproject.org/', why: 'noise' },
   { id: 'c2tracker', name: 'C2-Tracker', home: 'https://github.com/montysecurity/C2-Tracker', why: 'ended' },
 ];
