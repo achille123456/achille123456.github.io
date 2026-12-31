@@ -1144,3 +1144,11 @@ blockquote {
   padding: 2px 0 2px 14px;
   border-inline-start: 3px solid var(--line);
 }
+
+/* Few columns: they share the width instead of piling up on one side. */
+.heat.few {
+  table-layout: fixed;
+}
+.heat.few thead td {
+  width: 130px;
+}

@@ -242,7 +242,7 @@ export function heat(o: {
   const top = Math.max(...o.rows.flatMap((r) => r.v), 1);
   const el = h(
     'table',
-    { class: 'heat', style: { '--rgb': o.rgb } },
+    { class: o.cols.length < 9 ? 'heat few' : 'heat', style: { '--rgb': o.rgb } },
     h('caption', { class: 'sr' }, o.label),
     h(
       'thead',
@@ -267,7 +267,7 @@ export function heat(o: {
               'td',
               {
                 class: Math.sqrt(v / top) > 0.62 ? 'hi' : '',
-                style: { '--a': v ? (0.1 + 0.72 * Math.sqrt(v / top)).toFixed(3) : 0, '--i': i },
+                style: { '--shade': v ? (0.1 + 0.72 * Math.sqrt(v / top)).toFixed(3) : 0, '--i': i },
               },
               v ? o.val(v) : '',
             ),

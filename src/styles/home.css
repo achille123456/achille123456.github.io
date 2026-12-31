@@ -258,7 +258,7 @@
   container: map / inline-size;
 }
 /* Light travelling round the frame of the map. */
-@property --a {
+@property --turn {
   syntax: '<angle>';
   inherits: false;
   initial-value: 0deg;
@@ -270,7 +270,7 @@
   z-index: 3;
   padding: 1.5px;
   border-radius: inherit;
-  background: conic-gradient(from var(--a), transparent 0 74%, #6ccc95 88%, #eef5f0 91%, transparent 94%);
+  background: conic-gradient(from var(--turn), transparent 0 74%, #6ccc95 88%, #eef5f0 91%, transparent 94%);
   mask:
     linear-gradient(#000 0 0) content-box exclude,
     linear-gradient(#000 0 0);
@@ -279,7 +279,7 @@
 }
 @keyframes round {
   to {
-    --a: 360deg;
+    --turn: 360deg;
   }
 }
 .theatre > header {

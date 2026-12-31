@@ -954,6 +954,12 @@ test('early look at malware evolution: every tie shows the sentence that proves 
   const D = JSON.parse(readFileSync(new URL('../dist/v1/evolution.json', import.meta.url))),
     { p, c, log } = await open('/fr/evolution-malware/', { wait: 1500 });
   assert.equal(await p.locator('main table.heat tbody tr').count(), 18);
+  const tone = (n) =>
+    p
+      .locator('main table.heat td.hi')
+      .nth(n)
+      .evaluate((d) => getComputedStyle(d).backgroundColor);
+  assert.doesNotMatch(await tone(0), /rgba\(0, 0, 0, 0\)/, 'a cell of the table of shades has its shade');
   assert.ok(D.kin.every(([a, b, , said]) => a !== b && said));
   await p.locator('main select[name=s]').selectOption('1');
   const fresh = D.gangs.rows.filter((r) => r[6] === 1).length;

@@ -815,7 +815,7 @@ svg {
   height: 28px;
   min-width: 30px;
   text-align: center;
-  background: color-mix(in srgb, rgb(var(--rgb)) calc(var(--a, 0) * 100%), #0e281d);
+  background: color-mix(in srgb, rgb(var(--rgb)) calc(var(--shade, 0) * 100%), #0e281d);
   color: #e9f0ec;
 }
 .heat thead td {
