@@ -1,6 +1,6 @@
 import { path } from '../../i18n';
 import { bars, figure } from '../lib/charts';
-import { load, watch, type Infra, type Ip, type Summary } from '../lib/data';
+import { load, watch, type Infra, type Ip, type Summary, moment } from '../lib/data';
 import { saver } from '../lib/save';
 import { $, h } from '../lib/dom';
 import { meter } from '../lib/events';
@@ -105,7 +105,7 @@ export default async function (app: HTMLElement) {
   let shown = rows;
   function draw(v = f.read()) {
     const q = fold(v.q).replace(/\[\.\]/g, '.'),
-      since = v.p ? Date.now() - Number(v.p) * 864e5 - 864e5 * (v.p === '7' ? 1 : 0) : 0,
+      since = v.p ? moment() - Number(v.p) * 864e5 - 864e5 * (v.p === '7' ? 1 : 0) : 0,
       addr = /^[\d.]+$|^[\da-f]*:[\da-f:]*$/.test(q);
     const l = rows.filter(
       (r) =>

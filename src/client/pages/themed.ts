@@ -2,21 +2,7 @@
 import { LEVELS, NATURE, STATE } from '../../lib/leaks';
 import { path, sector, type Key } from '../../i18n';
 import { product, why } from '../desk';
-import {
-  load,
-  type Africa,
-  type Campaigns,
-  type Claim,
-  type Dz,
-  type Knowledge,
-  type Leaks,
-  type News,
-  type Ransom,
-  type Series,
-  type Summary,
-  type Supply,
-  type Vuln,
-} from '../lib/data';
+import { load, type Africa, type Campaigns, type Claim, type Dz, type Knowledge, type Leaks, type News, type Ransom, type Series, type Summary, type Supply, type Vuln, moment } from '../lib/data';
 import { groupName } from '../lib/events';
 import { day, HUE, lang, month, num, pct, place, SOURCE, t } from '../lib/fmt';
 import { pharma } from '../lib/pharma';
@@ -297,7 +283,7 @@ const here = (page: Parameters<typeof path>[1], more = '') => `${location.origin
 const nvd = (c: string) => `https://nvd.nist.gov/vuln/detail/${c}`;
 const claimsOf = async (p: number) => {
   const R = await load<Ransom>('ransomware.json'),
-    now = Date.now(),
+    now = moment(),
     first = new Date(now - 2 * p * DAY).toISOString().slice(0, 7),
     files = R.months.filter((m) => m >= first),
     all = (await Promise.all(files.map((m) => load<{ rows: Claim[] }>(`victims/${m}.json`)))).flatMap((f) => f.rows),
@@ -461,7 +447,7 @@ async function ransom(p: number, at: string, k: 'ransom' | 'quarter'): Promise<S
 
 async function leak(p: number, at: string): Promise<Sheet> {
   const D = await load<Leaks>('leaks.json'),
-    now = Date.now(),
+    now = moment(),
     from = now - p * DAY,
     rows = D.rows.filter((l) => Date.parse(l[6]) >= from),
     was = D[p === 7 ? 'd7' : 'd30'].prev,
@@ -570,7 +556,7 @@ async function leak(p: number, at: string): Promise<Sheet> {
 
 async function zeros(p: number, at: string): Promise<Sheet> {
   const { vulns } = await load<{ vulns: Vuln[] }>('vulns.json'),
-    now = Date.now(),
+    now = moment(),
     from = now - p * DAY,
     kev = vulns.filter((v) => v.k && v.a && Date.parse(v.a) >= from).sort((a, b) => (a.a! < b.a! ? 1 : -1)),
     l = kev.filter(zero),
@@ -628,7 +614,7 @@ async function algeria(at: string): Promise<Sheet> {
       load<Africa>('africa.json'),
       load<{ vulns: Vuln[] }>('vulns.json'),
     ]),
-    now = Date.now(),
+    now = moment(),
     c = S.countries.DZ ?? {},
     around = D.around.filter((x) => x[0] !== 'DZ' && x[1]).sort((a, b) => b[1] - a[1]),
     fix = V.vulns
@@ -767,7 +753,7 @@ async function supply(p: number, at: string): Promise<Sheet> {
       load<Campaigns>('campaigns.json'),
       load<{ items: News[] }>('news.json'),
     ]),
-    now = Date.now(),
+    now = moment(),
     from = now - p * DAY,
     l = D.pk.filter((x) => Date.parse(x[3]) >= from),
     eco = tally(l.map((x) => x[2])),

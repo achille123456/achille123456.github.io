@@ -32,7 +32,7 @@ const still = m === 'ransomware' || m === 'leaks' ? events.filter((e) => e.type 
 ]}>
   <main id="main" class="wrap" data-page={m}>
     <Tabs lang={lang} at={m} />
-    <div class:list={['intro', { live3: SCENE }]}>{SCENE && <div id="sc" class="sc"></div>}<h1>{title}</h1><p>{t(lead)}</p><p class="stamp" id="stamp"></p></div>
+    <div class:list={['intro', { live3: SCENE }]}>{SCENE && <div id="sc" class="sc"></div>}<h1>{title}</h1><p>{t(lead)}</p><p class="stamp"><span id="stamp"></span> <span id="state"></span></p></div>
     <div id="app" data-page={m}><ul class="rank">{still.map(([a, b]) => <li><span>{a}</span><b>{b}</b></li>)}</ul></div>
     {m === 'incidents' && S && <section class="below"><h2>{t('c_all')}</h2><ul class="cols">{Object.keys(S.countries).filter((c) => S!.countries[c].rw365 || S!.countries[c].inc365).sort((a, b) => nameOf(lang, a).localeCompare(nameOf(lang, b), lang)).map((c) => <li><a href={urlOf(lang, c)}>{nameOf(lang, c)}</a></li>)}</ul></section>}
   </main>

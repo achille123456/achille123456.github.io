@@ -2,7 +2,7 @@
 import { path, type Key } from '../../i18n';
 import { product, why } from '../desk';
 import { bars, figure } from '../lib/charts';
-import { load, type Campaigns, type Ev, type Knowledge, type News, type Vuln } from '../lib/data';
+import { load, type Campaigns, type Ev, type Knowledge, type News, type Vuln, moment } from '../lib/data';
 import { h, out } from '../lib/dom';
 import { headline } from '../lib/events';
 import { ago, day, HUE, lang, num, pct, SOURCE, t, when } from '../lib/fmt';
@@ -144,7 +144,7 @@ export const brief = (k: 'vulns' | 'apt', p: number, at: string) => (k === 'vuln
 
 async function flaws(p: number, at: string) {
   const { vulns } = await load<{ vulns: Vuln[] }>('vulns.json'),
-    now = Date.now(),
+    now = moment(),
     since = now - p * DAY,
     on = (v: Vuln) => v.a ?? v.eu?.[1] ?? '',
     l = vulns
@@ -279,7 +279,7 @@ async function groups(p: number, at: string) {
       load<{ events: Ev[] }>('events.json'),
       load<{ items: News[] }>('news.json'),
     ]),
-    now = Date.now(),
+    now = moment(),
     since = now - p * DAY,
     recent = (d: string | null | undefined) => !!d && Date.parse(d) >= since - DAY,
     known = new Map(K.actors.map((a) => [a.id, a])),

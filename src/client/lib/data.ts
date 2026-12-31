@@ -10,13 +10,22 @@ async function one(url: string, max: number, ms: number) {
   if (b.length > max) throw new Error('answer too large');
   return JSON.parse(b);
 }
+let snap = 0;
+/**
+ * The moment the figures speak of: that of the collection, not that of the reader's clock. "Seven days" then counts the
+ * same lines on every page and in both languages, and an old copy never passes for a quiet week.
+ */
+export const moment = () => snap || Date.now();
 export function load<T>(file: string, { fresh = false, max = 12e6, ms = 20e3 } = {}): Promise<T> {
   if (!fresh && kept.has(file)) return kept.get(file) as Promise<T>;
   const p = (async () => {
     let err: unknown;
     for (const o of ORIGINS)
       try {
-        return await one(`${o}/${file}`, max, ms);
+        const x = await one(`${o}/${file}`, max, ms),
+          at = Date.parse(x?.at);
+        if (at > snap && at < Date.now() + 36e5) snap = at;
+        return x;
       } catch (e) {
         err = e;
       }

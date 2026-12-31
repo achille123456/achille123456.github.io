@@ -3,18 +3,7 @@ import { INDUSTRY } from '../../../pipeline/sectors.mjs';
 import { path, sector, type Key } from '../../i18n';
 import { product, why } from '../desk';
 import { bars, columns, figure } from '../lib/charts';
-import {
-  load,
-  type Africa,
-  type Campaigns,
-  type Claim,
-  type Ev,
-  type Knowledge,
-  type Ransom,
-  type Spotlight,
-  type Summary,
-  type Vuln,
-} from '../lib/data';
+import { load, type Africa, type Campaigns, type Claim, type Ev, type Knowledge, type Ransom, type Spotlight, type Summary, type Vuln, moment } from '../lib/data';
 import { h, out } from '../lib/dom';
 import { groupName, headline } from '../lib/events';
 import { ago, day, dayShort, HUE, lang, num, pct, place, SOURCE, t, when } from '../lib/fmt';
@@ -79,7 +68,7 @@ export async function composer() {
     if (k === 'vulns' || k === 'apt') return box.replaceChildren(await brief(k, Number(p), S.at));
     if (k !== 'full') return box.replaceChildren(await themed(k, Number(p), S.at));
     const span = Number(p) * DAY,
-      now = Date.now(),
+      now = moment(),
       since = now - span,
       before = since - span,
       ok = fits(a),

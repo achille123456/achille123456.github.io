@@ -1,6 +1,6 @@
 import { follow, keep } from '../lib/shelf';
 import { bars, columns, figure, hideTip, showTip } from '../lib/charts';
-import { load, type Summary, type Vuln } from '../lib/data';
+import { load, type Summary, type Vuln, moment } from '../lib/data';
 import { $, fill, h, onWidth, out, s } from '../lib/dom';
 import { product, why } from '../desk';
 import { dialog, facts, measures, priTag } from '../lib/events';
@@ -379,7 +379,7 @@ export default async function (app: HTMLElement) {
   let shown: Vuln[] = [];
   function draw(v = f.read()) {
     const q = fold(v.q),
-      since = v.p ? new Date(Date.now() - Number(v.p) * 864e5).toISOString().slice(0, 10) : '',
+      since = v.p ? new Date(moment() - Number(v.p) * 864e5).toISOString() : '',
       d = (x: Vuln) => x.a ?? x.pub ?? '';
     const l = (shown = vulns.filter(
       (x) =>
@@ -401,7 +401,7 @@ export default async function (app: HTMLElement) {
         (!v.ve || x.ve === v.ve) &&
         (!v.sev || sev(x.s) === v.sev) &&
         (!v.epss || (x.e ?? 0) >= Number(v.epss)) &&
-        (!since || d(x) >= since) &&
+        (!since || d(x) > since) &&
         (!q || q.split(/\s+/).every((w) => fold(`${x.c} ${x.ve} ${x.p} ${x.n ?? ''} ${x.w}`).includes(w))),
     ));
     const sum = new Map(v.o === 'r' ? l.map((x) => [x, total(x)]) : []);
@@ -422,7 +422,7 @@ export default async function (app: HTMLElement) {
     list.show(l);
   }
   const hot = kev
-    .filter((v) => v.pr === 1 && v.a && Date.now() - Date.parse(v.a) < 14 * 864e5)
+    .filter((v) => v.pr === 1 && v.a && moment() - Date.parse(v.a) < 14 * 864e5)
     .sort((a, b) => (a.a! < b.a! ? 1 : -1))
     .slice(0, 6);
   const by = (k: (v: Vuln) => string | undefined) => {

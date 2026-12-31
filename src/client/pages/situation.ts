@@ -1,7 +1,7 @@
 /** Where this week stands: an index made of five ranks, thirteen figures, one timeline by kind and nine regions. */
 import { path, sector, type Module } from '../../i18n';
 import { figure, showTip, hideTip, spark } from '../lib/charts';
-import { load, watch, type Ev } from '../lib/data';
+import { load, watch, type Ev, moment } from '../lib/data';
 import { $, enter, fill, h, onWidth, s } from '../lib/dom';
 import { detail, groupName, row } from '../lib/events';
 import { ago, dayShort, HUE, lang, month, num, place, t, when } from '../lib/fmt';
@@ -194,7 +194,7 @@ const lane = (k: string) => (k === 'studies' ? w('studies') : t(`e_${k as Ev['ty
 
 function chronicle(first: Ev[], D: Situation) {
   let E = first,
-    now = Date.now();
+    now = moment();
   const have = <T>(f: (e: Ev) => T | null | undefined) => [
       ...new Set(E.map(f).filter((x): x is NonNullable<T> => !!x)),
     ],
@@ -439,7 +439,7 @@ function chronicle(first: Ev[], D: Situation) {
       said,
       list.el,
     ),
-    set: (l: Ev[]) => ((E = l), (now = Date.now()), draw()),
+    set: (l: Ev[]) => ((E = l), (now = moment()), draw()),
   };
 }
 export default async function (app: HTMLElement) {

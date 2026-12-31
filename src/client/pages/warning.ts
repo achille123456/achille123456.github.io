@@ -1,5 +1,5 @@
 /** Early warning: one alert for one written rule, with what the rule saw. Order, filters and marks are those of the reader. */
-import { load, watch, type Alert, type AlertKind, type Alerts } from '../lib/data';
+import { load, watch, type Alert, type AlertKind, type Alerts, moment } from '../lib/data';
 import { $, fill, h, onWidth, out, s } from '../lib/dom';
 import { dialog, facts, groupName, meter, sevTag } from '../lib/events';
 import { ago, cap, day, dayShort, lang, num, place, SOURCE, t } from '../lib/fmt';
@@ -113,7 +113,7 @@ export function sheet(w: Alert) {
 /** Fourteen days, one line for each kind: where the alerts gather is seen at once. */
 function lanes(rows: Alert[], open: (w: Alert) => void, pick: (k: string) => void) {
   const box = h('div', { class: 'lanes' }),
-    end = Date.now(),
+    end = moment(),
     span = 14 * 864e5;
   onWidth(box, (w) => {
     const left = Math.min(190, w * 0.36),
@@ -297,7 +297,7 @@ export default async function (app: HTMLElement) {
   let shown: Alert[] = [];
   function draw(v = f.read()) {
     const q = fold(v.q),
-      since = v.p ? new Date(Date.now() - Number(v.p) * 864e5).toISOString() : '';
+      since = v.p ? new Date(moment() - Number(v.p) * 864e5).toISOString() : '';
     shown = D.rows.filter(
       (w) =>
         (!v.k || w.k === v.k) &&
@@ -314,7 +314,7 @@ export default async function (app: HTMLElement) {
     list.show(shown);
   }
   function head() {
-    const week = D.rows.filter((w) => Date.now() - Date.parse(w.at) < 7 * 864e5),
+    const week = D.rows.filter((w) => moment() - Date.parse(w.at) < 7 * 864e5),
       n = (x: (w: Alert) => boolean) => num(week.filter(x).length);
     fill(
       top,

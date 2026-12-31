@@ -6,7 +6,7 @@ import { networks } from './networks.mjs';
 import { reports as periods } from './reports.mjs';
 import { graph, papers } from './graph.mjs';
 import { atomFeed, jsonFeed, warnings } from './warning.mjs';
-import { atom, leaks, nile, vital } from './leaks.mjs';
+import { atom, gather, leaks, nile, vital } from './leaks.mjs';
 import { problem } from './schema.mjs';
 import { BASE, confidence } from './score.mjs';
 import { SERVICES } from './connectors/network.mjs';
@@ -34,7 +34,7 @@ import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
 import { gangs, kin } from './lineage.mjs';
 import { hits, kinds, standing } from './reading.mjs';
 import { serverFile, servers as watchServers } from './servers.mjs';
-import { REGIONS, situation } from './situation.mjs';
+import { LATE, REGIONS, situation } from './situation.mjs';
 
 /** Mistakes found in a source and checked against the organisation's own website: each one is dated and explained. */
 const FIXED = JSON.parse(readFileSync(new URL('./corrections.json', import.meta.url), 'utf8'));
@@ -130,13 +130,18 @@ export function build(
     today = dayOf(now),
     ago = (d) => new Date(now - d * DAY).toISOString(),
     seenAt = (k) => new Date(state[k]?.at ?? now).toISOString();
-  const claims = Object.values(data('rlive')?.months ?? {})
+  const first = Object.values(data('rlive')?.months ?? {})
       .flat()
       // Months read long ago get today's rule: the national domain wins over the country typed in the list.
       .map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? ofDomain(c.d ?? '') ?? c.cc }))
       .sort((a, b) => (a.pub < b.pub ? 1 : -1)),
+    second = (data('rlook')?.items ?? []).map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? c.cc })),
+    // One base for every page: both trackers together, a post read twice counted once.
+    claims = gather(first, second)
+      .map((c) => Object.assign(c, { at: c.at ?? c.pub, url: c.url || c.srcs[0][1] }))
+      .sort((a, b) => (a.pub < b.pub ? 1 : -1)),
     // Older than the monthly files: kept apart, so that no figure of the last twelve months ever includes them.
-    past = older(data('rpast')?.years, claims, Object.keys(data('rlive')?.months ?? {})),
+    past = older(data('rpast')?.years, first, Object.keys(data('rlive')?.months ?? {})),
     // Some archived headlines are those of an error page, or only the address of the newspaper: the name of the victim says more.
     press = (data('rpress')?.items ?? [])
       // Kept before the rule changed: the front page of a website is not a statement about an attack.
@@ -180,6 +185,27 @@ export function build(
     edb = data('edb') ?? {};
 
   // ── correlation ─────────────────────────────────────────────────────────
+  // ── leak monitor: both trackers together, with a memory of its own ───────
+  const readAt = (k) => (state.health?.[k]?.ok ? iso2(state.health[k].ok) : state[k] ? seenAt(k) : null),
+    L = leaks({
+      now,
+      lines: claims,
+      gone: data('rlive')?.gone ?? [],
+      press,
+      book,
+      spoken,
+      read: {
+        rlive: readAt('rlive'),
+        rlook: readAt('rlook'),
+        rpress: readAt('rpress'),
+        // Each month of the archive has its own date of last reading.
+        months: Object.fromEntries(Object.entries(data('rlive')?.read ?? {}).map(([m, t]) => [m, iso2(t)])),
+      },
+    }),
+    feed = (self, title, keep) => atom({ rows: L.rows, now, site, self, title, keep });
+
+  /** An attack told by the press over the last days: the article is recent, and so is the attack. Older ones are looks back. */
+  const recent = (p, days) => p.pub > ago(days) && p.at > ago(LATE);
   const inPress = new Map(press.filter((p) => p.k).map((p) => [p.k, p]));
   const byAlias = new Map();
   for (const g of att.groups) for (const a of [g.name, ...g.alias]) if (flat(a).length > 3) byAlias.set(flat(a), g.id);
@@ -242,7 +268,7 @@ export function build(
   const threats = news.filter((n) => !n.off);
 
   // ── organisations hit: sector and proof ─────────────────────────────────
-  const sectorBy = new Map(claims.filter((c) => c.k && c.sector).map((c) => [c.k, c.sector]));
+  const sectorBy = new Map(claims.filter((c) => c.k && c.sector && !c.by).map((c) => [c.k, c.sector]));
   /** The sector given by the list of claims for the same website, else the one readable in the name. */
   const sectorOf = (p) => (p.k && sectorBy.get(p.k)) || guess(p.victim);
   const proof = (p) => p.ok ?? spoken(p.url, null);
@@ -263,33 +289,34 @@ export function build(
   // ── events ──────────────────────────────────────────────────────────────
   const raw = [],
     since = ago(45);
+  const paper = new Map(press.map((p) => [p.url, p.id]));
   for (const c of claims)
-    if (c.pub > since) {
-      const p = c.k && inPress.get(c.k),
-        near = p && Math.abs(Date.parse(p.at) - Date.parse(c.at)) < 45 * DAY;
+    if (c.pub > since)
       raw.push({
         id: c.id,
+        ids: c.ids,
         type: 'ransom',
-        src: 'rlive',
+        src: c.srcs[0][0],
         at: c.at,
         pub: c.pub,
-        seen: seenAt('rlive'),
+        seen: seenAt(c.srcs[0][0]),
         cc: c.cc,
         loc: 'victim',
         sev: 'medium',
-        status: near && standing(p.title) === 'disputed' ? 'disputed' : 'claimed',
-        conf: BASE.rlive + (near || c.press ? 25 : 0),
-        url: c.url || 'https://www.ransomware.live/',
+        // The same reading as the leak monitor: a claim stays one until the organisation itself speaks.
+        status: ['claimed', 'claimed', 'confirmed', 'disputed'][c.status],
+        conf: c.conf,
+        url: c.url,
         g: c.g,
         who: c.v ?? undefined,
         dom: c.d ?? undefined,
         sector: c.sector,
-        press: c.press ?? (near ? p.url : null),
-        rel: near ? [p.id] : undefined,
+        by: c.by ? 'name' : undefined,
+        press: c.news[0]?.[0] ?? null,
+        rel: c.news.flatMap((n) => paper.get(n[0]) ?? []).slice(0, 3),
       });
-    }
   for (const p of press)
-    if (p.at > since)
+    if (recent(p, 45))
       raw.push({
         id: p.id,
         type: 'incident',
@@ -675,7 +702,7 @@ export function build(
   }
   for (const p of press) {
     add(p.cc, 'inc365');
-    if (p.at > ago(30)) add(p.cc, 'inc30');
+    if (recent(p, 30)) add(p.cc, 'inc30');
   }
   const flows = new Map();
   for (const m of misp)
@@ -724,7 +751,7 @@ export function build(
         from = ago(n),
         fromH = nowH - Math.max(1, Math.round(n * 24));
       for (const c of claims) if (c.pub > from) plus(c.cc, 'rw');
-      for (const p of press) if (p.pub > from && p.at > ago(n + 45)) plus(p.cc, 'inc');
+      for (const p of press) if (recent(p, n)) plus(p.cc, 'inc');
       for (const [ip, r] of Object.entries(block)) if (r[2] > fromH) plus(where(ip), 'a');
       for (const x of servers) if (x.at && x.at > from) plus(where(x.v), 'c2');
       for (const ip of phish.items) if (phish.first[ip] > fromH) plus(where(ip), 'ph');
@@ -770,7 +797,9 @@ export function build(
     d30: l30.length,
     p30: p30.length,
     total: claims.length,
-    press: l30.filter((c) => c.press || (c.k && inPress.has(c.k))).length,
+    // The day the second tracker begins: the months before count a little less.
+    wide: second.reduce((d, c) => (c.pub < d ? c.pub : d), today).slice(0, 10),
+    press: l30.filter((c) => c.news.length).length,
     cc30: top(tally(l30.map((c) => c.cc)), 60),
     cc365: top(tally(claims.map((c) => c.cc)), 80),
     sec30: top(tally(l30.map((c) => c.sector)), 20),
@@ -789,21 +818,18 @@ export function build(
     ccAll: top(tally([...claims, ...past].map((c) => c.cc)), 200),
     old: [...new Set(past.map((c) => c.g))].filter((g) => !byG.has(g)).sort(),
   });
-  const row = (c) => {
-    const p = c.k && inPress.get(c.k);
-    return [
-      c.id,
-      c.pub,
-      c.at,
-      c.g,
-      c.v ?? null,
-      c.d ?? null,
-      c.cc,
-      c.sector,
-      c.url || null,
-      c.press ?? (p && Math.abs(Date.parse(p.at) - Date.parse(c.at)) < 45 * DAY ? p.url : null),
-    ];
-  };
+  const row = (c) => [
+    c.id,
+    c.pub,
+    c.at,
+    c.g,
+    c.v ?? null,
+    c.d ?? null,
+    c.cc,
+    c.sector,
+    c.url || null,
+    c.news?.[0]?.[0] ?? c.press ?? null,
+  ];
   const victims = Object.fromEntries([
     ...months.map((m) => [
       `victims/${m}.json`,
@@ -814,26 +840,6 @@ export function build(
       { at: seenAt('rpast'), rows: past.filter((c) => c.pub.startsWith(y)).map(row) },
     ]),
   ]);
-
-  // ── leak monitor: both trackers together, with a memory of its own ───────
-  const readAt = (k) => (state.health?.[k]?.ok ? iso2(state.health[k].ok) : state[k] ? seenAt(k) : null),
-    L = leaks({
-      now,
-      rlive: claims,
-      gone: data('rlive')?.gone ?? [],
-      rlook: (data('rlook')?.items ?? []).map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? c.cc })),
-      press,
-      book,
-      spoken,
-      read: {
-        rlive: readAt('rlive'),
-        rlook: readAt('rlook'),
-        rpress: readAt('rpress'),
-        // Each month of the archive has its own date of last reading.
-        months: Object.fromEntries(Object.entries(data('rlive')?.read ?? {}).map(([m, t]) => [m, iso2(t)])),
-      },
-    }),
-    feed = (self, title, keep) => atom({ rows: L.rows, now, site, self, title, keep });
 
   // ── vulnerabilities ─────────────────────────────────────────────────────
   /** Exploits anyone can get, CISA's reading, and what Europe says: the same for every flaw. */
@@ -1001,8 +1007,8 @@ export function build(
     who,
     inPress,
   });
-  const crit7 = vulns.filter((v) => v.s >= 9 && v.pub >= ago(7).slice(0, 10)).length,
-    kev30 = kev.filter((v) => v.added >= ago(30).slice(0, 10)).length;
+  const crit7 = vulns.filter((v) => v.s >= 9 && v.pub > ago(7)).length,
+    kev30 = kev.filter((v) => v.added > ago(30)).length;
   const told = reports.map((r) => ({ ...r, act: mentioned(r.title) })),
     links = graph({
       now,
@@ -1059,17 +1065,17 @@ export function build(
       return month30.map((d) => m.get(d) ?? 0);
     },
     // The NVD answer covers two weeks: no line longer than that can be drawn from it.
-    grave = vulns.filter((v) => v.s >= 9 && v.pub >= ago(14).slice(0, 10)),
+    grave = vulns.filter((v) => v.s >= 9 && v.pub > ago(14)),
     month = {
       days: month30,
-      inc: perDay(press.filter((p) => p.at > ago(75)).map((p) => p.pub.slice(0, 10))),
+      inc: perDay(press.filter((p) => recent(p, 31)).map((p) => p.pub.slice(0, 10))),
       claims: sRansom.slice(-30),
       kev: sKev.slice(-30),
       crit: perDay(grave.map((v) => v.pub)).slice(-14),
       ips: month30.map((d) => counts[d] ?? null),
       before: {
         claims: claims.filter((c) => c.pub > ago(14) && c.pub <= ago(7)).length,
-        kev: kev.filter((v) => v.added >= ago(14).slice(0, 10) && v.added < ago(7).slice(0, 10)).length,
+        kev: kev.filter((v) => v.added > ago(14) && v.added <= ago(7)).length,
         crit: grave.length - crit7,
         ips: counts[ago(7).slice(0, 10)] ?? null,
       },
@@ -1091,16 +1097,16 @@ export function build(
       published14: data('nvd')?.published14 ?? null,
       claims1: ransomware.d1,
       claims7: ransomware.d7,
-      inc1: press.filter((p) => p.pub > ago(1) && p.at > ago(45)).length,
-      inc7: press.filter((p) => p.pub > ago(7) && p.at > ago(45)).length,
-      incOk30: press.filter((p) => p.at > ago(30) && proof(p)).length,
-      kev7: kev.filter((v) => v.added >= ago(7).slice(0, 10)).length,
-      kev1: kev.filter((v) => v.added >= ago(1).slice(0, 10)).length,
+      inc1: press.filter((p) => recent(p, 1)).length,
+      inc7: press.filter((p) => recent(p, 7)).length,
+      incOk30: press.filter((p) => recent(p, 30) && proof(p)).length,
+      kev7: kev.filter((v) => v.added > ago(7)).length,
+      kev1: kev.filter((v) => v.added > ago(1)).length,
       groups7: new Set(claims.filter((c) => c.pub > ago(7)).map((c) => c.g)).size,
       now1: vulns.filter((v) => v.pr === 1).length,
       camps: C.camps.length,
-      camps30: C.reports.filter((r) => r.at >= ago(30).slice(0, 10)).length,
-      named30: C.reports.filter((r) => r.act && r.at >= ago(30).slice(0, 10)).length,
+      camps30: C.reports.filter((r) => r.at > ago(30)).length,
+      named30: C.reports.filter((r) => r.act && r.at > ago(30)).length,
       ics30: adv.filter((a) => a.at > ago(30)).length,
       ot30: O.claims30,
       packs7: S.d7,
@@ -1109,12 +1115,12 @@ export function build(
       claims30: ransomware.d30,
       claimsPrev30: ransomware.p30,
       groups30: actors30,
-      incidents30: press.filter((p) => p.at > ago(30)).length,
+      incidents30: press.filter((p) => recent(p, 30)).length,
       kev30,
       kev: kev.length,
       kevRansom: kev.filter((v) => v.ransom).length,
       ips: ips.length,
-      c2: c2.items.length,
+      c2: infraC2.length,
       phishing: phish.items.length,
       actors: att.groups.length,
       attributed: misp.filter((m) => m.from).length,

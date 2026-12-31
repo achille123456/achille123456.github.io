@@ -1,16 +1,5 @@
 import { path, sector, type Key } from '../../i18n';
-import {
-  load,
-  watch,
-  type Ev,
-  type Group,
-  type Period,
-  type Ransom,
-  type Series,
-  type Spotlight,
-  type Summary,
-  type Win,
-} from '../lib/data';
+import { load, watch, type Ev, type Group, type Period, type Ransom, type Series, type Spotlight, type Summary, type Win, moment } from '../lib/data';
 import { $, calm, fill, h, resized } from '../lib/dom';
 import { alert, detail, dialog, groupName, typeTag } from '../lib/events';
 import { ago, dayShort, HUE, lang, num, roll, place, t } from '../lib/fmt';
@@ -177,7 +166,7 @@ function latest(l: Ev[]) {
   return out;
 }
 const list = () => {
-  const since = Date.now() - HOURS[st.win] * 36e5,
+  const since = moment() - HOURS[st.win] * 36e5,
     pool = E.filter((e) => Date.parse(e.type === 'c2' || e.type === 'cve' ? e.seen : e.pub) >= since);
   let l = latest(pool);
   if (chosen.on()) l = pool.filter(chosen.fits).slice(0, 60);
@@ -210,7 +199,7 @@ function tag(e: Ev) {
 // ── the missiles: each one is a fact of the chosen period ──
 const volley = new Volley(
   st,
-  () => ({ S, E, since: Date.now() - HOURS[st.win] * 36e5 }),
+  () => ({ S, E, since: moment() - HOURS[st.win] * 36e5 }),
   ({ e }) => !st.picked && !playing && tag(e),
 );
 

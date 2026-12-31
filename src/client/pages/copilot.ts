@@ -6,26 +6,7 @@ import { path, sector, type Key } from '../../i18n';
 import { indicator } from '../../../pipeline/indicator.mjs';
 import { product, why } from '../desk';
 import { bars, columns } from '../lib/charts';
-import {
-  load,
-  type Actor,
-  type Alerts,
-  type Campaigns,
-  type Claim,
-  type Defend,
-  type Ev,
-  type Group,
-  type Infra,
-  type Knowledge,
-  type Mal,
-  type Matrix,
-  type News,
-  type Ransom,
-  type Sectors,
-  type Summary,
-  type Trends,
-  type Vuln,
-} from '../lib/data';
+import { load, type Actor, type Alerts, type Campaigns, type Claim, type Defend, type Ev, type Group, type Infra, type Knowledge, type Mal, type Matrix, type News, type Ransom, type Sectors, type Summary, type Trends, type Vuln, moment } from '../lib/data';
 import {
   flat,
   index,
@@ -427,7 +408,7 @@ const vulns = () => load<{ at: string; vulns: Vuln[] }>('vulns.json').then((x) =
   events = () => load<{ events: Ev[] }>('events.json').then((x) => x.events);
 /** All the claims of the months a period touches. */
 async function claims(days: number) {
-  const since = new Date(Date.now() - days * DAY).toISOString(),
+  const since = new Date(moment() - days * DAY).toISOString(),
     R = await ransom(),
     files = await Promise.all(
       R.months
@@ -930,7 +911,7 @@ async function listing(a: Asked): Promise<Answer> {
   const days = a.days ?? 30,
     { fits, cc, f } = await within(a),
     on = a.on ?? 'incident',
-    since = (n: number) => new Date(Date.now() - n * DAY).toISOString(),
+    since = (n: number) => new Date(moment() - n * DAY).toISOString(),
     title = `${t(({ ransom: 'ransomware', leak: 'leaks', flaw: 'vulns', zero: 'zeroday', phish: 'phishing', c2: 'l_c2', supply: 'supply', ot: 'ot', apt: 'actors', malware: 'malware', news: 'news', incident: 'incidents' } as const)[on])}${f}`;
   if (on === 'zero' || on === 'flaw') {
     const V = (await vulns()).filter((v) => v.k && v.a && pickVendor(a.rest, v)),
@@ -1067,7 +1048,7 @@ async function ranking(a: Asked): Promise<Answer> {
     { fits, f } = await within(a),
     by = a.by ?? (a.on === 'flaw' || a.on === 'zero' ? 've' : 'g');
   if (by === 've') {
-    const from = new Date(Date.now() - days * DAY).toISOString().slice(0, 10),
+    const from = new Date(moment() - days * DAY).toISOString().slice(0, 10),
       l = tally((await vulns()).filter((v) => v.k && v.a! >= from).map((v) => v.ve));
     return {
       title: w('r4', { d: days }),

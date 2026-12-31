@@ -2,7 +2,7 @@ import { follow } from '../lib/shelf';
 import { LEVELS, NATURE, STATE } from '../../lib/leaks';
 import { path, sector, type Key } from '../../i18n';
 import { bars, columns, figure, hideTip, ring, showTip, spark } from '../lib/charts';
-import { load, watch, type Crew, type Health, type Leak, type LeakAlert, type Leaks } from '../lib/data';
+import { load, watch, type Crew, type Health, type Leak, type LeakAlert, type Leaks, moment } from '../lib/data';
 import { $, calm, fill, h, out, s as svg } from '../lib/dom';
 import { dialog, facts, groupName, meter } from '../lib/events';
 import { ago, day, dayShort, HUE, lang, month, num, pct, place, placeUrl, SOURCE, t, when } from '../lib/fmt';
@@ -186,7 +186,7 @@ export default async function (app: HTMLElement) {
     if (!g) return;
     const box = h('div', null, h('p', { class: 'wait' }, t('loading')));
     history.replaceState(null, '', `${location.pathname}${location.search}#g=${encodeURIComponent(g.g)}`);
-    const known = D.d365.cc.length ? g.n / Math.max(1, Math.round((Date.now() - Date.parse(g.first)) / (7 * DAY))) : 0;
+    const known = D.d365.cc.length ? g.n / Math.max(1, Math.round((moment() - Date.parse(g.first)) / (7 * DAY))) : 0;
     dialog(
       groupName(g.g),
       h('p', { class: 'acts' }, follow('g', g.g, groupName(g.g))),

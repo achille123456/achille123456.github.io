@@ -1,3 +1,4 @@
+import { moment } from './data';
 /** What happened when, on one scale of time: a bar from a first to a last date, a dot for a single day. Only published dates. */
 import { fill, h, onWidth, s } from './dom';
 import { day } from './fmt';
@@ -13,7 +14,7 @@ export function life(rows: Track[], label: string, least = 7) {
     .map((r) => ({ ...r, marks: r.marks.filter((m) => at(m[0]) && at(m[1])) }))
     .filter((r) => r.marks.length);
   if (!l.length) return null;
-  const hi = Date.now(),
+  const hi = moment(),
     lo = Math.min(...l.flatMap((r) => r.marks.map((m) => at(m[0]))), hi - least * 864e5),
     box = h('div', { class: 'life' });
   onWidth(box, (w) => {

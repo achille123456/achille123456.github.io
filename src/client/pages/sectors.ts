@@ -1,5 +1,5 @@
 /** Twelve sectors, for the world, one of its regions or Algeria: the same questions each time, answered with what is recorded. */
-import { load, type Alerts, type Claim, type Sector, type Sectors } from '../lib/data';
+import { load, type Alerts, type Claim, type Sector, type Sectors, moment } from '../lib/data';
 import { $, fill, h, out } from '../lib/dom';
 import { bars, columns, figure, spark } from '../lib/charts';
 import { groupName, sevTag } from '../lib/events';
@@ -102,7 +102,7 @@ export default async function (app: HTMLElement) {
       // Every claim of Algeria is in the file; a region has its own figures, since only its latest claims are.
       z = zone === 'dz' ? null : x.z[zone],
       by = z ? z[2] : in_ ? D.months.map((m) => shown.filter((c) => c[1].startsWith(m)).length) : x.by,
-      since = new Date(Date.now() - 30 * 864e5).toISOString(),
+      since = new Date(moment() - 30 * 864e5).toISOString(),
       n30 = z ? z[0] : in_ ? shown.filter((c) => c[1] > since).length : x.n30,
       tally = (f: (c: Claim) => string | null) => {
         const m = new Map<string, number>();

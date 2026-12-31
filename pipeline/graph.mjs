@@ -112,7 +112,7 @@ export function graph({ now, att, ics, actors, groups, claims, reports, news, ad
     if (c.pub > since && c.v) {
       const o = node('o', c.id, c.v),
         d = c.pub.slice(0, 10);
-      tie(node('g', c.g), o, 'claims', 'rlive', d, c.press ? BASE.rlive + 25 : BASE.rlive, 'claim');
+      tie(node('g', c.g), o, 'claims', c.srcs?.[0][0] ?? 'rlive', d, c.conf ?? BASE.rlive, 'claim');
       if (c.cc) tie(o, node('c', c.cc), 'located', 'rlive', d, 60);
       if (c.sector) tie(o, node('s', c.sector), 'belongs', 'rlive', d, 60);
     }

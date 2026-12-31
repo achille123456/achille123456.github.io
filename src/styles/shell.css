@@ -1070,7 +1070,7 @@ kbd {
 }
 .health[data-s='on'] i {
   background: var(--ok);
-  animation: beat 2.4s ease-out infinite;
+  animation: beat 2.4s ease-out 3;
 }
 .health[data-s='late'] i {
   background: var(--warn);

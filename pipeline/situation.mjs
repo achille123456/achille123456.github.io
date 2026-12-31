@@ -8,6 +8,8 @@ import { ESSENTIAL } from './sectors.mjs';
 
 const DAY = 864e5,
   WEEKS = 52;
+/** A press article about an attack older than this many days looks back: it is not an attack of the moment. */
+export const LATE = 75;
 const EUROPE =
     'AD AL AT AX BA BE BG BY CH CY CZ DE DK EE ES FI FO FR GB GG GI GR HR HU IE IM IS IT JE LI LT LU LV MC MD ME MK MT NL NO PL PT RO RS RU SE SI SJ SK SM UA VA XK',
   LATIN =
@@ -69,9 +71,9 @@ export function situation({
     fresh = (...k) => events.filter((e) => k.includes(e.type) && e.first > ago(1)).length;
   const pub = (x) => x.pub,
     when = (x) => x.at,
-    day = (x) => x.pub && `${x.pub}T12:00:00Z`,
-    added = (x) => `${x.added}T12:00:00Z`,
-    told = press.filter((p) => p.at > ago(75)),
+    day = pub,
+    added = (x) => x.added,
+    told = press.filter((p) => p.at > ago(LATE)),
     vital = told.filter((p) => ESSENTIAL.has(sectorOf(p))),
     grave = vulns.filter((v) => v.s >= 9 && v.pub),
     studies = events.filter((e) => e.type === 'report' || e.type === 'apt' || e.type === 'malware'),
@@ -102,7 +104,9 @@ export function situation({
     ['news', ...two(news, when), null],
   ];
   const active = new Array(WEEKS).fill(null).map(() => new Set());
-  for (const c of claims) {
+  // Weeks are only compared within the tracker that covers them all: the second one is too recent.
+  const steady = claims.filter((c) => !c.srcs || c.srcs.some((x) => x[0] === 'rlive'));
+  for (const c of steady) {
     const w = Math.floor((now - Date.parse(c.pub)) / (7 * DAY));
     if (w >= 0 && w < WEEKS) active[WEEKS - 1 - w].add(c.g);
   }
@@ -115,9 +119,9 @@ export function situation({
       ),
     ],
     ['exploit', weekly(kev.map(added), now)],
-    ['ransom', weekly(claims.map(pub), now)],
+    ['ransom', weekly(steady.map(pub), now)],
     ['groups', active.map((s) => s.size)],
-    ['vital', weekly(claims.filter((c) => ESSENTIAL.has(c.sector)).map(pub), now)],
+    ['vital', weekly(steady.filter((c) => ESSENTIAL.has(c.sector)).map(pub), now)],
   ].map(([k, w]) => ({ k, v: rank(w), w }));
   const known = axes.filter((a) => a.v !== null),
     week = events.filter((e) => e.pub > ago(7)),
@@ -136,7 +140,7 @@ export function situation({
     regions: Object.fromEntries(
       Object.entries(REGIONS).map(([k, l]) => {
         const mine = claims.filter((c) => l.includes(c.cc)),
-          w = weekly(mine.map(pub), now),
+          w = weekly(steady.filter((c) => l.includes(c.cc)).map(pub), now),
           in30 = mine.filter((c) => c.pub > ago(30)),
           most = (f) => {
             const m = new Map();
@@ -150,7 +154,7 @@ export function situation({
             w,
             n30: in30.length,
             p30: mine.filter((c) => c.pub <= ago(30) && c.pub > ago(60)).length,
-            inc30: press.filter((p) => p.at > ago(30) && l.includes(p.cc)).length,
+            inc30: told.filter((p) => p.pub > ago(30) && l.includes(p.cc)).length,
             cc: most('cc'),
             g: most('g'),
             sec: most('sector'),

@@ -242,7 +242,7 @@ const T = {
   failed: ['This data could not be loaded. The last copy may be unavailable or your connection interrupted.', 'Ces données n’ont pas pu être chargées. La dernière copie est peut-être indisponible, ou votre connexion interrompue.'],
   retry: ['Try again', 'Réessayer'],
   stale: ['Data last refreshed {t}. Collection may be interrupted.', 'Dernière actualisation {t}. La collecte est peut-être interrompue.'],
-  updated: ['Updated {t}', 'Actualisé {t}'],
+  updated: ['Last collection {t}', 'Dernière collecte {t}'],
   none: ['Nothing matches these filters.', 'Rien ne correspond à ces filtres.'],
   reset: ['Clear filters', 'Effacer les filtres'],
   more: ['Show {n} more', 'Afficher {n} de plus'],
@@ -1071,7 +1071,7 @@ const T = {
   mx_assets_s: ['Types of equipment described by MITRE ATT&CK for ICS', 'Types d’équipements décrits par MITRE ATT&CK pour ICS'],
   mx_note: ['© 2026 The MITRE Corporation. ATT&CK® is a registered trademark of The MITRE Corporation, reproduced with its permission. Descriptions are left in English so as not to distort them.', '© 2026 The MITRE Corporation. ATT&CK® est une marque déposée de The MITRE Corporation, reproduite avec son autorisation. Les descriptions sont laissées en anglais pour ne pas les déformer.'],
   // ── malware
-  ma_k1: ['Families described', 'Familles décrites'],
+  ma_k1: ['Known families', 'Familles connues'],
   ma_k2: ['With command servers online', 'Avec des serveurs de commande en ligne'],
   ma_k3: ['Ransomware with claims', 'Rançongiciels avec revendications'],
   ma_k4: ['Named in an investigation', 'Cités dans une enquête'],

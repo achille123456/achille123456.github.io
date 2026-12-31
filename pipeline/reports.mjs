@@ -1,4 +1,6 @@
 /** Weekly and monthly reports, worked out from what was collected. Nothing is estimated: a missing figure stays missing. */
+import { LATE } from './situation.mjs';
+
 const DAY = 864e5,
   iso = (t) => new Date(t).toISOString();
 const tally = (l) => {
@@ -57,7 +59,9 @@ export function reports({ now, claims, press, vulns, news, groups, attack }) {
         in0 = (d) => full && d >= iso(s.prev) && d < iso(cut);
       const c1 = claims.filter((c) => in1(c.pub)),
         c0 = claims.filter((c) => in0(c.pub)),
-        p1 = press.filter((p) => in1(p.at)),
+        // The same rule as everywhere else: a recent article about a recent attack.
+        near = (p, from) => p.at > iso(from - LATE * DAY),
+        p1 = press.filter((p) => in1(p.pub) && near(p, s.from)),
         k1 = vulns.filter((v) => v.a && in1(`${v.a}T12:00:00.000Z`)),
         days = Object.entries(attack).filter(([d]) => in1(`${d}T12:00:00.000Z`)),
         active = tally(c1.map((c) => c.g)),
@@ -70,7 +74,7 @@ export function reports({ now, claims, press, vulns, news, groups, attack }) {
         to: iso(s.to - DAY).slice(0, 10),
         open: open ? 1 : undefined,
         claims: [c1.length, full ? c0.length : null],
-        press: [p1.length, full ? press.filter((p) => in0(p.at)).length : null],
+        press: [p1.length, full ? press.filter((p) => in0(p.pub) && near(p, s.prev)).length : null],
         kev: [k1.length, full ? vulns.filter((v) => v.a && in0(`${v.a}T12:00:00.000Z`)).length : null],
         news: news.filter((n) => in1(n.at)).length || undefined,
         attack: days.length
@@ -92,9 +96,9 @@ export function reports({ now, claims, press, vulns, news, groups, attack }) {
           .slice(0, 6)
           .map((v) => [v.c, `${v.ve} ${v.p}`.slice(0, 80), v.e]),
         told: p1
-          .sort((a, b) => (a.at < b.at ? 1 : -1))
+          .sort((a, b) => (a.pub < b.pub ? 1 : -1))
           .slice(0, 6)
-          .map((p) => [p.at.slice(0, 10), p.title, p.url, p.cc]),
+          .map((p) => [p.pub.slice(0, 10), p.title, p.url, p.cc]),
       };
     });
 }

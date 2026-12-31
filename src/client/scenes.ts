@@ -1,3 +1,4 @@
+import { moment } from './lib/data';
 /** The 3D scene of each page. */
 import { sector } from '../i18n';
 import type { Claim, Ev, Ip, Knowledge, News, Series, Vuln } from './lib/data';
@@ -7,7 +8,7 @@ import { ago, dayShort, defang, lang, num, pct, place, SOURCE, t } from './lib/f
 import { sky, type V3 } from './scene';
 import { C, clusters, helix, hilbert, lines, network, planet, towers } from './shapes';
 
-const age = (iso: string) => (Date.now() - Date.parse(iso)) / 864e5;
+const age = (iso: string) => (moment() - Date.parse(iso)) / 864e5;
 const fresh = (d: number): [V3, number, number] =>
   d < 1 ? [C.white, 5.6, 1] : d < 7 ? [C.red, 4, 0.6] : [C.deep, 3.1, 0.3];
 const hue = (c: V3) => {
@@ -110,7 +111,7 @@ export function flaws(all: Vuln[], open: (v: Vuln) => void) {
     n = l.length,
     d = (v: Vuln) => Date.parse(v.a ?? v.pub ?? '2022-01-01'),
     old = Date.parse('2021-10-01'),
-    span = Date.now() - old;
+    span = moment() - old;
   const paint = (i: number): [V3, number, number] => {
     const v = l[i];
     return [
@@ -206,7 +207,7 @@ export function flaws(all: Vuln[], open: (v: Vuln) => void) {
       helix(
         't',
         t('z_time'),
-        l.map((v) => Math.max(Date.now() - 365 * 864e5, d(v))),
+        l.map((v) => Math.max(moment() - 365 * 864e5, d(v))),
         paint,
         dayShort,
       ),

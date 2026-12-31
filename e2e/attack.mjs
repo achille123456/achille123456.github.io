@@ -9,6 +9,8 @@ import { serve } from '../scripts/serve.mjs';
 
 const PORT = 4410 + (process.pid % 500),
   ROOT = `http://localhost:${PORT}`;
+// PART=1/3 takes a third of the pages, so that a long run can be shared out.
+const PART = process.env.PART?.split('/').map(Number);
 const PAGES = [
   '/',
   '/incidents/',
@@ -47,7 +49,7 @@ const PAGES = [
   '/correlation/',
   '/reports/?p=7&a=all',
   '/ransomware/#lockbit',
-];
+].filter((_, i) => !PART || i % PART[1] === PART[0] - 1);
 const XSS = [
   '"><img src=x onerror=pwn(1)>',
   '<script>pwn(2)</script>',
@@ -188,7 +190,7 @@ for (const [name, change] of Object.entries(MODES))
         );
       assert.deepEqual([...new Set(all)], []);
       // Proof that the attack did reach the page, as harmless text.
-      if (name === 'appended') assert.ok(shown > 100, `attacks shown: ${shown}`);
+      if (name === 'appended') assert.ok(shown > 100 / (PART?.[1] ?? 1), `attacks shown: ${shown}`);
     });
 // The world pages read outside feeds in the browser: here every one of them has been taken over.
 test('world pages with poisoned feeds: nothing runs, no booby-trapped link, no foreign frame', async () => {

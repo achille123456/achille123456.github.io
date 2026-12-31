@@ -311,8 +311,8 @@ export function supply({ packs, vulns, actors, att, news, now }) {
     days: cal,
     byDay: cal.map((d) => packs.filter((p) => p.at.startsWith(d)).length),
     eco: top(tally(packs.map((p) => p.eco)), 8),
-    d7: packs.filter((p) => p.at.slice(0, 10) >= day(7)).length,
-    d30: packs.filter((p) => p.at.slice(0, 10) >= day(30)).length,
+    d7: packs.filter((p) => p.at.slice(0, 10) > day(7)).length,
+    d30: packs.filter((p) => p.at.slice(0, 10) > day(30)).length,
     flaws: vulns
       .filter((v) => BLOCKS.test(`${v.ve} ${v.p}`) && (v.k || v.pr <= 2 || v.s >= 9))
       .sort((a, b) => ((a.a ?? a.pub ?? '') < (b.a ?? b.pub ?? '') ? 1 : -1))

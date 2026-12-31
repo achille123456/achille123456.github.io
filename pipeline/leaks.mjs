@@ -69,13 +69,21 @@ export function key(name) {
     if (p.length > 1 && /^(com?|org|net|gov|gob|gouv|edu|ac)$/.test(p.at(-1))) p.pop();
     n = p.at(-1);
   }
-  return n
-    .replace(/\([^)]*\)/g, ' ')
-    .replace(
-      /\b(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|ag|sa|sas|sarl|srl|spa|bv|nv|plc|pty|group|the)\b/g,
-      ' ',
-    )
-    .replace(/[^a-z\d]/g, '');
+  return (
+    n
+      .replace(/\([^)]*\)/g, ' ')
+      // What the group adds to the name: "ACME - part 2", "ACME leaks", "ACME samples".
+      .replace(
+        /[\s\-–:]+((first|second|third|last|full|public)\s+)?(parts?(\s+\d+)?|samples?|leaks?|proofs?)\s*$/g,
+        ' ',
+      )
+      .replace(
+        /\b(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|ag|sa|sas|sarl|srl|spa|bv|nv|plc|pty|group|the)\b/g,
+        ' ',
+      )
+      // Letters of every alphabet: a Korean or an Arabic name is a name too.
+      .replace(/[^\p{L}\p{N}]/gu, '')
+  );
 }
 /** "Booba Project" for one tracker is "booba team" for the other. */
 const side = (g) =>
@@ -129,16 +137,27 @@ function trust(x) {
 export function gather(rlive, rlook) {
   const out = [],
     by = new Map(),
+    crews = new Map(),
+    // acme.com and acme.cl are two organisations, unless they bear the same name.
+    other = (o, x) => o.d && x.d && o.d !== x.d && (!o.v || !x.v || key(o.v) !== key(x.v)),
+    near = (o, t) => o.srcs.length === 1 && Math.abs(Date.parse(o.srcs[0][2]) - t) < 12 * HOUR,
     add = (x, src, url) => {
-      const ks = [...new Set([x.v && key(x.v), x.d && key(x.d)])].filter((k) => k && k.length > 2),
+      const long = (k) => k && k.length > (/^[\x00-\x7f]*$/.test(k) ? 2 : 1),
+        // "V&A Inc." leaves two letters: too short to compare, so the name is taken as it is written.
+        whole = x.v && !long(key(x.v)) ? `=${bare(x.v).trim()}` : null,
+        ks = [...new Set([x.v && key(x.v), x.d && key(x.d), whole])].filter(long),
         t = Date.parse(x.pub),
         g = side(x.g);
-      const twin = ks
-        .flatMap((k) => by.get(k) ?? [])
-        .find((o) => kin(o.side, g) && Math.abs(Date.parse(o.pub) - t) < 60 * DAY);
+      const twin =
+        ks
+          .flatMap((k) => by.get(k) ?? [])
+          .find((o) => kin(o.side, g) && !other(o, x) && Math.abs(Date.parse(o.pub) - t) < 60 * DAY) ??
+        // A masked name cannot be compared: the line of the other tracker, same group and same hours, is the same post.
+        (src === 'rlook' && crews.get(g)?.find((o) => (!o.v || !x.v) && near(o, t)));
       if (!twin) {
         const o = { ...x, n: x.n ?? [], side: g, srcs: [[src, url, x.pub]], ids: [x.id], again: [] };
         out.push(o);
+        if (src === 'rlive') (crews.get(g) ?? crews.set(g, []).get(g)).push(o);
         for (const k of ks) (by.get(k) ?? by.set(k, []).get(k)).push(o);
         return;
       }
@@ -146,7 +165,7 @@ export function gather(rlive, rlook) {
       if (twin.srcs.some((s) => s[0] === src)) twin.again.push(x.pub);
       else twin.srcs.push([src, url, x.pub]);
       if (x.pub < twin.pub) twin.pub = x.pub;
-      for (const f of ['cc', 'sector', 'd', 'k', 'z', 'press', 'at']) twin[f] ??= x[f] ?? null;
+      for (const f of ['v', 'cc', 'sector', 'd', 'k', 'z', 'press', 'at']) twin[f] ??= x[f] ?? null;
       twin.n = [...new Set([...(twin.n ?? []), ...(x.n ?? [])])].sort((a, b) => a - b);
       if (x.z > (twin.z ?? 0)) twin.z = x.z;
     };
@@ -159,7 +178,8 @@ export function gather(rlive, rlook) {
   return out;
 }
 
-export function leaks({ now, rlive, gone = [], rlook, press, book = {}, spoken, read }) {
+/** `lines` are those of gather(), completed here with their status, confidence and severity: the other pages read the same ones. */
+export function leaks({ now, rlive, gone = [], rlook, lines = gather(rlive, rlook), press, book = {}, spoken, read }) {
   const since = book.since ?? new Date(now).toISOString(),
     first = !book.since,
     h = Math.floor(now / HOUR),
@@ -169,7 +189,7 @@ export function leaks({ now, rlive, gone = [], rlook, press, book = {}, spoken, 
   for (const p of press)
     for (const k of [p.k && `k${p.k}`, p.victim && key(p.victim).length > 4 && `n${key(p.victim)}`])
       if (k) (at.get(k) ?? at.set(k, []).get(k)).push(p);
-  const rows = gather(rlive, rlook);
+  const rows = [...lines];
   for (const x of rows) {
     const t = Date.parse(x.pub),
       near = [...new Set([...(at.get(`k${x.k}`) ?? []), ...(x.v ? (at.get(`n${key(x.v)}`) ?? []) : [])])].filter(

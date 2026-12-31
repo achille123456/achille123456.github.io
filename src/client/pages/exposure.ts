@@ -3,7 +3,7 @@ import { path } from '../../i18n';
 import { product } from '../desk';
 import { asset, concerns, inNet, under, type Asset } from '../lib/assets';
 import { bars, figure } from '../lib/charts';
-import { load, type Claim, type Infra, type Ip, type Ransom, type Vuln } from '../lib/data';
+import { load, type Claim, type Infra, type Ip, type Ransom, type Vuln, moment } from '../lib/data';
 import { $, fill, h, out, type Child } from '../lib/dom';
 import { groupName, priTag } from '../lib/events';
 import { ago, day, defang, HUE, lang, num, t } from '../lib/fmt';
@@ -167,7 +167,7 @@ export default async function (app: HTMLElement) {
     load<{ at: string; rows: Ip[] }>('ips.json'),
   ]);
   $('#stamp')!.textContent = t('updated', { t: ago(P.at) });
-  const now = Date.now(),
+  const now = moment(),
     kev = vulns.filter((v) => v.k),
     net = kev.filter((v) => v.av === 'NETWORK').sort((a, b) => ((a.a ?? '') < (b.a ?? '') ? 1 : -1)),
     since = (d: number) => net.filter((v) => v.a && now - Date.parse(v.a) < d * DAY),

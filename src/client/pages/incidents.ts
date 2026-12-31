@@ -1,6 +1,6 @@
 import type { AttackKind, Ev } from '../lib/data';
 import { KINDS, kindsOf, w } from '../lib/attack';
-import { load, watch } from '../lib/data';
+import { load, watch, moment } from '../lib/data';
 import { $, h } from '../lib/dom';
 import { detail, dialog, headline, row } from '../lib/events';
 import { ago, place, SOURCE, t } from '../lib/fmt';
@@ -98,7 +98,7 @@ export default async function (app: HTMLElement) {
   );
   let shown: Ev[] = [];
   function draw(v = f.read()) {
-    const since = Date.now() - (v.p === 'h' ? 36e5 : Number(v.p) * 864e5),
+    const since = moment() - (v.p === 'h' ? 36e5 : Number(v.p) * 864e5),
       q = fold(v.q);
     shown = events.filter(
       (e) =>

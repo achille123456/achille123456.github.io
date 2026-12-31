@@ -1,5 +1,5 @@
 import { follow, keep } from '../lib/shelf';
-import { load, type Actor, type Infra, type Knowledge, type News, type Ransom } from '../lib/data';
+import { load, type Actor, type Infra, type Knowledge, type News, type Ransom, moment } from '../lib/data';
 import { $, fill, h, out, s } from '../lib/dom';
 import { facts } from '../lib/events';
 import { bars, figure } from '../lib/charts';
@@ -538,7 +538,7 @@ export default async function (app: HTMLElement) {
     if (now) show(now, false);
   }
   /** Signs of the last 90 days. Each kind keeps its own column. */
-  const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10),
+  const since = new Date(moment() - 90 * 864e5).toISOString().slice(0, 10),
     signs = K.actors
       .map((a) => {
         const inv = K.reports.filter((r) => r.act?.includes(a.id) && r.at && r.at >= since),

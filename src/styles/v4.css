@@ -1201,3 +1201,47 @@ blockquote {
     grid-template-columns: 1fr;
   }
 }
+
+/* ── how fresh the data are ── */
+.asof {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--ink);
+}
+button.asof {
+  min-height: 26px;
+  margin-inline-start: 6px;
+  padding: 2px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  cursor: pointer;
+}
+button.asof:hover {
+  border-color: var(--dim);
+}
+.asof::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.asof[data-s='link']::before,
+.asof[data-s='part']::before,
+.asof[data-s='old']::before {
+  background: var(--warn);
+}
+.asof[data-s='down']::before {
+  background: var(--crit);
+}
+.freshes small {
+  display: block;
+  color: var(--dim);
+}
+.freshes :is(th, td) {
+  white-space: normal;
+}

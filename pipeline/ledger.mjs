@@ -10,7 +10,8 @@ export function ledger(events, book, now) {
     iso = (h) => new Date(h * H).toISOString(),
     seen = {};
   for (const e of events) {
-    const old = book?.seen?.[e.id],
+    // A claim first read by one tracker keeps its history when the other one gives it a new number.
+    const old = [e.id, ...(e.ids ?? [])].map((i) => book?.seen?.[i]).find(Boolean),
       // [hour of the first collection or 0, status, former status, hour of the change]
       now1 = old ? [...old] : [start ? 0 : hour, e.status];
     // The same headline read more finely is not news: only another source changes what is known.
@@ -20,6 +21,7 @@ export function ledger(events, book, now) {
       now1[3] = hour;
       now1[1] = e.status;
     }
+    delete e.ids;
     seen[e.id] = now1;
     if (now1[0]) e.first = iso(now1[0]);
     if (now1[2]) e.was = [now1[2], iso(now1[3])];

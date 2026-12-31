@@ -1,5 +1,5 @@
 import { bars, figure } from '../lib/charts';
-import { load, watch, type News, type Summary } from '../lib/data';
+import { load, watch, type News, type Summary, moment } from '../lib/data';
 import { $, h, out } from '../lib/dom';
 import { dialog, facts } from '../lib/events';
 import { ago, HUE, lang, num, place, SOURCE, t, when } from '../lib/fmt';
@@ -86,7 +86,7 @@ export default async function (app: HTMLElement) {
   ]);
   const count = (f: (n: News) => string[]) => {
     const m = new Map<string, number>(),
-      since = Date.now() - 30 * 864e5;
+      since = moment() - 30 * 864e5;
     for (const n of items) if (!n.off && Date.parse(n.at) >= since) for (const k of f(n)) m.set(k, (m.get(k) ?? 0) + 1);
     return [...m].sort((a, b) => b[1] - a[1]);
   };
@@ -149,7 +149,7 @@ export default async function (app: HTMLElement) {
   );
   function draw(v = f.read()) {
     const q = fold(v.q),
-      since = v.p ? Date.now() - Number(v.p) * 864e5 : 0;
+      since = v.p ? moment() - Number(v.p) * 864e5 : 0;
     const l = items.filter(
       (n) =>
         // What says nothing of a threat is put aside, and shown only when asked for.

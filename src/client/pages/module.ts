@@ -1,3 +1,4 @@
+import { load, watch, type Summary } from '../lib/data';
 import { h, $, fill } from '../lib/dom';
 import { t } from '../lib/fmt';
 const app = $('#app')!;
@@ -56,4 +57,13 @@ async function start() {
     );
   }
 }
-void start();
+/** Next to the date of the page: whether what it is made of is up to date. */
+async function state(S: Summary) {
+  const { freshTag } = await import('../lib/fresh'),
+    tag = freshTag(S.srcs, app.dataset.page!);
+  if (tag) fill($('#state')!, tag);
+}
+void start().then(() => {
+  load<Summary>('summary.json').then(state, () => {});
+  watch<Summary>('summary.json', (s) => void state(s));
+});

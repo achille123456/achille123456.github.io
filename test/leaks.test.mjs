@@ -185,3 +185,22 @@ test('the feeds are well-formed whatever the names contain', () => {
   assert.doesNotMatch(x, /<script/i);
   assert.doesNotMatch(x, /&(?!amp;|lt;|gt;|quot;|#)/);
 });
+test('one post read twice counts once: other alphabets, parts, masked names; two organisations stay two', () => {
+  const a = (o) => line(o),
+    b = (o) => ({ ...line(o), id: 'rk-00000000000001', url: undefined, k: null, ...o });
+  assert.notEqual(key('굿닥'), '');
+  assert.notEqual(key('굿닥'), key('신영'));
+  assert.equal(key('ACME Ltd - part 2'), key('acme'));
+  assert.equal(key('Comcast - Sample'), key('Comcast'));
+  const t = '2026-12-20T10:00:00.000Z',
+    t2 = '2026-12-20T13:00:00.000Z',
+    far = '2026-12-23T13:00:00.000Z';
+  assert.equal(gather([a({ v: '굿닥', d: null, pub: t })], [b({ v: '굿닥', d: null, pub: t2 })]).length, 1);
+  assert.equal(gather([a({ v: 'Acme', pub: t })], [b({ v: null, d: null, pub: t2 })]).length, 1, 'masked, same hours');
+  assert.equal(gather([a({ v: 'Acme', pub: t })], [b({ v: null, d: null, pub: far })]).length, 2, 'masked, days later');
+  assert.equal(
+    gather([a({ v: 'Acme SA', d: 'acme.com', pub: t }), a({ id: 'rw-2', v: 'Acme Chile', d: 'acme.cl', pub: t2 })], [])
+      .length,
+    2,
+  );
+});
