@@ -287,6 +287,29 @@ test('early look at zero-days: five steps, a step without a date says so, the de
   assert.deepEqual(log, []);
   await c.close();
 });
+test('early look at ATT&CK: mobile, a sector, two groups compared, defences in the sheet, a layer for the Navigator', async () => {
+  const { p, c, log } = await open('/fr/mitre-attack/?g=g:G0016&vs=g:G0007', { wait: 1500 });
+  const key = (await p.locator('.mxkey').innerText()).match(/: (\d+)/g).map((x) => +x.slice(2)),
+    shown = +(await p.locator('.count').innerText()).split(' ')[0];
+  assert.equal(key.length, 3);
+  assert.equal(key[0] + key[1] + key[2], shown);
+  const [file] = await Promise.all([p.waitForEvent('download'), p.getByText('Couche ATT&CK Navigator').click()]),
+    layer = JSON.parse(readFileSync(await file.path(), 'utf8'));
+  assert.equal(layer.domain, 'enterprise-attack');
+  assert.ok(
+    layer.techniques.length >= shown && layer.techniques.every((x) => /^T\d{4}(\.\d{3})?$/.test(x.techniqueID)),
+  );
+  await p.locator('select[name=vs]').selectOption('');
+  await p.locator('select[name=g]').selectOption('s:health');
+  assert.match(await p.locator('.mxkey').innerText(), /Établie à partir des \d+ groupes/);
+  await p.locator('select[name=g]').selectOption('');
+  await p.locator('select[name=m]').selectOption('mob');
+  await p.locator('.mx button').first().click();
+  await p.locator('.shield h3').first().waitFor();
+  assert.match(await p.locator('dialog[open]').innerText(), /Comment la limiter[\s\S]+Comment la détecter/);
+  assert.deepEqual(log, []);
+  await c.close();
+});
 test('early look at my watch: following a country lists its events, notes stay, nothing leaves the browser', async () => {
   const { p, c, log } = await open('/fr/ma-veille/', { wait: 1500 }),
     sent = [];

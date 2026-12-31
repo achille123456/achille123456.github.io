@@ -509,13 +509,31 @@ export interface Campaigns {
   camps: Camp[];
   reports: Report[];
 }
-type Tech = [id: string, name: string, tactics: string[], what: string, groups: number, camps: number, soft: number];
+type Tech = [
+  id: string,
+  name: string,
+  tactics: string[],
+  what: string,
+  groups: number,
+  camps: number,
+  soft: number,
+  on: string[],
+];
 export interface Matrix {
   at: string;
   ent: { tactics: [string, string, string][]; tech: Tech[] };
   ics: { tactics: [string, string, string][]; tech: Tech[]; assets: { id: string; name: string; what: string }[] };
   soft: [string, string, 0 | 1, string[]][];
+  mob: { tactics: [string, string, string][]; tech: Tech[] };
   gics: [string, string, string[], string[]][];
+  gmob: [string, string, string[], string[]][];
+  /** Sectors named in the studies of each group. */
+  sec: Record<string, string[]>;
+}
+export interface Defend {
+  at: string;
+  cure: [id: string, name: string, what: string][];
+  by: Record<string, { m: [id: string, how: string][]; d: [id: string, name: string, on: string[], data: string[]][] }>;
 }
 export interface Ot {
   at: string;

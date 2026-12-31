@@ -716,3 +716,71 @@ textarea {
   box-shadow: inset 3px 0 #2ee08f;
   color: #a7f3cd;
 }
+/* ── ATT&CK: two matrices compared, defences of a technique ── */
+.mxkey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 10px 0;
+  font-size: 14px;
+  color: var(--soft);
+}
+.mxkey:empty {
+  display: none;
+}
+.mxkey b {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 6px;
+  color: #02130c;
+}
+.mxkey .a b {
+  background: #6fb8ff;
+}
+.mxkey .b b {
+  background: #f3d250;
+}
+.mxkey .ab b {
+  background: #2ee08f;
+}
+.mx button.m1 {
+  background: #14406b;
+  border-color: #6fb8ff;
+}
+.mx button.m2 {
+  background: #4b3e0a;
+  border-color: #f3d250;
+}
+.mx button.m3 {
+  background: #0b5636;
+  border-color: #2ee08f;
+}
+.shield h3 {
+  margin-top: 18px;
+}
+.cures {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+}
+.cures li {
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  font-size: 14px;
+}
+.cures .mono {
+  font-weight: 400;
+  font-size: 12px;
+  color: var(--dim);
+}
+.cures p {
+  margin-top: 4px;
+  color: var(--soft);
+}
+.cures > li {
+  min-width: 0;
+}
+.dossier > h3.sec {
+  font-size: 19px;
+}

@@ -10,7 +10,7 @@ const ALL = [
 ] as const;
 export type Module = (typeof ALL)[number];
 /** Written but not finished: no page, no menu entry, no link until they work and are tested. */
-const SOON: readonly string[] = ['copilot', 'exposure', 'cloud', 'mobile', 'sbom'];
+const SOON: readonly string[] = ['copilot', 'exposure', 'sbom'];
 export const open = (m: string) => !SOON.includes(m);
 export const MODULES: readonly Module[] = ALL.filter(open);
 const SLUG: Record<Module, P> = {
