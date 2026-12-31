@@ -5,7 +5,7 @@
 import { readFileSync } from 'node:fs';
 import { sha } from './clean.mjs';
 import { ofDomain } from './countries.mjs';
-import { QUIET } from './quiet-list.mjs';
+import { KNOWN, QUIET } from './quiet-list.mjs';
 import { key } from './leaks.mjs';
 
 const FIXED = JSON.parse(readFileSync(new URL('./corrections.json', import.meta.url), 'utf8'));
@@ -32,7 +32,7 @@ export function hush(state) {
       ...(state.rlook?.data?.items ?? []),
       ...(state.rpress?.data?.items ?? []),
     ],
-    known = new Set([...(state.quiet?.marks ?? []), ...all.filter(quiet).flatMap(marks)]),
+    known = new Set([...KNOWN, ...(state.quiet?.marks ?? []), ...all.filter(quiet).flatMap(marks)]),
     // The same name with a known seat in another country is another organisation.
     keep = (c) => !quiet(c) && (landOf(c) || !marks(c).some((m) => known.has(m))),
     each = (o) => Object.fromEntries(Object.entries(o).map(([k, l]) => [k, l.filter(keep)])),

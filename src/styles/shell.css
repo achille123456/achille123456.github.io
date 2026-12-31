@@ -1209,9 +1209,11 @@ kbd {
   max-width: 120ch;
 }
 @media (min-width: 901px) {
-  .top .brand,
-  .top .lang {
+  .top .brand {
     display: none;
+  }
+  .top .lang + .lang {
+    margin-inline-start: -8px;
   }
 }
 @media (max-width: 1640px) {
@@ -1220,6 +1222,7 @@ kbd {
   }
 }
 @media (max-width: 1500px) {
+  .slogan,
   .alg,
   .lookup kbd {
     display: none;
@@ -1229,7 +1232,6 @@ kbd {
   }
 }
 @media (max-width: 1220px) {
-  .slogan,
   .clocks {
     display: none;
   }
@@ -1272,9 +1274,6 @@ kbd {
   }
   .rail .here ul {
     display: none;
-  }
-  .top .lang {
-    display: block;
   }
 }
 @media (max-width: 900px) {

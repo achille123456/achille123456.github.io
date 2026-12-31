@@ -664,7 +664,14 @@ test('early look at the other language: same page, same item, same filters, and 
 });
 test('early look at Arabic: from right to left, nothing left in English, same item from one language to the other', async () => {
   const { p, c, log } = await open('/fr/secteurs/?zone=maghreb#telecom', { wait: 800 });
-  await p.locator('a[hreflang=ar]:visible').first().click();
+  // At the top of the page at every width: nobody scrolls a menu to find their language.
+  const size = p.viewportSize();
+  for (const width of [360, 820, 1000, 1366, 1920]) {
+    await p.setViewportSize({ width, height: 700 });
+    for (const l of ['ar', 'en']) assert.ok(await p.locator(`.top a[hreflang=${l}]`).isVisible(), `${l} at ${width}`);
+  }
+  await p.setViewportSize(size);
+  await p.locator('.top a[hreflang=ar]').click();
   await p.waitForURL('**/ar/sectors/**');
   assert.match(p.url(), /\/ar\/sectors\/\?zone=maghreb#telecom$/);
   await p.waitForTimeout(800);

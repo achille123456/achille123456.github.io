@@ -8,11 +8,11 @@ import { blows, draw } from '../src/client/volley.ts';
 
 const NOW = Date.parse('2026-12-31T12:00:00Z');
 const line = (x) => ({
-  post_title: 'Cevital',
+  post_title: 'Exemple Foods',
   group_name: 'akira',
   discovered: '2025-08-13T12:06:49.482698+00:00',
   published: '2025-07-31T00:00:00+00:00',
-  website: 'cevital.com',
+  website: 'exemple-foods.com',
   country: 'DZ',
   activity: 'Agriculture and Food Production',
   description: 'We are going to upload company data soon.',
@@ -21,12 +21,15 @@ const line = (x) => ({
 });
 test('a line of the yearly files becomes a claim, without the address of the criminals', () => {
   const c = filed(line(), NOW);
-  assert.deepEqual([c.v, c.g, c.cc, c.d, c.pub.slice(0, 10)], ['Cevital', 'akira', 'DZ', 'cevital.com', '2025-08-13']);
+  assert.deepEqual(
+    [c.v, c.g, c.cc, c.d, c.pub.slice(0, 10)],
+    ['Exemple Foods', 'akira', 'DZ', 'exemple-foods.com', '2025-08-13'],
+  );
   assert.ok(!JSON.stringify(c).includes('onion'));
-  assert.equal(atob(c.url.split('/id/')[1]), 'Cevital@akira');
+  assert.equal(atob(c.url.split('/id/')[1]), 'Exemple Foods@akira');
   // The national domain wins, and a name that is a website gives it.
   assert.equal(filed(line({ post_title: 'INAPI', website: 'www.inapi.cl/en/about' }), NOW).cc, 'CL');
-  assert.equal(filed(line({ post_title: 'asjp.cerist.dz sell', website: '', country: '' }), NOW).cc, 'DZ');
+  assert.equal(filed(line({ post_title: 'depot.exemple.dz sell', website: '', country: '' }), NOW).cc, 'DZ');
 });
 test('a name that is held back takes its page with it', () => {
   const c = filed(line({ post_title: 'John Smith', website: '', activity: 'Not Found' }), NOW);
@@ -54,7 +57,7 @@ test('years are read once, a failing year keeps what it had, and nothing recent 
   assert.equal(a.n, 13);
   assert.deepEqual(
     a.data.years[2026].map((c) => c.v),
-    ['Cevital'],
+    ['Exemple Foods'],
   );
   asked.length = 0;
   await run({ rpast: { data: a.data } }, NOW + 864e5);
@@ -65,7 +68,7 @@ test('the yearly files never repeat a month already held, nor a claim told twice
   const l = older(
     {
       2026: [c('a', '2026-01-05', 'a.dz'), c('b', '2026-02-05', 'b.dz')],
-      2024: [c('c', '2024-12-28', 'asjp.cerist.dz'), c('d', '2024-12-24', 'asjp.cerist.dz')],
+      2024: [c('c', '2024-12-28', 'depot.exemple.dz'), c('d', '2024-12-24', 'depot.exemple.dz')],
     },
     [{ id: 'z' }],
     ['2026-02'],
