@@ -929,3 +929,112 @@ textarea {
     overflow-wrap: anywhere;
   }
 }
+/* ── lists compared in the browser: components, assets ── */
+.vd {
+  display: inline-block;
+  padding: 2px 9px;
+  border: 1px solid var(--edge);
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--soft);
+}
+.vd.pr1 {
+  border-color: #ff4f5a;
+  background: #ff4f5a24;
+  color: #ffc4c8;
+}
+.vd.pr2,
+.vd.pr3 {
+  border-color: #b8901c;
+  background: #e9b93518;
+  color: #ffdc7c;
+}
+.dropzone {
+  border-style: dashed;
+}
+.dropzone[data-over] {
+  border-color: var(--dz);
+  background: #0a2b1c;
+}
+.dropin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-top: 14px;
+}
+.dropin .cta {
+  display: inline-flex;
+  align-items: center;
+  height: 44px;
+  padding: 0 20px;
+  color: #fff;
+  font-size: 15px;
+  cursor: pointer;
+}
+.dropin .mini {
+  min-height: 44px;
+}
+.dropin input:focus-visible + .cta {
+  outline: 2px solid var(--dz);
+  outline-offset: 3px;
+}
+.console {
+  overflow-x: auto;
+  margin: 10px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r2);
+  background: #010d08;
+  font-size: 14px;
+}
+.ask textarea {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r2);
+  background: #010d08;
+  color: var(--ink);
+  font: 15px/1.5 var(--mono, ui-monospace, monospace);
+  resize: vertical;
+}
+.hits {
+  display: grid;
+  gap: 8px;
+  margin: 8px 0;
+}
+.hits li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+.hits small {
+  flex-basis: 100%;
+}
+.lookups {
+  display: block;
+  margin-top: 8px;
+  font-size: 13.5px;
+}
+
+/* A form of two lists, and room between a sentence and what it introduces. */
+.asks.lone {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.asks .note,
+.dropzone .note {
+  margin-top: 4px;
+}
+.vd + a,
+td > a + small.cut {
+  margin-left: 8px;
+}
+td > .vd + p,
+td > .vd + small {
+  display: block;
+  margin-top: 8px;
+}

@@ -48,32 +48,45 @@ export const kev = {
 
 const NVD = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
 const VECTORS = ['NETWORK', 'ADJACENT_NETWORK', 'ADJACENT', 'LOCAL', 'PHYSICAL'];
-/** Affected versions, in a short readable form. */
+/**
+ * Affected versions, in a short readable form. A record often names other products that carry the flawed one, each with its
+ * own numbers: as soon as there are two, every range bears the name of its product ("log4j : < 2.15.0").
+ */
 export function versions(c) {
-  const out = new Set(),
-    put = (from, mark, to) => {
+  const out = new Map(),
+    put = (from, mark, to, of) => {
       const a = text(from, 24).replace(/^(0|n\/a|\*|-|unspecified)$/i, ''),
-        b = text(to, 24);
-      if (b) out.add(`${a ? `${a} → ` : ''}${mark} ${b}`);
-      else if (a) out.add(a);
+        b = text(to, 24).replace(/^\*$/, ''),
+        v = b ? `${a ? `${a} → ` : ''}${mark} ${b}` : a;
+      if (v) out.set(`${of}|${v}`, [of, v]);
     };
   for (const n of list(c?.configurations).flatMap((x) => list(x.nodes)))
     for (const m of list(n.cpeMatch, 60)) {
       if (!m.vulnerable) continue;
+      const [, , , , of, exact] = String(m.criteria).split(/(?<!\\):/),
+        name = text(of, 40).replace(/\\/g, '').replace(/_/g, ' ');
       if (m.versionEndExcluding || m.versionEndIncluding)
         put(
           m.versionStartIncluding ?? m.versionStartExcluding,
           m.versionEndExcluding ? '<' : '≤',
           m.versionEndExcluding ?? m.versionEndIncluding,
+          name,
         );
-      else put(String(m.criteria).split(':')[5]);
+      else put(exact, '', '', name);
     }
   if (!out.size)
-    for (const v of list(c?.affected)
-      .flatMap((a) => list(a.affectedData, 20))
-      .flatMap((d) => list(d.versions, 20)))
-      if (v.status === 'affected') put(v.version, v.lessThan ? '<' : '≤', v.lessThan ?? v.lessThanOrEqual);
-  return [...out].slice(0, 6);
+    for (const d of list(c?.affected).flatMap((a) => list(a.affectedData, 20)))
+      for (const v of list(d.versions, 20))
+        if (v.status === 'affected')
+          put(
+            v.version,
+            v.lessThan ? '<' : '≤',
+            v.lessThan ?? v.lessThanOrEqual,
+            text(d.product, 60).replace(/ : /g, ' '),
+          );
+  const all = [...out.values()],
+    many = new Set(all.map((x) => x[0])).size > 1;
+  return all.slice(0, 40).map(([of, v]) => (many ? `${of} : ${v}` : v));
 }
 export function nvdItem(c, now) {
   const m = c?.metrics ?? {},
@@ -115,7 +128,7 @@ export function nvdItem(c, now) {
 const nvdHeaders = (env) => (env.NVD_API_KEY ? { apiKey: env.NVD_API_KEY } : {});
 export const nvd = {
   id: 'nvd',
-  shape: 2,
+  shape: 3,
   name: 'NIST NVD',
   kind: 'vuln',
   home: 'https://nvd.nist.gov/',
@@ -144,7 +157,7 @@ export const nvd = {
 };
 export const nvdkev = {
   id: 'nvdkev',
-  shape: 2,
+  shape: 3,
   name: 'NIST NVD (KEV)',
   kind: 'vuln',
   parent: 'nvd',

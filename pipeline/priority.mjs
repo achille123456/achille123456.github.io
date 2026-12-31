@@ -63,5 +63,38 @@ export function rank(v, mine = {}) {
     known = parts.reduce((a, [, w, x]) => a + (x === null ? 0 : w), 0);
   return { score: Math.round((parts.reduce((a, [, w, x]) => a + w * (x ?? 0), 0) / known) * 100), known, parts };
 }
-/** First version that the source does not list as affected, for each branch. Nothing when it only gives affected ones. */
-export const fixedIn = (ver) => [...new Set((ver ?? []).map((x) => /(?:^|→ )< (.+)$/.exec(x)?.[1]).filter(Boolean))];
+const bits = (s) =>
+  String(s ?? '')
+    .toLowerCase()
+    .split(/[^a-z\d]+/)
+    .filter(Boolean);
+/** The ranges of the product itself come first, without its name. Those of the other products of the record keep theirs. */
+export function ranges(ver, ...names) {
+  const has = names.flatMap(bits),
+    own = [],
+    rest = [];
+  for (const x of ver ?? []) {
+    const i = x.indexOf(' : ');
+    if (i < 0) own.push(x);
+    else {
+      const w = bits(x.slice(0, i)).filter((y) => !/^(software|firmware)$/.test(y));
+      // "log4j" is the product "Log4j2"; "http server" is not "Oracle", whatever else the record says.
+      if (w.length && w.every((y) => has.some((z) => z === y || (y.length > 3 && z.replace(/\d+$/, '') === y))))
+        own.push(x.slice(i + 3));
+      else rest.push(x);
+    }
+  }
+  return [...new Set([...own, ...rest])].slice(0, 6);
+}
+/**
+ * First version that the source does not list as affected, for each branch. Nothing when it only gives affected ones.
+ * A range that bears the name of another product says nothing of this one.
+ */
+export const fixedIn = (ver) => [
+  ...new Set(
+    (ver ?? [])
+      .filter((x) => !x.includes(' : '))
+      .map((x) => /(?:^|→ )< (.+)$/.exec(x)?.[1])
+      .filter(Boolean),
+  ),
+];

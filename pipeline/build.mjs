@@ -28,7 +28,7 @@ import {
   supply,
   trends,
 } from './modules.mjs';
-import { eventPriority, priority } from './priority.mjs';
+import { eventPriority, priority, ranges } from './priority.mjs';
 import { fields } from './fields.mjs';
 import { ledger, pulse } from './ledger.mjs';
 import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
@@ -855,7 +855,7 @@ export function build(
       u: v.refs,
       adv: advOf.get(v.cve),
       vec: n?.vec ?? k[7] ?? undefined,
-      ver: n?.ver?.length ? n.ver : k[8]?.length ? k[8] : undefined,
+      ver: ranges(n?.ver?.length ? n.ver : k[8], v.vendor, v.product),
       do: v.todo || undefined,
       ...more(v.cve, n?.poc || k[9]),
     };
@@ -879,10 +879,11 @@ export function build(
         u: v.refs,
         adv: advOf.get(v.cve),
         vec: v.vec ?? undefined,
-        ver: v.ver?.length ? v.ver : undefined,
+        ver: ranges(v.ver, v.vendor, v.product),
         ...more(v.cve, v.poc),
       });
   for (const v of vulns) {
+    if (!v.ver.length) delete v.ver;
     const [level, why] = priority(v, now);
     v.pr = level;
     v.wy = why;

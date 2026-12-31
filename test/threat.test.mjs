@@ -12,7 +12,8 @@ import {
 } from '../pipeline/connectors/threat.mjs';
 import { spoken } from '../pipeline/connectors/crime.mjs';
 import { build } from '../pipeline/build.mjs';
-import { eventPriority, fixedIn, priority, rank } from '../pipeline/priority.mjs';
+import { versions } from '../pipeline/connectors/gov.mjs';
+import { eventPriority, fixedIn, priority, ranges, rank } from '../pipeline/priority.mjs';
 import { guess } from '../pipeline/sectors.mjs';
 import { stateOf } from '../pipeline/state.mjs';
 import { EVIL, NOW } from './helpers.mjs';
@@ -265,4 +266,34 @@ test('score of a flaw: unknown answers are left out, proven use weighs most, the
 test('first version not affected: only read from an open limit, never guessed', () => {
   assert.deepEqual(fixedIn(['11.0 → < 11.4', '< 7.2', '≤ 3.3.5', '14.1', '< 7.2']), ['11.4', '7.2']);
   assert.deepEqual(fixedIn(undefined), []);
+});
+
+test('versions: a range is never lent to another product of the same record', () => {
+  const m = (of, o) => ({ vulnerable: true, criteria: `cpe:2.3:a:x:${of}:${o.v ?? '*'}:*:*:*:*:*:*:*`, ...o }),
+    rec = (...l) => ({ configurations: [{ nodes: [{ cpeMatch: l }] }] });
+  // One product: nothing to tell apart.
+  assert.deepEqual(versions(rec(m('micollab', { versionEndExcluding: '9.8' }), m('micollab', { v: '10.0' }))), [
+    '< 9.8',
+    '10.0',
+  ]);
+  const v = versions(
+    rec(
+      m('openssl', { versionStartIncluding: '1.0.1', versionEndExcluding: '1.0.1g' }),
+      m('filezilla_server', { versionEndExcluding: '0.9.44' }),
+      m('splunk\\:x', { v: '6.0' }),
+    ),
+  );
+  assert.deepEqual(v, ['openssl : 1.0.1 → < 1.0.1g', 'filezilla server : < 0.9.44', 'splunk:x : 6.0']);
+  const own = ranges(v, 'OpenSSL', 'OpenSSL');
+  assert.deepEqual(own, ['1.0.1 → < 1.0.1g', 'filezilla server : < 0.9.44', 'splunk:x : 6.0']);
+  assert.deepEqual(fixedIn(own), ['1.0.1g']);
+  assert.deepEqual(ranges(['log4j : < 2.15.0', 'vcenter server : 7.0'], 'Apache', 'Log4j2'), [
+    '< 2.15.0',
+    'vcenter server : 7.0',
+  ]);
+  assert.deepEqual(
+    ranges(['adaptive security appliance software : < 9.16'], 'Cisco', 'Adaptive Security Appliance (ASA)'),
+    ['< 9.16'],
+  );
+  assert.deepEqual(ranges(undefined, 'a', 'b'), []);
 });

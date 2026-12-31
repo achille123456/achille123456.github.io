@@ -296,6 +296,78 @@ test('early look at phishing: an address is checked here, never opened nor sent,
   assert.deepEqual(log, []);
   await c.close();
 });
+test('early look at the attack surface: my own list is compared here, a range and a product too, and nothing is sent', async () => {
+  const { p, c, log } = await open('/fr/surface-attaque/', { wait: 1200 }),
+    asked = [];
+  p.on('request', (r) => asked.push(r.url() + (r.postData() ?? '')));
+  const bad = JSON.parse(readFileSync('dist/v1/ips.json', 'utf8')).rows.find((r) => /^\d+(\.\d+){3}$/.test(r[0]))[0],
+    area = p.locator('.ask textarea');
+  await area.nth(0).fill(`${bad}/32\nexemple-introuvable-zz.dz\n<img src=x onerror=alert(1)>`);
+  await area.nth(1).fill('Cisco ASA 9.16.2\nLogiciel maison zz');
+  await p.locator('.ask .cta').click();
+  await p.waitForFunction(() => document.querySelector('.answer table'), null, { timeout: 25000 });
+  const s = await p.locator('.answer').innerText();
+  for (const x of [
+    /1 adresse signalée/,
+    /failles exploitées/,
+    /Rien de connu ici/,
+    /Non compris/,
+    /ne prouve pas que tout va bien/,
+  ])
+    assert.match(s, x);
+  assert.equal(await p.locator('.answer img').count(), 0);
+  assert.deepEqual(
+    asked.filter(
+      (u) => u.includes(bad) || /introuvable|maison|9\.16/i.test(u) || !u.startsWith(new URL(p.url()).origin),
+    ),
+    [],
+  );
+  const [f] = await Promise.all([
+    p.waitForEvent('download'),
+    p.locator('.answer .save button', { hasText: 'CSV' }).click(),
+  ]);
+  assert.ok(readFileSync(await f.path(), 'utf8').includes(bad));
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('early look at an SBOM: the example is said to be one, a real file is read here, a trapped one stays text', async () => {
+  const { p, c, log } = await open('/fr/sbom/', { wait: 1200 }),
+    asked = [];
+  p.on('request', (r) => asked.push(r.url()));
+  await p.locator('.dropin button').click();
+  let s = await p.locator('#app').innerText();
+  assert.match(s, /Exemple écrit pour cette page/);
+  assert.match(s, /1 composant est signalé comme malveillant/);
+  assert.match(s, /CVE-2021-44228/);
+  const put = async (name, x) => {
+    await p.locator('#bom').setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(x) });
+    await p.waitForTimeout(400);
+    return p.locator('#app').innerText();
+  };
+  s = await put('requirements.txt', 'flask==3.0.0\nrequests>=2\n');
+  assert.match(s, /Aucun composant de cette liste/);
+  assert.match(s, /pas un certificat de bonne santé/);
+  assert.match(await put('a.json', '{"a":'), /pas un JSON valide/);
+  assert.match(await put('bom.xml', '<bom/>'), /Format non reconnu/);
+  const x = '<img src=x onerror=alert(1)>';
+  s = await put(
+    'bom.json',
+    JSON.stringify({
+      bomFormat: 'CycloneDX',
+      specVersion: x,
+      metadata: { component: { name: x }, timestamp: x },
+      components: [
+        { name: x, version: x, supplier: { name: x }, licenses: [{ expression: x }], purl: `pkg:npm/${x}@1` },
+      ],
+      vulnerabilities: [{ id: `CVE-2021-44228${x}` }],
+    }),
+  );
+  assert.ok(s.includes(x));
+  assert.equal(await p.locator('#app img').count(), 0);
+  assert.deepEqual(asked, []);
+  assert.deepEqual(log, []);
+  await c.close();
+});
 test('early look at zero-days: five steps, a step without a date says so, the delay is worked out from two known dates', async () => {
   const { p, c, log } = await open('/fr/zero-days/', { wait: 1500 });
   await p.locator('td button.k').first().click();
@@ -698,8 +770,25 @@ test('when the collection stops, the header says so and nothing looks up to date
 });
 test('the pages say nothing of where the data is gathered, except in the legal notice and on each sheet', async () => {
   const { p, c } = await open('/');
-  for (const path of ['/', '/fr/', '/dark-web-leaks/', '/ransomware/', '/analytics/', '/fr/reports/', '/world/']) {
-    await p.goto(new URL(path, p.url()).href);
+  for (const path of [
+    '/',
+    '/fr/',
+    '/dark-web-leaks/',
+    '/ransomware/',
+    '/analytics/',
+    '/fr/rapports/',
+    '/world/',
+    '/fr/surface-attaque/',
+    '/fr/sbom/',
+    '/zero-days/',
+    '/fr/phishing-marques/',
+    '/copilot/',
+    '/fr/cloud-identite/',
+    '/global-situation/',
+    '/fr/mitre-attack/',
+  ]) {
+    const r = await p.goto(new URL(path, p.url()).href);
+    assert.equal(r.status(), 200, path);
     await p.waitForTimeout(700);
     const text = await p.locator('body').innerText();
     assert.doesNotMatch(text, /ransomware\.live|RansomLook|DShield|blocklist\.de|C2IntelFeeds/i, path);
