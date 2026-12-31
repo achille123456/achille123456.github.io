@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { crc32 } from 'node:zlib';
+import { docx } from '../src/client/lib/docx.ts';
+import { pharma } from '../src/client/lib/pharma.ts';
 import { pptx } from '../src/client/lib/pptx.ts';
+import { sheet } from '../src/client/lib/sheet.ts';
 
 /** Reads back a ZIP without compression, checking every size and checksum. */
 async function open(blob) {
@@ -87,4 +90,83 @@ test('hostile text stays text, and only web addresses become links', async () =>
   assert.doesNotMatch(all, /[\u0000-\u0008]/);
   assert.doesNotMatch(all, /ok\.example\/"/);
   assert.match(all, /&#60;\/a:t&#62;/);
+});
+
+const EVERY = [
+  { title: 'A', points: ['one', 'deux é'] },
+  {
+    title: 'B',
+    note: 'n',
+    bars: [
+      ['x', 3],
+      ['y', 0],
+    ],
+    color: '#ff4f5a',
+  },
+  { title: 'C', tiles: [['a', '1', null, '#ff4f5a']] },
+  { title: 'D', head: ['a', 'b'], wide: [2, 1], rows: [{ cells: ['v', 'z'], url: 'https://a.example/?a=1&b=2' }] },
+];
+const HOSTILE = [
+  {
+    title: '</w:t></w:p><script>alert(1)</script>',
+    note: '"><img src=x onerror=alert(1)>',
+    points: ['a\u0000b\u0008 & "c"', '\ud800 alone'],
+  },
+  { title: 'B', bars: [['<b>x</b>', 3]], color: 'red;background:url(https://evil.example)' },
+  { title: 'C', tiles: [['<i>', '<u>', '<s>', '"><script>']] },
+  {
+    title: 'L',
+    head: ['<h>'],
+    wide: [1],
+    rows: [
+      { cells: ['x'], url: 'javascript:alert(1)' },
+      { cells: ['y'], url: 'https://ok.example/"><x' },
+    ],
+  },
+];
+test('a Word file holds every part it names, and its tags close', async () => {
+  const f = await open(docx(deck(EVERY)));
+  for (const [, part] of f['[Content_Types].xml'].matchAll(/PartName="\/([^"]+)"/g)) assert.ok(f[part], part);
+  for (const [name, x] of Object.entries(f)) {
+    const stack = [];
+    for (const [, close, tag, self] of x.replace(/<\?.*?\?>/, '').matchAll(/<(\/?)([\w:]+)[^>]*?(\/?)>/g))
+      if (close) assert.equal(stack.pop(), tag, name);
+      else if (!self) stack.push(tag);
+    assert.deepEqual(stack, [], name);
+  }
+  for (const [, id] of f['word/document.xml'].matchAll(/r:id="(rId\d+)"/g))
+    assert.match(f['word/_rels/document.xml.rels'], new RegExp(`Id="${id}"`));
+  assert.match(f['word/_rels/document.xml.rels'], /a\.example\/\?a=1&#38;b=2" TargetMode="External"/);
+});
+test('hostile text stays text in Word and HTML files, and only web addresses become links', async () => {
+  const w = Object.values(await open(docx(deck(HOSTILE)))).join(''),
+    p = sheet({ ...deck(HOSTILE), title: '</title><script>1</script>' }, '<script>2</script>');
+  for (const all of [w, p]) {
+    assert.doesNotMatch(all, /<script|<img|<b>x|javascript:|ok\.example\/"|evil\.example/i);
+    assert.doesNotMatch(all, /[\u0000-\u0008]/);
+  }
+  // The page forbids itself every script and every download.
+  assert.match(p, /default-src 'none'; style-src 'unsafe-inline'/);
+  assert.equal(p.match(/<a /g).length, 1);
+});
+test('drug makers are told by their name; pharmacies and test laboratories stay out', () => {
+  for (const n of [
+    'Sagent Pharmaceuticals',
+    'glenmarkpharma.com',
+    'Synmosa Biopharma',
+    'BRC Biotechnology',
+    'Cytek Biosciences',
+    'KUKJE PHARM CO.,LTD',
+    'Anbogen Therapeutics Inc.',
+  ])
+    assert.ok(pharma(n, null, 'Healthcare'), n);
+  for (const n of [
+    'Northeast Pharmacy Service',
+    'Drake Precision Dental Laboratory',
+    'Dolby Laboratories',
+    'Stonehenge Therapeutic Community',
+    'Farmacia Central',
+  ])
+    assert.ok(!pharma(n, null, 'Healthcare'), n);
+  assert.ok(!pharma('Pharma Logistics Software', null, 'Technology'));
 });

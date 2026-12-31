@@ -21,11 +21,12 @@ import { ago, day, dayShort, HUE, lang, num, pct, place, SOURCE, t, when } from 
 import type { Slide } from '../lib/pptx';
 import { saver, type Cell } from '../lib/save';
 import { brief } from './brief';
+import { MODELS as MORE, SPANS, themed, THEMES, THREE, YEAR, type Theme } from './themed';
 import { bundle, crew, family, flaw, indicators, report } from '../lib/stix';
 
 const DAY = 864e5;
-type Span = '1' | '7' | '30';
-type Kind = 'full' | 'vulns' | 'apt';
+type Span = '1' | '7' | '30' | '90' | '365';
+type Kind = 'full' | 'vulns' | 'apt' | Theme;
 interface Ask {
   k: Kind;
   p: Span;
@@ -75,7 +76,8 @@ export async function composer() {
 
   async function make({ k, p, a }: Ask) {
     box.replaceChildren(h('p', { class: 'wait' }, t('loading')));
-    if (k !== 'full') return box.replaceChildren(await brief(k, Number(p), S.at));
+    if (k === 'vulns' || k === 'apt') return box.replaceChildren(await brief(k, Number(p), S.at));
+    if (k !== 'full') return box.replaceChildren(await themed(k, Number(p), S.at));
     const span = Number(p) * DAY,
       now = Date.now(),
       since = now - span,
@@ -609,11 +611,7 @@ export async function composer() {
     return s;
   };
   const k = pick(
-      [
-        ['full', t('cp_k_full')],
-        ['vulns', t('cp_k_vulns')],
-        ['apt', t('cp_k_apt')],
-      ],
+      [['full', t('cp_k_full')], ['vulns', t('cp_k_vulns')], ['apt', t('cp_k_apt')], ...THEMES],
       q.get('k') ?? 'full',
     ),
     p = pick(
@@ -621,6 +619,8 @@ export async function composer() {
         ['1', t('cp_day')],
         ['7', t('cp_week')],
         ['30', t('cp_month')],
+        ['90', THREE],
+        ['365', YEAR],
       ],
       q.get('p') ?? '1',
     ),
@@ -638,21 +638,37 @@ export async function composer() {
   const keep = a.value;
   a.append(under(t('f_country'), lands), under(t('k_sector'), secs));
   a.value = keep;
-  k.addEventListener('change', () => (a.disabled = k.value !== 'full'));
-  // Seven reports ready to open. The sector and the region can then be changed in the form.
-  const MODELS: [Key, Kind, Span, string][] = [
-    ['cm_daily', 'full', '1', 'all'],
-    ['cm_weekly', 'full', '7', 'all'],
-    ['cm_monthly', 'full', '30', 'all'],
-    ['cm_sector', 'full', '30', 's:Healthcare'],
-    ['cm_region', 'full', '30', 'maghreb'],
-    ['cm_vulns', 'vulns', '7', 'all'],
-    ['cm_apt', 'apt', '30', 'all'],
+  /** Each kind has the periods its data can fill: the file of events goes back 45 days, the claims twelve months. */
+  const suit = () => {
+    a.disabled = k.value !== 'full';
+    const ok = SPANS[k.value as Kind];
+    for (const o of p.options) o.disabled = !ok.includes(Number(o.value));
+    if (p.selectedOptions[0]?.disabled) p.value = String(ok.at(-1));
+  };
+  k.addEventListener('change', suit);
+  // Sixteen reports ready to open. The sector, the region and the period can then be changed in the form.
+  const MODELS: [name: string, sub: string, Kind, Span, angle: string][] = [
+    [t('cm_daily'), t('cm_daily_s'), 'full', '1', 'all'],
+    [t('cm_weekly'), t('cm_weekly_s'), 'full', '7', 'all'],
+    [t('cm_monthly'), t('cm_monthly_s'), 'full', '30', 'all'],
+    MORE.quarter,
+    [t('cm_apt'), t('cm_apt_s'), 'apt', '30', 'all'],
+    MORE.ransom,
+    MORE.leak,
+    [t('cm_vulns'), t('cm_vulns_s'), 'vulns', '7', 'all'],
+    MORE.zero,
+    MORE.africa,
+    MORE.maghreb,
+    MORE.dz,
+    MORE.health,
+    MORE.pharma,
+    MORE.ot,
+    MORE.supply,
   ];
   const models = h(
     'ul',
     { class: 'models' },
-    MODELS.map(([name, x, y, z]) =>
+    MODELS.map(([name, sub, x, y, z]) =>
       h(
         'li',
         null,
@@ -671,15 +687,14 @@ export async function composer() {
               },
             },
           },
-          h('b', null, t(name)),
-          h('span', null, t(`${name}_s` as Key)),
+          h('b', null, name),
+          h('span', null, sub),
         ),
       ),
     ),
   );
   const go = () => {
-    // These two have no country: the choice would change nothing.
-    a.disabled = k.value !== 'full';
+    suit();
     history.replaceState(
       null,
       '',
@@ -688,12 +703,13 @@ export async function composer() {
     for (const [i, m] of MODELS.entries())
       models.children[i].firstElementChild!.setAttribute(
         'aria-pressed',
-        String(m[1] === k.value && m[2] === p.value && (a.disabled || m[3] === a.value)),
+        String(m[2] === k.value && m[3] === p.value && (a.disabled || m[4] === a.value)),
       );
     void make({ k: k.value as Kind, p: p.value as Span, a: a.value }).catch(() =>
       box.replaceChildren(h('p', { class: 'wait' }, t('failed'))),
     );
   };
+  suit();
   if (q.has('p') || q.has('a') || q.has('k')) go();
   return h(
     'section',

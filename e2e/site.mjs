@@ -616,37 +616,53 @@ test('a report keeps facts, interpretation and limits apart', async () => {
   assert.deepEqual(log, []);
   await c.close();
 });
-test('early reports: seven models, each with a summary, facts, limits and a presentation that opens', async () => {
-  const { p, c, log } = await open('/fr/rapports/', { acceptDownloads: true });
-  await p.locator('.models button').first().waitFor({ timeout: 10000 });
-  assert.equal(await p.locator('.models button').count(), 7);
-  for (let i = 0; i < 7; i++) {
-    await p.locator('.made').evaluate((x) => x.replaceChildren());
-    await p.locator('.models button').nth(i).click();
-    await p.locator('.made .report').waitFor({ timeout: 15000 });
-    assert.equal(await p.locator('.models [aria-pressed="true"]').count(), 1);
-    assert.deepEqual(await p.locator('.made .big').allTextContents(), [
-      'Résumé exécutif',
-      'Faits observés',
-      'Interprétation',
-      'Limites',
-    ]);
-    assert.ok((await p.locator('.made .exec li').count()) > 0);
-    assert.doesNotMatch(await p.locator('.made').innerText(), /undefined|NaN|\{\w\}/);
-    const [d] = await Promise.all([
-        p.waitForEvent('download'),
-        p.locator('.made .save button', { hasText: 'PowerPoint' }).click(),
-      ]),
-      b = readFileSync(await d.path());
-    assert.match(d.suggestedFilename(), /^tellurion-[\w-]+\.pptx$/);
-    // A ZIP that starts with the list of its parts and ends with its own directory.
-    assert.equal(b.readUInt32LE(0), 0x04034b50);
-    assert.equal(b.readUInt32LE(b.length - 22), 0x06054b50);
-    assert.ok(b.includes('ppt/slides/slide4.xml'));
-  }
-  assert.deepEqual(log, []);
-  await c.close();
-});
+for (const [half, from, to] of [
+  ['first half', 0, 8],
+  ['second half', 8, 16],
+])
+  test(`early reports, ${half}: each of the sixteen has a summary, facts, limits, and files that open`, async () => {
+    const { p, c, log } = await open('/fr/rapports/', { acceptDownloads: true });
+    await p.locator('.models button').first().waitFor({ timeout: 10000 });
+    assert.equal(await p.locator('.models button').count(), 16);
+    for (let i = from; i < to; i++) {
+      await p.locator('.made').evaluate((x) => x.replaceChildren());
+      await p.locator('.models button').nth(i).click();
+      await p.locator('.made .report').waitFor({ timeout: 15000 });
+      assert.equal(await p.locator('.models [aria-pressed="true"]').count(), 1);
+      assert.deepEqual(await p.locator('.made .big').allTextContents(), [
+        'Résumé exécutif',
+        'Faits observés',
+        'Interprétation',
+        'Limites',
+      ]);
+      assert.ok((await p.locator('.made .exec li').count()) > 0);
+      assert.doesNotMatch(await p.locator('.made').innerText(), /undefined|NaN|\{\w\}/);
+      const [d] = await Promise.all([
+          p.waitForEvent('download'),
+          p.locator('.made .save button', { hasText: 'PowerPoint' }).click(),
+        ]),
+        b = readFileSync(await d.path());
+      assert.match(d.suggestedFilename(), /^tellurion-[\w-]+\.pptx$/);
+      // A ZIP that starts with the list of its parts and ends with its own directory.
+      assert.equal(b.readUInt32LE(0), 0x04034b50);
+      assert.equal(b.readUInt32LE(b.length - 22), 0x06054b50);
+      assert.ok(b.includes('ppt/slides/slide4.xml'));
+      for (const [name, mark] of [
+        ['Word', 'word/document.xml'],
+        ['HTML', "default-src 'none'"],
+        ['CSV', ','],
+        ['JSON', '"items"'],
+      ]) {
+        const [f] = await Promise.all([
+          p.waitForEvent('download'),
+          p.locator('.made .save button', { hasText: name }).click(),
+        ]);
+        assert.ok(readFileSync(await f.path()).includes(mark), `${i} ${name}`);
+      }
+    }
+    assert.deepEqual(log, []);
+    await c.close();
+  });
 test('early look at the API page: every file it names exists, and the trial shows a real answer', async () => {
   const { p, c, log } = await open('/fr/api/', { permissions: ['clipboard-read', 'clipboard-write'] }).catch(() =>
     open('/fr/api/'),

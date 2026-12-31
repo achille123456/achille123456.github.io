@@ -19,7 +19,7 @@ const EMU = 12700,
   W = 960,
   H = 540;
 /** Text fit for XML: the five signs, and none of the control characters that XML forbids. */
-const x = (s: string) =>
+export const x = (s: string) =>
   s
     .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/g, '')
     .replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, '')
@@ -37,7 +37,7 @@ const crc = (b: Uint8Array) => {
   for (const v of b) c = CRC[(c ^ v) & 255] ^ (c >>> 8);
   return (c ^ 0xffffffff) >>> 0;
 };
-export function zip(files: [name: string, text: string][]) {
+export function zip(files: [name: string, text: string][], kind = 'presentationml.presentation') {
   const enc = new TextEncoder(),
     out: Uint8Array[] = [],
     dir: Uint8Array[] = [];
@@ -79,12 +79,12 @@ export function zip(files: [name: string, text: string][]) {
       ...dir,
       words([0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [at, 4], [0, 2]),
     ] as BlobPart[],
-    { type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' },
+    { type: `application/vnd.openxmlformats-officedocument.${kind}` },
   );
 }
 
 // ── shapes ────────────────────────────────────────────────────────────────
-const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',
+export const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',
   NS =
     'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"',
   REL = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships',
@@ -202,7 +202,7 @@ const flag = (shape: ReturnType<typeof draw>['shape'], X: number, Y: number) =>
   shape(X, Y, 30, 3, '#0A8A50') + shape(X + 30, Y, 30, 3, '#FFFFFF') + shape(X + 60, Y, 30, 3, '#D21034');
 const wrap = (l: string) =>
   `${HEAD}<p:sld ${NS}><p:cSld><p:spTree>${EMPTY}${l}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
-const rels = (l: [type: string, target: string, out?: boolean][]) =>
+export const rels = (l: [type: string, target: string, out?: boolean][]) =>
   `${HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${l
     .map(
       ([t, u, out], i) =>

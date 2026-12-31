@@ -88,6 +88,19 @@ after(async () => {
   await b.close();
   srv.close();
 });
+/**
+ * Answers in place of the network until the checks on the page are done. An answer that then finds its page closed is no
+ * failure; before that, it is one.
+ */
+async function answer(p, urls, how) {
+  let over = false;
+  await p.route(urls, (r) =>
+    how(r).catch((e) => {
+      if (!over) throw e;
+    }),
+  );
+  return () => (over = true);
+}
 async function visit(path, { change, js, bypassCSP = false } = {}) {
   const c = await b.newContext({ viewport: { width: 1300, height: 800 }, bypassCSP }),
     p = await c.newPage(),
@@ -98,19 +111,19 @@ async function visit(path, { change, js, bypassCSP = false } = {}) {
     if (!r.url().startsWith(ROOT) && !/^(data|blob):/.test(r.url())) found.push(`left the site: ${r.url()}`);
   });
   p.on('popup', () => found.push('popup'));
-  if (change)
-    await p.route('**/v1/**', async (route) => {
-      const r = await route.fetch(),
-        t = await r.text();
-      if (!r.ok()) return route.fulfill({ response: r });
-      await route.fulfill({
-        body: JSON.stringify(walk(JSON.parse(t), change)).replace(
-          /^\{/,
-          '{"__proto__":{"polluted":1},"constructor":{"prototype":{"polluted":1}},',
-        ),
-        contentType: 'application/json',
-      });
+  const poison = async (route) => {
+    const r = await route.fetch(),
+      t = await r.text();
+    if (!r.ok()) return route.fulfill({ response: r });
+    await route.fulfill({
+      body: JSON.stringify(walk(JSON.parse(t), change)).replace(
+        /^\{/,
+        '{"__proto__":{"polluted":1},"constructor":{"prototype":{"polluted":1}},',
+      ),
+      contentType: 'application/json',
     });
+  };
+  const done = change ? await answer(p, '**/v1/**', poison) : () => {};
   await p.goto(ROOT + path);
   await p.waitForTimeout(1300);
   if (js) await js(p);
@@ -129,8 +142,7 @@ async function visit(path, { change, js, bypassCSP = false } = {}) {
       return out;
     })),
   );
-  // An answer still being poisoned must not outlive the page it was for.
-  await p.unrouteAll({ behavior: 'wait' });
+  done();
   await c.close();
   return found;
 }
@@ -216,7 +228,7 @@ test('world pages with poisoned feeds: nothing runs, no booby-trapped link, no f
         p = await c.newPage();
       await p.exposeFunction('pwn', (i) => all.push(`${path} code ran: ${i}`));
       p.on('dialog', (d) => (all.push(`${path} dialog`), d.dismiss()));
-      await p.route('**/*', async (r) => {
+      const done = await answer(p, '**/*', async (r) => {
         const u = new URL(r.request().url());
         if (FEEDS[u.hostname])
           return r.fulfill({ json: FEEDS[u.hostname], headers: { 'access-control-allow-origin': '*' } });
@@ -254,6 +266,7 @@ test('world pages with poisoned feeds: nothing runs, no booby-trapped link, no f
         ])),
       );
       if (path === '/world-news-map/') assert.match(await p.locator('.feed').innerText(), /pwn\(/);
+      done();
       await c.close();
     }
   assert.deepEqual([...new Set(all)], []);

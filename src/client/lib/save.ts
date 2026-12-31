@@ -35,11 +35,14 @@ export interface Out {
 }
 /** CSV and JSON buttons, and STIX when it makes sense. The JSON says where the data comes from and when it was made. */
 export function saver(name: string, get: () => Out | Promise<Out>, stix = false, slides = false) {
-  const go = async (kind: 'csv' | 'json' | 'stix' | 'pptx') => {
+  const go = async (kind: 'csv' | 'json' | 'stix' | 'pptx' | 'docx' | 'html') => {
     const o = await get(),
       f = `tellurion-${name}-${stamp()}`;
     if (kind === 'csv') return save(`${f}.csv`, 'text/csv;charset=utf-8', csv(o.head, o.rows));
     if (kind === 'pptx') return save(`${f}.pptx`, '', (await import('./pptx')).pptx(o.deck!));
+    if (kind === 'docx') return save(`${f}.docx`, '', (await import('./docx')).docx(o.deck!));
+    if (kind === 'html')
+      return save(`${f}.html`, 'text/html;charset=utf-8', (await import('./sheet')).sheet(o.deck!, t('sv_note')));
     if (kind === 'stix') return save(`${f}.stix.json`, 'application/json', JSON.stringify(await o.stix!(), null, 1));
     save(
       `${f}.json`,
@@ -61,11 +64,18 @@ export function saver(name: string, get: () => Out | Promise<Out>, stix = false,
     'p',
     { class: 'save' },
     h('span', null, t('sv_get')),
-    (['csv', 'json', ...(stix ? ['stix' as const] : []), ...(slides ? ['pptx' as const] : [])] as const).map((k) =>
+    (
+      [
+        'csv',
+        'json',
+        ...(stix ? ['stix' as const] : []),
+        ...(slides ? (['pptx', 'docx', 'html'] as const) : []),
+      ] as const
+    ).map((k) =>
       h(
         'button',
         { type: 'button', class: 'mini', on: { click: () => void go(k) } },
-        k === 'stix' ? 'STIX 2.1' : k === 'pptx' ? 'PowerPoint' : k.toUpperCase(),
+        { stix: 'STIX 2.1', pptx: 'PowerPoint', docx: 'Word', html: 'HTML', csv: 'CSV', json: 'JSON' }[k],
       ),
     ),
   );

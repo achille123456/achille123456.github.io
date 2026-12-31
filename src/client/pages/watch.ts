@@ -252,7 +252,9 @@ export default async function (app: HTMLElement) {
   $('#stamp')!.textContent = t('updated', { t: ago(P.at) });
   const bar = h('div', { class: 'seg tabs6', role: 'group', 'aria-label': w('parts') }),
     room = h('div', { class: 'room' });
-  let at = (TABS.includes(location.hash.slice(1) as Tab) ? location.hash.slice(1) : 'follow') as Tab;
+  /** The tab named by the address, taken from our own list and never from the address itself. */
+  const asked = () => TABS.find((x) => x === location.hash.slice(1));
+  let at: Tab = asked() ?? 'follow';
   const go = (x: Tab) => {
     at = x;
     history.replaceState(null, '', `#${x}`);
@@ -837,15 +839,19 @@ export default async function (app: HTMLElement) {
         ),
       ),
     );
-    fill(room, h('h2', { class: 'sec' }, w(at)), ROOMS.get(at)?.() ?? []);
+    const inside = ROOMS.get(at);
+    fill(room, h('h2', { class: 'sec' }, w(at)), typeof inside === 'function' ? inside() : []);
   }
   onShelf(() => {
     if (!quiet) draw();
   });
-  addEventListener(
-    'hashchange',
-    () => TABS.includes(location.hash.slice(1) as Tab) && ((at = location.hash.slice(1) as Tab), draw()),
-  );
+  addEventListener('hashchange', () => {
+    const x = asked();
+    if (x) {
+      at = x;
+      draw();
+    }
+  });
   app.replaceChildren(bar, room);
   draw();
 }

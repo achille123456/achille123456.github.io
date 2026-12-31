@@ -16,7 +16,7 @@ const tally = (l: string[]) => {
   for (const x of l) m.set(x, (m.get(x) ?? 0) + 1);
   return [...m].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
 };
-interface Sheet {
+export interface Sheet {
   id: string;
   title: string;
   since: number;
@@ -24,13 +24,15 @@ interface Sheet {
   at: string;
   tiles: [cls: string, label: string, value: string, sub: string | null, color: string][];
   sum: string[];
-  facts: Node[];
+  /** Left out, the content of the slides is shown on the page as well. */
+  facts?: Node[];
   read: string[];
   limits: string[];
   head: string[];
   rows: Cell[][];
   slides: Slide[];
-  stix: () => Promise<unknown>;
+  /** Claims alone make no STIX file: they are not evidence. */
+  stix?: () => Promise<unknown>;
 }
 const dots = (l: string[], c = '') =>
   h(
@@ -38,7 +40,7 @@ const dots = (l: string[], c = '') =>
     { class: `dots ${c}` },
     l.map((x) => h('li', null, x)),
   );
-function sheet(s: Sheet) {
+export function sheet(s: Sheet) {
   const sub = t('cp_span', {
       a: when(new Date(s.since).toISOString()),
       b: when(new Date(s.now).toISOString()),
@@ -65,7 +67,7 @@ function sheet(s: Sheet) {
     big('cp_exec'),
     dots(s.sum, 'exec'),
     big('cp_facts'),
-    s.facts,
+    s.facts ?? s.slides.map(drawn),
     big('cp_read'),
     h('p', { class: 'note' }, t('cp_read_s')),
     dots(read),
@@ -91,7 +93,7 @@ function sheet(s: Sheet) {
           ],
         },
       }),
-      true,
+      !!s.stix,
       true,
     ),
   );
@@ -109,6 +111,33 @@ const chart = (head: string, rows: [string, number][], color: string, unit: stri
     head: [head, unit],
     rows,
   }));
+/** A slide as a part of the page: the same rows, with their links. */
+function drawn(s: Slide): Node | null {
+  if ('bars' in s) return chart(s.title, s.bars, s.color, s.note ?? '');
+  if (!('rows' in s)) return null;
+  const line = (r: (typeof s.rows)[number]) => {
+    const [first, ...rest] = r.cells,
+      own = r.url?.startsWith(`${location.origin}/`);
+    return h(
+      'li',
+      null,
+      r.url
+        ? own
+          ? h('a', { href: r.url.slice(location.origin.length) }, first)
+          : out(r.url, first)
+        : h('b', null, first),
+      h(
+        'small',
+        null,
+        rest
+          .map((x, i) => (x && x !== '–' ? `${s.head[i + 1]} : ${x}` : null))
+          .filter(Boolean)
+          .join(' · '),
+      ),
+    );
+  };
+  return part(s.title, s.note ?? null, s.rows.length, h('ul', { class: 'reads' }, s.rows.slice(0, 40).map(line)));
+}
 const period = (p: number) => t(p === 1 ? 'cp_day' : p === 7 ? 'cp_week' : 'cp_month');
 
 export const brief = (k: 'vulns' | 'apt', p: number, at: string) => (k === 'vulns' ? flaws(p, at) : groups(p, at));
