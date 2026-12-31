@@ -1,6 +1,7 @@
 /** Addresses reported or measured by sensor networks and scanners. A location is the country of registration, nothing finer. */
 import { figures } from '../lures.mjs';
 import { date, indicator, ip4, ip6, list, text } from '../clean.mjs';
+import { SHARED } from './threat.mjs';
 
 const pub = (s) => ip4(s) || ip6(s);
 const lines = (s) => String(s).split(/\r?\n/);
@@ -192,6 +193,7 @@ export const lure = {
         if (all.size >= 700000) break;
       }
     if (all.size < 1000) throw new Error('empty list');
+    for (const d of SHARED) all.delete(d);
     const list = [...all].sort(),
       old = state.phishdom?.data,
       had = old ? new Set(old.list.split('\n')) : null,

@@ -444,6 +444,41 @@ export const ALWAYS = [
   'ipinfo.io',
   'login.microsoftonline.com',
 ];
+/**
+ * Services that everybody uses and that attackers use too: free hosting, file drops, public resolvers, blockchain gateways,
+ * "what is my address" pages. A report names them to tell a story; blocking them would cut off honest people. Only the bare
+ * service is left out: a page made by an attacker on one of them ("trap.pages.dev", "gofile.io/d/…") stays an indicator.
+ */
+export const SHARED = new Set(
+  `render.com onrender.com pages.dev workers.dev vercel.app netlify.app web.app firebaseapp.com firebaseio.com github.io gitlab.io
+  herokuapp.com blogspot.com wordpress.com weebly.com wixsite.com trycloudflare.com ngrok.io ngrok-free.app nip.io sslip.io
+  ddns.net ddns.me duckdns.org zapto.org azurewebsites.net cloudapp.azure.com blob.core.windows.net amazonaws.com
+  s3.amazonaws.com cloudfront.net bcebos.com hkg.bcebos.com myqcloud.com aliyuncs.com backblazeb2.com r2.dev
+  catbox.moe files.catbox.moe litterbox.catbox.moe gofile.io store1.gofile.io pixeldrain.com transfer.sh file.io temp.sh mega.nz
+  mediafire.com wetransfer.com anonfiles.com pastebin.com rentry.co paste.ee ghostbin.com telegra.ph
+  api.telegram.org discordapp.com cdn.discordapp.com raw.githubusercontent.com codeload.github.com gist.github.com
+  bitbucket.org gitlab.com sourceforge.net nodejs.org npmjs.com registry.npmjs.org pypi.org files.pythonhosted.org python.org
+  obfuscator.io microsoft.ai cloudflare-dns.com dns.alidns.com doh.pub dns.quad9.net doh.opendns.com
+  ipwho.is ip-api.com ipapi.co ifconfig.me icanhazip.com ipv4.icanhazip.com ipify.org api64.ipify.org checkip.amazonaws.com
+  chiark.greenend.org.uk putty.org tonapi.io toncenter.com eth.drpc.org eth.merkle.io eth-mainnet.public.blastapi.io
+  ethereum-rpc.publicnode.com polygon-bor-rpc.publicnode.com polygon.api.onfinality.io polygon-rpc.com
+  mainnet.gateway.tenderly.co polygon.gateway.tenderly.co rpc.flashbots.net rpc.mevblocker.io rpc.ankr.com cloudflare-eth.com
+  infura.io mainnet.infura.io bsc-dataseed.binance.org api.trongrid.io`.split(/\s+/),
+);
+/** "cmd.exe", "process.env", "data.zip": a file or a line of code that is spelled like a site. When in doubt, it is not one. */
+const FILE =
+  /\.(?:exe|dll|sys|bat|cmd|ps1|psm1|vbs|vbe|js|jse|mjs|cjs|ts|wsf|hta|lnk|msi|msix|ahk|pyc|rb|php|aspx?|jsp|jar|war|bin|dat|tmp|log|ini|cfg|conf|json|xml|yml|yaml|txt|csv|html?|css|ico|png|jpe?g|gif|bmp|svg|wav|zip|rar|7z|gz|tar|iso|img|vhdx?|dmg|pkg|deb|rpm|apk|ipa|docx?|docm|xlsx?|xlsm|pptx?|pdf|rtf|env|load|webclient|service|local|lan|internal|localdomain)$|^[^.]+\.py$/;
+const CODE = new Set([
+  'server.host',
+  'location.host',
+  'window.name',
+  'system.net',
+  'request.host',
+  'socket.io',
+  'asp.net',
+]);
+/** False when a bare name cannot honestly be handed to somebody who will block it. */
+export const blockable = (v) => /[:/]/.test(v) || !(SHARED.has(v) || CODE.has(v) || FILE.test(v));
 export const harmless = (d) => new Set([...ALWAYS, ...(d?.ip ?? []), ...(d?.name ?? []), ...(d?.hash ?? [])]);
 export const warn = {
   id: 'warn',

@@ -12,7 +12,7 @@ import { BASE, confidence } from './score.mjs';
 import { SERVICES } from './connectors/network.mjs';
 import { front, spoken } from './connectors/crime.mjs';
 import { CONNECTORS } from './connectors/index.mjs';
-import { ALWAYS, harmless } from './connectors/threat.mjs';
+import { ALWAYS, blockable, harmless } from './connectors/threat.mjs';
 import { PRESS, subjects } from './connectors/press.mjs';
 import {
   africa,
@@ -162,7 +162,7 @@ export function build(
     misp = data('misp') ?? [],
     quiet = harmless(data('warn')),
     // An address that a list or a report merely quotes, such as a public DNS server, is not an indicator.
-    c2 = ((d) => ({ ...d, items: d.items.filter((x) => !quiet.has(x.v)) }))(
+    c2 = ((d) => ({ ...d, items: d.items.filter((x) => !quiet.has(x.v) && blockable(x.v)) }))(
       data('c2intel') ?? { items: [], first: {} },
     ),
     feodo = data('feodo') ?? [],
@@ -172,7 +172,7 @@ export function build(
     shield = data('dshield') ?? { ips: [], ports: [], level: null },
     radar = data('radar'),
     reports = ['talos', 'unit42', 'eset', 'otx'].flatMap((s) =>
-      (data(s) ?? []).map((r) => ({ ...r, src: s, ioc: (r.ioc ?? []).filter((v) => !quiet.has(v)) })),
+      (data(s) ?? []).map((r) => ({ ...r, src: s, ioc: (r.ioc ?? []).filter((v) => !quiet.has(v) && blockable(v)) })),
     ),
     ics = data('attackics') ?? { groups: [], tech: [], soft: [], camps: [], tactics: [], assets: [] },
     mob = data('attackmobile') ?? { groups: [], tech: [], soft: [], camps: [], tactics: [] },

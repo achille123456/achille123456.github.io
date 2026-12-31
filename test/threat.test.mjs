@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  blockable,
   readCsaf,
   readEuvd,
   readExploitDb,
@@ -296,4 +297,20 @@ test('versions: a range is never lent to another product of the same record', ()
     ['< 9.16'],
   );
   assert.deepEqual(ranges(undefined, 'a', 'b'), []);
+});
+
+test('a shared service, a file or a line of code is never handed over as an indicator', () => {
+  for (const v of [
+    'render.com',
+    'pages.dev',
+    'nodejs.org',
+    'cmd.exe',
+    'data.zip',
+    'process.env',
+    'setup.py',
+    'server.host',
+  ])
+    assert.equal(blockable(v), false, v);
+  for (const v of ['trap.pages.dev', 'gofile.io/d/abc', 'evil.example', 'evil.com.py', '45.9.148.1', 'a'.repeat(64)])
+    assert.equal(blockable(v), true, v);
 });
