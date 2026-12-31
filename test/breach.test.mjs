@@ -1,7 +1,8 @@
 /** Verified breaches and outages: what is kept, what is left out, and what never gets through. */
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { known } from '../pipeline/build.mjs';
+import { breachTable, build } from '../pipeline/build.mjs';
+import ip4 from '../src/data/ip4.mjs';
 import { breaches } from '../pipeline/connectors/breach.mjs';
 import { radar } from '../pipeline/connectors/network.mjs';
 import { door } from '../pipeline/net.mjs';
@@ -83,14 +84,22 @@ test('figures count services broken into, not lists gathered on infected compute
       B('New'),
       B('Old', { AddedDate: '2020-01-01T00:00:00Z', PwnCount: 9 }),
       B('Logs', { IsMalware: true, PwnCount: 5e6 }),
+      B('Doubt', { IsVerified: false }),
     ]),
-    k = known(data, new Date(NOW).toISOString(), (d) => new Date(NOW - d * 864e5).toISOString());
-  assert.deepEqual([k.n30, k.n365, k.a365, k.all, k.rows.length], [1, 1, 1200, 2, 3]);
+    k = breachTable(data, new Date(NOW).toISOString(), (d) => new Date(NOW - d * 864e5).toISOString());
+  assert.deepEqual([k.n30, k.n365, k.a365, k.all, k.rows.length], [1, 1, 1200, 2, 4]);
   assert.deepEqual(k.top, [
     ['Email addresses', 1],
     ['Passwords', 1],
   ]);
   assert.equal(k.rows.find((r) => r[0] === 'Logs')[9], 1);
+});
+test('the whole build writes them, and nothing when they were never read', async () => {
+  const opts = { now: NOW, bin: Buffer.from(ip4, 'base64'), days: {}, counts: {} },
+    { files } = build({ hibp: { at: NOW, data: await read([B('New')]) } }, opts);
+  assert.equal(files['breaches.json'].rows.length, 1);
+  assert.equal(files['breaches.json'].at, new Date(NOW).toISOString());
+  assert.equal(build({}, opts).files['breaches.json'], undefined);
 });
 test('outages come with the attack figures, and their absence does not stop those', async () => {
   const top = { result: { top_0: [{ originCountryAlpha2: 'US', targetCountryAlpha2: 'FR', value: '3.2' }] } },

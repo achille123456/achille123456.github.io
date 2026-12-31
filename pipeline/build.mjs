@@ -120,9 +120,12 @@ export function motive(type, what) {
   ].filter(([, re]) => re.test(what ?? ''));
   return found.length ? [found[0][0], 1] : undefined;
 }
-/** The catalogue of verified breaches, as rows, and its figures. Lists gathered on infected computers are counted apart. */
-export function known({ items, apart }, at, ago) {
-  const real = items.filter((b) => !b.log),
+/**
+ * The catalogue of verified breaches, as rows, and its figures. Neither lists gathered on
+ * infected computers nor breaches that could not be established enter the figures.
+ */
+export function breachTable({ items, apart }, at, ago) {
+  const real = items.filter((b) => b.ok && !b.log),
     year = real.filter((b) => b.pub > ago(365)),
     kinds = new Map();
   for (const b of year) for (const k of b.kinds) kinds.set(k, (kinds.get(k) ?? 0) + 1);
@@ -1200,7 +1203,7 @@ export function build(
       'vulns.json': { at: summary.at, epss: data('epss')?.day ?? null, vulns },
       ...victims,
       // Apart from every other count: these are neither claims by criminals nor attacks told by the press.
-      ...(data('hibp') ? { 'breaches.json': known(data('hibp'), readAt('hibp') ?? summary.at, ago) } : {}),
+      ...(data('hibp') ? { 'breaches.json': breachTable(data('hibp'), readAt('hibp') ?? summary.at, ago) } : {}),
       'ips.json': {
         at: summary.at,
         rows: ips,
