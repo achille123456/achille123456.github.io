@@ -58,6 +58,9 @@ export interface Ev {
   day?: 1;
   pub: string;
   seen: string;
+  /** First time collected here, and the status it had before with the day it changed. */
+  first?: string;
+  was?: [Ev['status'], string];
   cc: CC | null;
   sev: 'critical' | 'high' | 'medium' | 'low';
   status: 'claimed' | 'reported' | 'confirmed' | 'official' | 'observed';

@@ -29,7 +29,9 @@ import {
 } from './modules.mjs';
 import { eventPriority, priority } from './priority.mjs';
 import { fields } from './fields.mjs';
+import { ledger, pulse } from './ledger.mjs';
 import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
+import { situation } from './situation.mjs';
 
 /** Mistakes found in a source and checked against the organisation's own website: each one is dated and explained. */
 const FIXED = JSON.parse(readFileSync(new URL('./corrections.json', import.meta.url), 'utf8'));
@@ -113,7 +115,10 @@ export function motive(type, what) {
   ].filter(([, re]) => re.test(what ?? ''));
   return found.length ? [found[0][0], 1] : undefined;
 }
-export function build(state, { now, bin, net, days = {}, counts = {}, book = {}, site = 'http://localhost:4321' }) {
+export function build(
+  state,
+  { now, bin, net, days = {}, counts = {}, book = {}, memory = null, site = 'http://localhost:4321' },
+) {
   const data = (k) => state[k]?.data ?? null,
     { where, who } = networks(bin, net),
     today = dayOf(now),
@@ -474,6 +479,9 @@ export function build(state, { now, bin, net, days = {}, counts = {}, book = {},
     once.add(e.id);
     events.push(e);
   }
+
+  // What is new here, and what changed since, is known from this memory alone.
+  const kept = ledger(events, memory, now);
 
   // ── indicators ──────────────────────────────────────────────────────────
   const slow = new Map(),
@@ -1008,7 +1016,7 @@ export function build(state, { now, bin, net, days = {}, counts = {}, book = {},
     },
     // The NVD answer covers two weeks: no line longer than that can be drawn from it.
     grave = vulns.filter((v) => v.s >= 9 && v.pub >= ago(14).slice(0, 10)),
-    pulse = {
+    month = {
       days: month30,
       inc: perDay(press.filter((p) => p.at > ago(75)).map((p) => p.pub.slice(0, 10))),
       claims: sRansom.slice(-30),
@@ -1072,7 +1080,7 @@ export function build(state, { now, bin, net, days = {}, counts = {}, book = {},
       indicators: slow.size + [...fast.keys()].filter((k) => !slow.has(k)).length,
       critEpss: vulns.filter((v) => v.k && v.e >= 0.5).length,
     },
-    pulse,
+    pulse: month,
     countries: cc,
     windows,
     ports: shield.ports,
@@ -1102,6 +1110,26 @@ export function build(state, { now, bin, net, days = {}, counts = {}, book = {},
         nets: Object.fromEntries(nets.map((n) => [n.as, n.name])),
       },
       'news.json': { at: summary.at, items: news },
+      'pulse.json': { at: summary.at, since: kept.since, rows: pulse(events, now) },
+      'situation.json': {
+        ...situation({
+          now,
+          at: summary.at,
+          claims,
+          press,
+          kev,
+          vulns,
+          events,
+          reports: told,
+          news: threats,
+          alerts: W,
+          packs,
+          servers,
+          leaks: L.main,
+          sectorOf,
+        }),
+        since: kept.since,
+      },
       'reports.json': {
         at: summary.at,
         list: periods({ now, claims, press, vulns, news, groups, attack: days }),
@@ -1167,6 +1195,7 @@ export function build(state, { now, bin, net, days = {}, counts = {}, book = {},
     days,
     counts,
     book: L.book,
+    memory: kept,
     stats: { events: events.length, dropped, indicators: summary.kpi.indicators },
   };
 }

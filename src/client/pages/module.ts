@@ -23,6 +23,15 @@ const pages = {
   matrix: () => import('./matrix'),
   malware: () => import('./malware'),
   algeria: () => import('./algeria'),
+  situation: () => import('./situation'),
+  copilot: () => import('./copilot'),
+  watch: () => import('./watch'),
+  zeroday: () => import('./zeroday'),
+  phishing: () => import('./phishing'),
+  exposure: () => import('./exposure'),
+  cloud: () => import('./themes'),
+  mobile: () => import('./themes'),
+  sbom: () => import('./sbom'),
   country: () => import('./country'),
 };
 async function start() {

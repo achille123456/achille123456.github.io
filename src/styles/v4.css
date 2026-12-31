@@ -1,0 +1,256 @@
+/* ── global situation ── */
+.state {
+  display: grid;
+  grid-template-columns: minmax(250px, 1fr) minmax(0, 2.1fr) minmax(230px, 1fr);
+  gap: 16px;
+  margin: 20px 0 40px;
+}
+.state > section {
+  padding: 20px;
+  background: linear-gradient(170deg, #07281b, var(--panel) 60%);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+.state h2 {
+  margin: 0 0 12px;
+  font-size: 15.5px;
+  letter-spacing: 0;
+}
+.gauge {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+}
+.dial {
+  width: min(100%, 240px);
+}
+.needle {
+  transform-origin: 110px 108px;
+  transform: rotate(var(--a));
+  animation: point 1.1s cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+@keyframes point {
+  from {
+    transform: rotate(0deg);
+  }
+}
+.gauge .val {
+  margin-top: 6px;
+  color: var(--soft);
+}
+.gauge .val b {
+  font-size: 46px;
+  line-height: 1;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.gauge .said {
+  margin: 8px 0 10px;
+  padding: 3px 14px;
+  border: 1px solid var(--c);
+  border-radius: 99px;
+  font-weight: 600;
+}
+.gauge .note,
+.trust .note {
+  font-size: 13px;
+}
+.axes ul,
+.trust ul {
+  display: grid;
+  gap: 14px;
+  padding: 0;
+  list-style: none;
+}
+.axes li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 118px;
+  align-items: center;
+  gap: 4px 14px;
+}
+.axes .n {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.axes .tr {
+  grid-column: 1 / 3;
+  height: 7px;
+  border-radius: 9px;
+  background: #ffffff12;
+}
+.axes .tr i {
+  display: block;
+  width: var(--v);
+  height: 100%;
+  border-radius: 9px;
+  background: var(--c);
+}
+.axes small {
+  grid-column: 1 / 3;
+  color: var(--soft);
+}
+.axes .spark {
+  grid-column: 3;
+  grid-row: 1 / 4;
+}
+.trust li {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 9px;
+}
+.trust li i {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: var(--v);
+  height: 3px;
+  border-radius: 3px;
+  background: #5b9dff;
+}
+.thirteen {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr));
+  gap: 10px;
+  margin: 16px 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.thirteen a {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  height: 100%;
+  padding: 15px 16px;
+  color: var(--ink);
+  text-decoration: none;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  transition:
+    border-color 0.2s,
+    translate 0.2s;
+}
+.thirteen a:hover {
+  border-color: var(--edge);
+  translate: 0 -2px;
+}
+.thirteen b {
+  font-size: 30px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.thirteen .nm {
+  font-weight: 550;
+  line-height: 1.3;
+}
+.thirteen small,
+.regs small {
+  color: var(--soft);
+}
+small.up {
+  color: var(--warn);
+}
+small.down {
+  color: var(--ok);
+}
+.chron {
+  margin: 44px 0;
+}
+.strata {
+  margin: 14px 0;
+}
+.strata svg {
+  display: block;
+  cursor: pointer;
+}
+.strata text {
+  fill: var(--soft);
+  font-size: 12.5px;
+}
+.strata .name {
+  fill: var(--ink);
+  font-weight: 550;
+}
+.strata line {
+  stroke: var(--line);
+}
+.strata .cur {
+  fill: #ffffff10;
+}
+.pickers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+.pickers select {
+  min-height: 40px;
+  padding: 0 12px;
+  color: var(--ink);
+  background: var(--night);
+  border: 1px solid var(--edge);
+  border-radius: var(--r2);
+}
+.trust .note {
+  margin-bottom: 14px;
+}
+.pillv {
+  display: inline-block;
+  padding: 2px 10px;
+  border: 1px solid var(--c);
+  border-radius: 99px;
+  font-variant-numeric: tabular-nums;
+}
+.slot {
+  min-height: 420px;
+}
+.method {
+  margin: 34px 0;
+  padding: 14px 18px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.method summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.method p {
+  max-width: 82ch;
+  margin-top: 10px;
+  color: var(--soft);
+}
+@media (width < 1180px) {
+  .state {
+    grid-template-columns: 1fr 1fr;
+  }
+  .state .axes {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+}
+@media (width < 700px) {
+  .state {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .state .gauge {
+    grid-row: 1;
+  }
+  .state .axes {
+    grid-row: 2;
+  }
+  .axes li {
+    grid-template-columns: minmax(0, 1fr) auto 84px;
+  }
+  .axes .spark {
+    width: 84px;
+  }
+  .thirteen {
+    grid-template-columns: 1fr 1fr;
+  }
+  .thirteen a {
+    padding: 12px;
+  }
+}
