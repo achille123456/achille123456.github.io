@@ -1,0 +1,25 @@
+Tellurion
+© 2026 AIT BENAMAR IBRAHIM. Tous droits réservés.
+
+Le code, le design, les textes et l'identité visuelle de Tellurion sont protégés par le droit d'auteur.
+Ce dépôt est public pour être lu, pas pour être repris : sans accord écrit préalable de l'auteur, il est
+interdit de copier, modifier, republier, distribuer ou vendre tout ou partie du projet, ou de le présenter
+comme le sien. Les conditions de GitHub permettent seulement de le consulter et de le dupliquer sur GitHub.
+
+Cette mention ne couvre pas ce qui appartient à d'autres, et qui garde sa propre licence :
+- les données collectées, les cartes et les polices (voir docs/SOURCES.md dans la branche « source »
+  et les crédits en bas de chaque page du site) ;
+- les bibliothèques installées par package.json.
+
+------------------------------------------------------------------------------------------------------------
+
+© 2026 AIT BENAMAR IBRAHIM. All rights reserved.
+
+The code, design, texts and visual identity of Tellurion are protected by copyright. This repository is
+public to be read, not to be reused: without the author's prior written permission, no part of the project
+may be copied, modified, republished, distributed, sold or presented as one's own work. GitHub's terms only
+allow it to be viewed and forked on GitHub.
+
+This notice does not cover what belongs to others and keeps its own licence: the collected data, the maps
+and the fonts (see docs/SOURCES.md in the "source" branch and the credits at the foot of the site), and
+the libraries installed by package.json.
