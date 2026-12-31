@@ -237,6 +237,8 @@ export interface Group {
   att?: string;
 }
 export interface Ransom {
+  /** The day a second tracker of claims begins. */
+  wide?: string;
   months: string[];
   groups: Group[];
   d1: number;
@@ -681,6 +683,8 @@ export interface Africa {
 export type Curve = [string | null, number[]];
 export interface Trends {
   at: string;
+  /** The day a second tracker of claims begins. */
+  wide?: string;
   months: string[];
   claims: number[];
   press: number[];
@@ -766,6 +770,8 @@ export type LeakAlert = [
 ];
 export interface Leaks {
   at: string;
+  /** The day a second tracker of claims begins. */
+  wide?: string;
   since: string;
   read: { rlive: string | null; rlook: string | null; rpress: string | null; months: Record<string, string> };
   months: string[];

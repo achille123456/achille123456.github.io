@@ -31,7 +31,7 @@ const w = words({
   y1: ['Last 12 months', '12 derniers mois'],
   quarter: ['Quarterly threat report', 'Rapport trimestriel'],
   quarter_s: ['Ninety days, compared with the ninety before.', 'Quatre-vingt-dix jours, comparés aux précédents.'],
-  ransom: ['Ransomware intelligence', 'Analyse des rançongiciels'],
+  ransom: ['Ransomware intelligence', 'Analyse des ransomwares'],
   ransom_s: ['Who claims most, who rises, who is new.', 'Qui revendique le plus, qui monte, qui arrive.'],
   leak: ['Dark Web leak report', 'Rapport sur les fuites du Dark Web'],
   leak_s: [
@@ -76,7 +76,7 @@ const w = words({
   was: ['Before', 'Avant'],
   first: ['First claim', 'Première revendication'],
   makers: ['Vendors most often listed', 'Éditeurs les plus souvent cités'],
-  used: ['Flaws used by ransomware', 'Failles utilisées par des rançongiciels'],
+  used: ['Flaws used by ransomware', 'Failles utilisées par des ransomwares'],
   used_s: ['Marked so by CISA, added over the period', 'Signalées comme telles par la CISA, ajoutées sur la période'],
   backed: ['Backed by facts', 'Étayées'],
   backed_s: ['corroborated or confirmed', 'corroborées ou confirmées'],
@@ -152,7 +152,7 @@ const w = words({
   // Sentences
   x1: [
     '{n} [organisation|organisations] claimed by {g} ransomware [group|groups], against {p} over the period before. Unverified.',
-    '{n} [organisation revendiquée|organisations revendiquées] par {g} [groupe|groupes] de rançongiciels, contre {p} sur la période précédente. Non vérifié.',
+    '{n} [organisation revendiquée|organisations revendiquées] par {g} [groupe|groupes] de ransomware, contre {p} sur la période précédente. Non vérifié.',
   ],
   x2: ['{g} is the most talkative: {n}, that is {p} of the total.', '{g} est le plus bavard : {n}, soit {p} du total.'],
   x3: [

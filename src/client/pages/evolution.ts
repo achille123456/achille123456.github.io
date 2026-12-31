@@ -4,13 +4,13 @@ import { bars, columns, figure, heat, lines } from '../lib/charts';
 import { load, type Evolution, type Gang, type Kin } from '../lib/data';
 import { $, fill, h, out } from '../lib/dom';
 import { dialog, groupName } from '../lib/events';
-import { ago, cap, day, HUE, lang, num, place, t } from '../lib/fmt';
+import { colon, ago, cap, day, HUE, lang, num, place, t } from '../lib/fmt';
 import { saver } from '../lib/save';
 import { filters, fold, grow, hero, table } from '../lib/table';
 import { words } from '../lib/words';
 
 const w = words({
-  k1: ['Ransomware gangs known', 'Gangs de rançongiciel connus'],
+  k1: ['Ransomware gangs known', 'Gangs de ransomware connus'],
   k1s: ['since {y}', 'depuis {y}'],
   k2: ['Appeared over 90 days', 'Apparus en 90 jours'],
   k3: ['Silent for 90 days', 'Silencieux depuis 90 jours'],
@@ -148,9 +148,9 @@ export default async function (app: HTMLElement) {
           h('a', { class: 'k', href: `${path(lang, 'ransomware')}#${encodeURIComponent(r[0])}` }, groupName(r[0])),
         ),
         h('td', null, w(`st${r[6]}`)),
-        h('td', { class: 'r', 'data-h': `${t('n_ransom')}:` }, num(r[1])),
-        h('td', { class: 'r', 'data-h': `${w('first')}:` }, stamp(r[2])),
-        h('td', { class: 'r', 'data-h': `${w('last')}:` }, stamp(r[3])),
+        h('td', { class: 'r', 'data-h': `${t('n_ransom')}${colon}` }, num(r[1])),
+        h('td', { class: 'r', 'data-h': `${w('first')}${colon}` }, stamp(r[2])),
+        h('td', { class: 'r', 'data-h': `${w('last')}${colon}` }, stamp(r[3])),
         h('td', { class: 'cut' }, r[5].map(([c]) => place(c)).join(', ') || '–'),
       ),
     table([['+'], [w('gang')], [w('st')], [t('n_ransom'), 'r'], [w('first'), 'r'], [w('last'), 'r'], [w('lands')]]),

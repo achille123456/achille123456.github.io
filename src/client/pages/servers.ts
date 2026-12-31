@@ -4,7 +4,7 @@ import { bars, columns, figure } from '../lib/charts';
 import { load, watch, type Campaigns, type Knowledge, type Servers, type Server } from '../lib/data';
 import { $, h } from '../lib/dom';
 import { dialog, facts } from '../lib/events';
-import { ago, day, defang, HUE, lang, num, place, SOURCE, t } from '../lib/fmt';
+import { colon, ago, day, defang, HUE, lang, num, place, SOURCE, t } from '../lib/fmt';
 import { saver } from '../lib/save';
 import { filters, fold, grow, hero, table } from '../lib/table';
 import { words } from '../lib/words';
@@ -67,7 +67,7 @@ const w = words({
   more: ['Other infrastructure', 'Autres infrastructures'],
   m_ips: ['Addresses that attack, scan or phish', 'Adresses qui attaquent, explorent ou hameçonnent'],
   m_ph: ['Domains reported for phishing', 'Domaines signalés pour phishing'],
-  m_rw: ['Ransomware groups and their claims', 'Groupes de rançongiciels et leurs revendications'],
+  m_rw: ['Ransomware groups and their claims', 'Groupes de ransomware et leurs revendications'],
   lim: ['What is missing', 'Ce qui manque'],
   lim_s: [
     'Open lists see almost only Cobalt Strike: other tools are under-represented. Certificates and sites that hand out malware are not shown, for want of a free source that allows it. Nothing here contacts these machines, and neither should you.',
@@ -163,7 +163,11 @@ export default async function (app: HTMLElement) {
         h('td', null, r[2]),
         h('td', null, r[1] ? '–' : r[4] ? place(r[4]) : t('k_none')),
         h('td', { class: 'cut' }, net(r) || '–'),
-        h('td', { class: 'r', 'data-h': `${w('first')}:` }, r[6] ? ago(time(r[6])!) : w('before', { d: from() })),
+        h(
+          'td',
+          { class: 'r', 'data-h': `${w('first')}${colon}` },
+          r[6] ? ago(time(r[6])!) : w('before', { d: from() }),
+        ),
         h('td', { class: 'r' }, r[8] ? `${w('off')} ${ago(time(r[7])!)}` : w('on')),
       ),
     table([[w('ip')], [w('tool')], [t('f_country')], [w('net')], [w('first'), 'r'], [w('st'), 'r']]),

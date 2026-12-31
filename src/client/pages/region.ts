@@ -3,7 +3,7 @@ import { bars, columns, figure } from '../lib/charts';
 import { load, type Africa, type Claim, type Spotlight, type Summary } from '../lib/data';
 import { $, h, out } from '../lib/dom';
 import { groupName } from '../lib/events';
-import { ago, day, HUE, lang, month, num, place, placeUrl, SOURCE, t } from '../lib/fmt';
+import { colon, ago, day, HUE, lang, month, num, place, placeUrl, SOURCE, t } from '../lib/fmt';
 import { saver } from '../lib/save';
 import { filters, fold, grow, hero, table } from '../lib/table';
 
@@ -44,7 +44,7 @@ export default async function (app: HTMLElement) {
         ? h(
             'p',
             { class: 'note' },
-            `${t('k_sector')}: ${p.sec
+            `${t('k_sector')}${colon} ${p.sec
               .slice(0, 3)
               .map(([x]) => sector(lang, x))
               .join(', ')}`,
@@ -54,7 +54,7 @@ export default async function (app: HTMLElement) {
         ? h(
             'p',
             { class: 'note' },
-            `${t('r_groups')}: ${p.g
+            `${t('r_groups')}${colon} ${p.g
               .slice(0, 4)
               .map(([x]) => groupName(x))
               .join(', ')}`,

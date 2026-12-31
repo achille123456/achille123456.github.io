@@ -16,7 +16,7 @@ import {
 import { saver } from '../lib/save';
 import { $, h, out } from '../lib/dom';
 import { dialog, facts, groupName } from '../lib/events';
-import { ago, day, dayShort, HUE, lang, month, num, pct, place, placeUrl, t, when } from '../lib/fmt';
+import { colon, ago, day, dayShort, HUE, lang, month, num, pct, place, placeUrl, t, when, widened } from '../lib/fmt';
 import { victims } from '../scenes';
 import { filters, fold, grow, hero, table } from '../lib/table';
 
@@ -61,7 +61,7 @@ export default async function (app: HTMLElement) {
           h('button', { type: 'button', class: 'k', on: { click: () => open(c) } }, c[4] ?? t('r_masked')),
           c[5] ? h('div', { class: 'note' }, c[5]) : null,
         ),
-        h('td', { 'data-h': `${t('k_group')}:` }, groupName(c[3])),
+        h('td', { 'data-h': `${t('k_group')}${colon}` }, groupName(c[3])),
         h('td', null, c[6] ? place(c[6]) : '–'),
         h('td', null, c[7] ? sector(lang, c[7]) : '–'),
         h(
@@ -342,21 +342,21 @@ export default async function (app: HTMLElement) {
         null,
         h('td', { class: 'tick' }, box(g)),
         h('td', null, h('button', { type: 'button', class: 'k', on: { click: () => void file(g) } }, groupName(g.g))),
-        h('td', { class: 'r', 'data-h': `${t('p_7')}:` }, num(g.n7)),
-        h('td', { class: 'r', 'data-h': `${t('p_30')}:` }, num(g.n30)),
-        h('td', { class: 'r', 'data-h': `${t('r_way')}:` }, way(g)),
-        h('td', { class: 'r', 'data-h': `${t('p_90')}:` }, num(g.n90)),
-        h('td', { class: 'r', 'data-h': `${t('r_12m')}:` }, num(g.n)),
+        h('td', { class: 'r', 'data-h': `${t('p_7')}${colon}` }, num(g.n7)),
+        h('td', { class: 'r', 'data-h': `${t('p_30')}${colon}` }, num(g.n30)),
+        h('td', { class: 'r', 'data-h': `${t('r_way')}${colon}` }, way(g)),
+        h('td', { class: 'r', 'data-h': `${t('p_90')}${colon}` }, num(g.n90)),
+        h('td', { class: 'r', 'data-h': `${t('r_12m')}${colon}` }, num(g.n)),
         h('td', null, spark(g.m, HUE.ransom)),
         h(
           'td',
-          { 'data-h': `${t('r_countries')}:` },
+          { 'data-h': `${t('r_countries')}${colon}` },
           g.cc
             .slice(0, 3)
             .map((c) => place(c[0]))
             .join(', '),
         ),
-        h('td', { class: 'r', 'data-h': `${t('r_last')}:` }, ago(g.last)),
+        h('td', { class: 'r', 'data-h': `${t('r_last')}${colon}` }, ago(g.last)),
       ),
     table([
       [t('r_cmp')],
@@ -403,7 +403,7 @@ export default async function (app: HTMLElement) {
         { class: 'full' },
         figure(
           t('r_daily'),
-          t('unv'),
+          `${t('unv')}${widened(R.wide)}`,
           columns({
             label: t('n_ransom'),
             color: HUE.ransom,

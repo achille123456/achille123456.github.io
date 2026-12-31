@@ -305,14 +305,15 @@ const BLOCKS =
 export function supply({ packs, vulns, actors, att, news, now }) {
   const day = (d) => new Date(now - d * DAY).toISOString().slice(0, 10),
     cal = Array.from({ length: 60 }, (_, i) => day(59 - i)),
+    since = (d) => new Date(now - d * DAY).toISOString(),
     is = (t) => t === 'T1195' || t.startsWith('T1195.');
   return {
     pk: packs.map((p) => [p.id, p.name, p.eco, p.at, p.ver, p.by, p.v]),
     days: cal,
     byDay: cal.map((d) => packs.filter((p) => p.at.startsWith(d)).length),
     eco: top(tally(packs.map((p) => p.eco)), 8),
-    d7: packs.filter((p) => p.at.slice(0, 10) > day(7)).length,
-    d30: packs.filter((p) => p.at.slice(0, 10) > day(30)).length,
+    d7: packs.filter((p) => p.at > since(7)).length,
+    d30: packs.filter((p) => p.at > since(30)).length,
     flaws: vulns
       .filter((v) => BLOCKS.test(`${v.ve} ${v.p}`) && (v.k || v.pr <= 2 || v.s >= 9))
       .sort((a, b) => ((a.a ?? a.pub ?? '') < (b.a ?? b.pub ?? '') ? 1 : -1))

@@ -4,7 +4,7 @@ import { columns } from './lib/charts';
 import { load, type Ev, type Summary, type Trends, type Vuln } from './lib/data';
 import { h } from './lib/dom';
 import { row } from './lib/events';
-import { ago, HUE, lang, month, num, place, placeUrl, t } from './lib/fmt';
+import { ago, day, HUE, lang, month, num, place, placeUrl, t } from './lib/fmt';
 
 export const box = (title: string, sub: string, cls = '', ...kids: (Node | null)[]) =>
   h('section', { class: `box ${cls}` }, h('header', null, h('h2', null, title), sub ? h('p', null, sub) : null), kids);
@@ -17,7 +17,7 @@ const small = (label: string, color: string, x: string[], y: number[]) =>
   h(
     'div',
     null,
-    h('h3', null, label, h('b', null, num(y.at(-1) ?? 0))),
+    h('h3', null, label, h('b', null, num(y.at(-1) ?? 0), h('small', null, ` ${t('this_month')}`))),
     columns({
       label,
       color,
@@ -60,7 +60,7 @@ export async function desk(el: HTMLElement, S: Summary, E: Ev[], open: (e: Ev) =
     ),
     box(
       t('dk_trend'),
-      t('dk_trend_s'),
+      `${t('dk_trend_s')} ${T.wide ? t('wide', { d: day(T.wide) }) : ''}`,
       'w6',
       h(
         'div',

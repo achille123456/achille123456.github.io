@@ -99,7 +99,10 @@ export const PHARMA = /\b(pharma\w*|biotech\w*|vaccin\w*|laborator\w+|laboratoir
 export const vital = (x) => ESSENTIAL.has(x.sector) || x.sector === 'Financial Services' || TELECOM.test(x.v ?? '');
 const NILE = ['DZ', 'MA', 'TN', 'LY', 'MR', 'EG'];
 
-/** How serious it would be if the claim were true, and why. Rules, not a verdict on the victim. */
+/**
+ * How serious it would be if the claim were true, and why. Rules, not a verdict on the victim.
+ * The word of criminals alone never reaches "critical": it takes the press or the organisation itself.
+ */
 export function severity(x) {
   const why = [],
     big = (x.z ?? 0) >= 1e12,
@@ -110,7 +113,14 @@ export function severity(x) {
   if (deep) why.push('sensitive');
   if (x.status === 2) why.push('confirmed');
   const n = why.length,
-    lv = need && n > 1 ? 3 : n > 1 || need ? 2 : n || x.sector || x.z || x.n?.length ? 1 : 0;
+    lv =
+      need && n > 1 && (x.status === 1 || x.status === 2)
+        ? 3
+        : n > 1 || need
+          ? 2
+          : n || x.sector || x.z || x.n?.length
+            ? 1
+            : 0;
   return [lv, why];
 }
 /** Weight of the information, and the facts it rests on. */

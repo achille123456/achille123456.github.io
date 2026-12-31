@@ -5,7 +5,7 @@ import { bars, figure } from '../lib/charts';
 import { load, type Campaigns, type Ev, type Knowledge, type News, type Vuln, moment } from '../lib/data';
 import { h, out } from '../lib/dom';
 import { headline } from '../lib/events';
-import { ago, day, HUE, lang, num, pct, SOURCE, t, when } from '../lib/fmt';
+import { colon, ago, day, HUE, lang, num, pct, SOURCE, t, when } from '../lib/fmt';
 import type { Slide } from '../lib/pptx';
 import { saver, type Cell } from '../lib/save';
 import { bundle, crew, flaw, indicators, report } from '../lib/stix';
@@ -384,7 +384,7 @@ async function groups(p: number, at: string) {
               a
                 ? sub([
                     a.alias.slice(0, 4).join(', '),
-                    a.sectors.length && `${t('k_sector')}: ${a.sectors.slice(0, 4).join(', ')}`,
+                    a.sectors.length && `${t('k_sector')}${colon} ${a.sectors.slice(0, 4).join(', ')}`,
                     a.t.length && t('br_tech', { n: num(a.t.length) }),
                   ])
                 : sub([t('br_unknown')]),

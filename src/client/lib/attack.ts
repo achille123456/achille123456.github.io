@@ -33,7 +33,7 @@ export const kindsOf = (e: Pick<Ev, 'type' | 'k'>): AttackKind[] => [
 ];
 export const w = words({
   k: ['Kind of attack', 'Type d’attaque'],
-  k_ransomware: ['Ransomware', 'Rançongiciel'],
+  k_ransomware: ['Ransomware', 'Ransomware'],
   k_leak: ['Data theft or leak', 'Vol ou fuite de données'],
   k_spying: ['Espionage', 'Espionnage'],
   k_phishing: ['Phishing', 'Phishing'],
@@ -91,7 +91,7 @@ export const w = words({
   gone: ['This sheet is no longer in the feed', 'Cette fiche n’est plus dans le fil'],
   gone_s: [
     'The feed keeps 45 days. Older claims stay on the ransomware page.',
-    'Le fil garde 45 jours. Les revendications plus anciennes restent sur la page des rançongiciels.',
+    'Le fil garde 45 jours. Les revendications plus anciennes restent sur la page des ransomwares.',
   ],
   m_patch: [
     'Install the fix, first on what faces the internet.',

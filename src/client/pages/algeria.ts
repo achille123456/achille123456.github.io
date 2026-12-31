@@ -3,7 +3,7 @@ import { bars, figure } from '../lib/charts';
 import { load, type Dz, type News, type Series, type Summary } from '../lib/data';
 import { $, h, out } from '../lib/dom';
 import { groupName, meter } from '../lib/events';
-import { ago, day, defang, HUE, lang, num, place, t } from '../lib/fmt';
+import { colon, ago, day, defang, HUE, lang, num, place, t } from '../lib/fmt';
 import { grow, hero, table } from '../lib/table';
 import { algeria } from '../scenes';
 import { weeks } from '../country';
@@ -144,7 +144,7 @@ export default async function (app: HTMLElement) {
                     h(
                       'p',
                       { class: 'note' },
-                      a.from ? `${t('a_from')}: ${place(a.from)}` : t('a_unknown'),
+                      a.from ? `${t('a_from')}${colon} ${place(a.from)}` : t('a_unknown'),
                       a.conf !== null ? ` · ${t('a_conf', { n: a.conf })}` : '',
                     ),
                     h('p', { lang: 'en' }, a.what, a.what.length > 255 ? '…' : ''),

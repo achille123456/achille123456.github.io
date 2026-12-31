@@ -50,9 +50,16 @@ export const SECTORS: [key: string, claims: string[], say: RegExp][] = [
   ],
   ['', ['Retail & E-Commerce'], /\b(commerce|distribution|retail|e-commerce)\b/],
 ];
-export const ZONES: [key: 'africa' | 'maghreb', say: RegExp][] = [
+export const ZONES: [key: string, say: RegExp][] = [
   ['maghreb', /\bmaghreb\b/],
+  ['nafrica', /\b(afrique du nord|north africa)\b/],
   ['africa', /\b(afrique|africa|african|africain\w*)\b/],
+  ['mideast', /\b(moyen orient|proche orient|middle east)\b/],
+  ['europe', /\b(europe|european|europeen\w*)\b/],
+  ['namerica', /\b(amerique du nord|north america)\b/],
+  ['latin', /\b(amerique latine|amerique du sud|latin america|south america)\b/],
+  ['apac', /\b(asie pacifique|asia pacific|apac|oceanie|oceania)\b/],
+  ['asia', /\b(asie|asia|asian|asiatique\w*)\b/],
 ];
 const SUBJECT: [Subject, RegExp][] = [
   ['zero', /\b(zero|0) ?-?(day|jour)s?\b|\bjour zero\b/],
@@ -176,7 +183,10 @@ export function read(text: string, I: Index): Asked {
   }
   for (const [z, say] of ZONES) {
     const m = say.exec(q);
-    if (m) take({ k: 'zone', v: z, n: z }, m[0]);
+    if (!m) continue;
+    take({ k: 'zone', v: z, n: z }, m[0]);
+    // "North Africa" is not also "Africa".
+    q = q.replace(m[0], ' ');
   }
   // In the order of the question: "APT28 and Lazarus" is not "Lazarus and APT28".
   things.sort((a, b) => spot.get(a)! - spot.get(b)!);
@@ -193,6 +203,9 @@ export function read(text: string, I: Index): Asked {
     !['sec', 'cc', 'zone'].includes(things[0].k)
   )
     act = 'compare';
+  // A ranking of malware or of articles is not kept: a ranking of groups would answer another question.
+  if (act === 'top' && !by && (on === 'malware' || on === 'news' || on === 'phish' || on === 'supply' || on === 'c2'))
+    act = 'tell';
   if (act === 'top' && !by && !on) act = things.length ? 'tell' : 'brief';
   const rest = q
     .trim()

@@ -45,7 +45,7 @@ export const w = words({
   events_s: ['incidents told by the press', 'incidents rapportés par la presse'],
   exploit: ['Level of exploitation', 'Niveau d’exploitation'],
   exploit_s: ['flaws added to the list of those under attack', 'failles ajoutées à la liste des failles attaquées'],
-  ransom: ['Ransomware activity', 'Activité des rançongiciels'],
+  ransom: ['Ransomware activity', 'Activité des ransomwares'],
   ransom_s: ['claims published by gangs', 'revendications publiées par les gangs'],
   groups: ['Active groups', 'Groupes actifs'],
   groups_s: ['gangs that published at least one claim', 'gangs ayant publié au moins une revendication'],
@@ -66,7 +66,7 @@ export const w = words({
   f_incidents: ['Reported incidents', 'Incidents signalés'],
   f_campaigns: ['Threat studies published', 'Études de menaces publiées'],
   f_apt: ['Threat groups named in studies and press', 'Groupes de menace cités (études, presse)'],
-  f_gangs: ['Active ransomware groups', 'Groupes de rançongiciel actifs'],
+  f_gangs: ['Active ransomware groups', 'Groupes de ransomware actifs'],
   f_leaks: ['Claimed data leaks', 'Fuites revendiquées'],
   f_critical: ['Critical vulnerabilities', 'Vulnérabilités critiques'],
   f_exploited: ['Vulnerabilities newly exploited', 'Vulnérabilités nouvellement exploitées'],
@@ -79,7 +79,7 @@ export const w = words({
   before: ['{n} the week before', '{n} la semaine précédente'],
   nobefore: ['no earlier figure yet', 'pas encore de chiffre antérieur'],
   in30: ['{n} in 30 days', '{n} sur 30 jours'],
-  new24: ['{n} new', '{n} nouveau(x)'],
+  new24: ['{n} new', '{n} [nouveau|nouveaux]'],
   time: ['Threat activity timeline', 'Chronologie de l’activité des menaces'],
   time_s: [
     'One lane for each kind of event, each with its own scale: a claim, a flaw and an incident are not the same thing. Choose a column to read its events. Critical flaws go back two weeks and packages to the last three hundred; an event known by its day only is not shown by the hour.',
@@ -121,6 +121,10 @@ export const w = words({
   m1: [
     'For each axis, the last 52 weeks are counted in the same way. Its value is the share of the earlier weeks that were quieter than this one: 100 means the busiest week of the year, 50 a week like any other. Ties count for half.',
     'Pour chaque axe, les 52 dernières semaines sont comptées de la même façon. Sa valeur est la part des semaines passées plus calmes que celle-ci : 100 désigne la semaine la plus agitée de l’année, 50 une semaine ordinaire. Les égalités comptent pour moitié.',
+  ],
+  m1b: [
+    'The three axes about gangs only count the tracker read all year long, so that weeks can be compared: their figures are lower than the total of the claims above.',
+    'Les trois axes sur les gangs ne comptent que l’observatoire lu toute l’année, pour que les semaines soient comparables : leurs chiffres sont plus bas que le total des revendications ci-dessus.',
   ],
   m2: [
     'The index is the plain average of the axes that can be worked out, and is not shown under four axes. No weight is applied and nothing is adjusted by hand.',
@@ -629,7 +633,7 @@ export default async function (app: HTMLElement) {
       'details',
       { class: 'method', open: true },
       h('summary', null, w('method')),
-      (['m1', 'm2', 'm3', 'm4'] as const).map((k) => h('p', null, w(k))),
+      (['m1', 'm1b', 'm2', 'm3', 'm4'] as const).map((k) => h('p', null, w(k))),
     ),
   );
   const E = await load<{ events: Ev[] }>('events.json'),

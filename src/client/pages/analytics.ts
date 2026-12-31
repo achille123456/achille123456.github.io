@@ -189,10 +189,15 @@ export default async function (app: HTMLElement) {
       h(
         'div',
         { class: 'full' },
-        figure(t('n_daily'), t('n_daily_s'), h('div', null, seg, curves), () => ({
-          head: [t('r_date'), t('n_ransom'), t('n_press'), t('n_kev')],
-          rows: D.days.map((d, i) => [day(d), D.ransom[i], D.press[i], D.kev[i]] as (string | number)[]).reverse(),
-        })),
+        figure(
+          t('n_daily'),
+          `${t('n_daily_s')}${T.wide ? ` ${t('wide', { d: day(T.wide) })}` : ''}`,
+          h('div', null, seg, curves),
+          () => ({
+            head: [t('r_date'), t('n_ransom'), t('n_press'), t('n_kev')],
+            rows: D.days.map((d, i) => [day(d), D.ransom[i], D.press[i], D.kev[i]] as (string | number)[]).reverse(),
+          }),
+        ),
       ),
       h(
         'div',

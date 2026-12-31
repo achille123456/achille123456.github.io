@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { claim, front, look, paris, post, withdrawn } from '../pipeline/connectors/crime.mjs';
 import { spoken } from '../pipeline/connectors/crime.mjs';
-import { atom, gather, key, leaks, LEVELS, nature, NATURES, STATUS, volume } from '../pipeline/leaks.mjs';
+import { atom, gather, key, leaks, LEVELS, nature, NATURES, severity, STATUS, volume } from '../pipeline/leaks.mjs';
 import { LEVELS as L2, NATURE, STATE } from '../src/lib/leaks.ts';
 
 const NOW = Date.parse('2026-12-28T12:00:00Z'),
@@ -170,7 +170,10 @@ test('severity follows written rules', () => {
   assert.equal(sev({ sector: null, v: 'Zorg', d: null }), 0);
   assert.equal(sev({ sector: 'Manufacturing' }), 1);
   assert.equal(sev({}), 2);
-  assert.equal(sev({ z: 2e12 }), 3);
+  // Serious on paper, but only criminals say so: never critical until somebody else speaks.
+  assert.equal(sev({ z: 2e12 }), 2);
+  assert.equal(severity({ sector: 'Healthcare', z: 2e12, status: 0 })[0], 2);
+  assert.equal(severity({ sector: 'Healthcare', z: 2e12, status: 1 })[0], 3);
 });
 test('the feeds are well-formed whatever the names contain', () => {
   const r = go({ rlive: [line({ v: `A & B <script> "x" ]]>` })] }),

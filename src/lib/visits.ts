@@ -16,6 +16,8 @@ export function countVisit() {
     s: String(screen.width),
     rnd: Math.random().toString(36).slice(2, 7),
   });
-  if (document.referrer) q.set('r', document.referrer);
+  // Only the name of the site the reader comes from: a page address could carry a search.
+  const from = document.referrer && new URL(document.referrer);
+  if (from && from.host !== location.host) q.set('r', from.origin);
   navigator.sendBeacon?.(`${COUNTER_URL}/count?${q}`);
 }

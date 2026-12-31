@@ -5,7 +5,7 @@
 import type { Key } from '../../i18n';
 import { $, calm, fill, h, onWidth, out, s } from '../lib/dom';
 import { meter } from '../lib/events';
-import { ago, num, t } from '../lib/fmt';
+import { colon, ago, num, t } from '../lib/fmt';
 import {
   chain,
   dated,
@@ -356,7 +356,7 @@ export default async function (app: HTMLElement) {
           class: `dot k-${d.item.kind}${main ? ' main' : ''}${open.has(d.item.i) ? ' open' : ''}`,
           role: 'button',
           tabindex: 0,
-          'aria-label': `${kindName(d.item.kind)}: ${text}`,
+          'aria-label': `${kindName(d.item.kind)}${colon} ${text}`,
           'data-i': d.item.i,
           style: { translate: `${d.x.toFixed(1)}px ${d.y.toFixed(1)}px`, '--i': Math.min(i, 30) },
           on: {

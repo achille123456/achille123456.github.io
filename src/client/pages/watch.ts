@@ -6,8 +6,8 @@ import { spark } from '../lib/charts';
 import { load, type Actor, type Group, type Knowledge, type Ransom, type Summary, type Vuln } from '../lib/data';
 import { $, fill, h, type Child } from '../lib/dom';
 import { groupName } from '../lib/events';
-import { ago, day, HUE, lang, num, pct, place, t, when } from '../lib/fmt';
-import { likes, prefer } from '../lib/prefs';
+import { colon, ago, day, HUE, lang, num, pct, place, t, when } from '../lib/fmt';
+import { forget, likes, prefer } from '../lib/prefs';
 import { clean, join, known, type Kind, type Level } from '../lib/rules';
 import { save, saver, stamp } from '../lib/save';
 import { addRule, dropRule, isKind, keepIn, onShelf, put, shelf } from '../lib/shelf';
@@ -27,7 +27,7 @@ const w = words({
   kind: ['Kind', 'Type'],
   value: ['Name', 'Nom'],
   from: ['From level', 'À partir du niveau'],
-  k_g: ['Ransomware group', 'Groupe de rançongiciel'],
+  k_g: ['Ransomware group', 'Groupe de ransomware'],
   k_a: ['Threat group', 'Acteur de menace'],
   k_cc: ['Country', 'Pays'],
   k_sec: ['Sector', 'Secteur'],
@@ -87,8 +87,8 @@ const w = words({
   h_s: ['The last 300 alerts you marked as read.', 'Les 300 dernières alertes que vous avez marquées comme lues.'],
   acked: ['read {d}', 'lue le {d}'],
   d_s: [
-    'There is no account. Your watch is stored in this browser only: export it to keep a copy or to move it to another device.',
-    'Il n’y a pas de compte. Votre veille est stockée dans ce navigateur uniquement : exportez-la pour en garder une copie ou la porter sur un autre appareil.',
+    'There is no account. Your watch is stored in this browser only: export it to keep a copy or to move it to another device. “Erase everything” removes all that Tellurion keeps here: rules, files, history, questions to the Copilot, products of your own list and settings.',
+    'Il n’y a pas de compte. Votre veille est stockée dans ce navigateur uniquement : exportez-la pour en garder une copie ou la porter sur un autre appareil. « Tout effacer » supprime tout ce que Tellurion garde ici : règles, dossiers, historique, questions au Copilot, produits de votre liste et réglages.',
   ],
   export: ['Export my watch', 'Exporter ma veille'],
   import: ['Import a file', 'Importer un fichier'],
@@ -302,7 +302,7 @@ export default async function (app: HTMLElement) {
             sel = h(
               'select',
               {
-                'aria-label': `${w('from')}: ${r.n}`,
+                'aria-label': `${w('from')}${colon} ${r.n}`,
                 on: {
                   change: (e: Event) =>
                     void put(
@@ -499,7 +499,7 @@ export default async function (app: HTMLElement) {
                       ? h(
                           'select',
                           {
-                            'aria-label': `${w('move')}: ${m.t}`,
+                            'aria-label': `${w('move')}${colon} ${m.t}`,
                             on: {
                               change: (e: Event) => {
                                 const to = (e.target as HTMLSelectElement).value;
@@ -630,7 +630,7 @@ export default async function (app: HTMLElement) {
           w('export'),
         ),
         h('label', { class: 'mini' }, w('import'), file),
-        twice(w('wipe'), () => void put((s) => Object.assign(s, { rules: [], files: [], done: [], asked: [] }))),
+        twice(w('wipe'), () => (forget(), location.reload())),
       ),
       said,
       h('label', { class: 'tick' }, ask, ` ${w('notify')}`),
@@ -713,7 +713,7 @@ export default async function (app: HTMLElement) {
               ? h(
                   'small',
                   null,
-                  `${w('r_shared', { n: num(all.length) })}: ${all.slice(0, 8).map(name).join(', ')}${all.length > 8 ? '…' : ''}`,
+                  `${w('r_shared', { n: num(all.length) })}${colon} ${all.slice(0, 8).map(name).join(', ')}${all.length > 8 ? '…' : ''}`,
                 )
               : null,
           ]);

@@ -2,7 +2,7 @@ import { bars, figure } from '../lib/charts';
 import { load, watch, type News, type Summary, moment } from '../lib/data';
 import { $, h, out } from '../lib/dom';
 import { dialog, facts } from '../lib/events';
-import { ago, HUE, lang, num, place, SOURCE, t, when } from '../lib/fmt';
+import { colon, ago, HUE, lang, num, place, SOURCE, t, when } from '../lib/fmt';
 import { filters, fold, grow, hero } from '../lib/table';
 import { headlines } from '../scenes';
 import { path, type Key } from '../../i18n';
@@ -41,7 +41,7 @@ export const article = (n: News, open: (n: News) => void) =>
       n.cc ? h('span', { title: t('w_cc') }, place(n.cc)) : null,
       h(
         'button',
-        { type: 'button', 'aria-label': `${t('details')}: ${n.title}`, on: { click: () => open(n) } },
+        { type: 'button', 'aria-label': `${t('details')}${colon} ${n.title}`, on: { click: () => open(n) } },
         t('details'),
       ),
     ),

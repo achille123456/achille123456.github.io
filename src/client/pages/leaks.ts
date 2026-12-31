@@ -5,7 +5,23 @@ import { bars, columns, figure, hideTip, ring, showTip, spark } from '../lib/cha
 import { load, watch, type Crew, type Health, type Leak, type LeakAlert, type Leaks, moment } from '../lib/data';
 import { $, calm, fill, h, out, s as svg } from '../lib/dom';
 import { dialog, facts, groupName, meter } from '../lib/events';
-import { ago, day, dayShort, HUE, lang, month, num, pct, place, placeUrl, SOURCE, t, when } from '../lib/fmt';
+import {
+  colon,
+  ago,
+  day,
+  dayShort,
+  HUE,
+  lang,
+  month,
+  num,
+  pct,
+  place,
+  placeUrl,
+  SOURCE,
+  t,
+  when,
+  widened,
+} from '../lib/fmt';
 import { likes, prefer } from '../lib/prefs';
 import { saver } from '../lib/save';
 import { filters, fold, grow, hero, table } from '../lib/table';
@@ -334,15 +350,15 @@ export default async function (app: HTMLElement) {
           isNew(l) ? h('span', { class: 'fresh' }, t('dk_new')) : null,
           l[3] && l[3] !== l[2] ? h('div', { class: 'note' }, l[3]) : null,
         ),
-        h('td', { 'data-h': `${t('k_group')}:` }, groupName(l[1])),
-        h('td', { 'data-h': `${t('f_country')}:` }, land(l[4])),
-        h('td', { 'data-h': `${t('k_sector')}:` }, l[5] ? sector(lang, l[5]) : '–'),
-        h('td', { class: 'r', 'data-h': `${t('dk_size')}:` }, l[9] ? size(l[9]) : '–'),
-        h('td', { 'data-h': `${t('dk_sev')}:` }, level(l[13])),
-        h('td', { 'data-h': `${t('o_state')}:` }, state(l[11])),
+        h('td', { 'data-h': `${t('k_group')}${colon}` }, groupName(l[1])),
+        h('td', { 'data-h': `${t('f_country')}${colon}` }, land(l[4])),
+        h('td', { 'data-h': `${t('k_sector')}${colon}` }, l[5] ? sector(lang, l[5]) : '–'),
+        h('td', { class: 'r', 'data-h': `${t('dk_size')}${colon}` }, l[9] ? size(l[9]) : '–'),
+        h('td', { 'data-h': `${t('dk_sev')}${colon}` }, level(l[13])),
+        h('td', { 'data-h': `${t('o_state')}${colon}` }, state(l[11])),
         h(
           'td',
-          { class: 'r', 'data-h': `${t('r_date')}:` },
+          { class: 'r', 'data-h': `${t('r_date')}${colon}` },
           h('time', { datetime: l[6], title: when(l[6]) }, ago(l[6])),
         ),
       ),
@@ -645,13 +661,13 @@ export default async function (app: HTMLElement) {
         'tr',
         null,
         h('td', null, h('button', { type: 'button', class: 'k', on: { click: () => void crew(g) } }, groupName(g.g))),
-        h('td', { class: 'r', 'data-h': `${t('p_7')}:` }, `${num(g.n7)} (${way(g.n7, g.p7)})`),
-        h('td', { class: 'r', 'data-h': `${t('p_30')}:` }, `${num(g.n30)} (${way(g.n30, g.p30)})`),
-        h('td', { class: 'r', 'data-h': `${t('p_365')}:` }, num(g.n)),
+        h('td', { class: 'r', 'data-h': `${t('p_7')}${colon}` }, `${num(g.n7)} (${way(g.n7, g.p7)})`),
+        h('td', { class: 'r', 'data-h': `${t('p_30')}${colon}` }, `${num(g.n30)} (${way(g.n30, g.p30)})`),
+        h('td', { class: 'r', 'data-h': `${t('p_365')}${colon}` }, num(g.n)),
         h('td', null, spark(g.m, HUE.ransom)),
         h(
           'td',
-          { 'data-h': `${t('r_sectors')}:` },
+          { 'data-h': `${t('r_sectors')}${colon}` },
           g.sec
             .slice(0, 2)
             .map(([x]) => sector(lang, x))
@@ -659,7 +675,7 @@ export default async function (app: HTMLElement) {
         ),
         h(
           'td',
-          { 'data-h': `${t('r_countries')}:` },
+          { 'data-h': `${t('r_countries')}${colon}` },
           g.cc
             .slice(0, 3)
             .map(([c]) => place(c))
@@ -667,13 +683,13 @@ export default async function (app: HTMLElement) {
         ),
         h(
           'td',
-          { 'data-h': `${t('dk_lastv')}:` },
+          { 'data-h': `${t('dk_lastv')}${colon}` },
           g.v
             .slice(0, 2)
             .map((x) => x[1])
             .join(', ') || '–',
         ),
-        h('td', { class: 'r', 'data-h': `${t('r_last')}:` }, ago(g.last)),
+        h('td', { class: 'r', 'data-h': `${t('r_last')}${colon}` }, ago(g.last)),
       ),
     table([
       [t('k_group')],
@@ -840,7 +856,7 @@ export default async function (app: HTMLElement) {
         { class: 'full' },
         figure(
           t('dk_daily'),
-          t('p_365'),
+          `${t('p_365')}${widened(D.wide)}`,
           columns({
             label: t('n_ransom'),
             color: HUE.ransom,
@@ -858,7 +874,7 @@ export default async function (app: HTMLElement) {
       ),
       figure(
         t('dk_monthly'),
-        t('p_365'),
+        `${t('p_365')}${widened(D.wide)}`,
         columns({
           label: t('n_ransom'),
           color: HUE.ransom,

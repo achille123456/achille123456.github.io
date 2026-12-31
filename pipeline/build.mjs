@@ -6,7 +6,7 @@ import { networks } from './networks.mjs';
 import { reports as periods } from './reports.mjs';
 import { graph, papers } from './graph.mjs';
 import { atomFeed, jsonFeed, warnings } from './warning.mjs';
-import { atom, gather, leaks, nile, vital } from './leaks.mjs';
+import { atom, gather, leaks, LEVELS, nile, vital } from './leaks.mjs';
 import { problem } from './schema.mjs';
 import { BASE, confidence } from './score.mjs';
 import { SERVICES } from './connectors/network.mjs';
@@ -302,7 +302,7 @@ export function build(
         seen: seenAt(c.srcs[0][0]),
         cc: c.cc,
         loc: 'victim',
-        sev: 'medium',
+        sev: LEVELS[c.sev],
         // The same reading as the leak monitor: a claim stays one until the organisation itself speaks.
         status: ['claimed', 'claimed', 'confirmed', 'disputed'][c.status],
         conf: c.conf,
@@ -788,6 +788,8 @@ export function build(
     .sort((a, b) => b.n30 - a.n30 || b.n - a.n);
   const l30 = claims.filter((c) => c.pub > ago(30)),
     p30 = claims.filter((c) => c.pub <= ago(30) && c.pub > ago(60));
+  // The day the second tracker begins: the months before count a little less.
+  const wide = second.reduce((d, c) => (c.pub < d ? c.pub : d), today).slice(0, 10);
   const ransomware = {
     months,
     groups,
@@ -797,8 +799,7 @@ export function build(
     d30: l30.length,
     p30: p30.length,
     total: claims.length,
-    // The day the second tracker begins: the months before count a little less.
-    wide: second.reduce((d, c) => (c.pub < d ? c.pub : d), today).slice(0, 10),
+    wide,
     press: l30.filter((c) => c.news.length).length,
     cc30: top(tally(l30.map((c) => c.cc)), 60),
     cc365: top(tally(claims.map((c) => c.cc)), 80),
@@ -1213,7 +1214,7 @@ export function build(
         at: summary.at,
         list: periods({ now, claims, press, vulns, news, groups, attack: days }),
       },
-      'leaks.json': L.main,
+      'leaks.json': { ...L.main, wide },
       ...L.months,
       'leaks.atom': feed('leaks.atom', 'Tellurion: claimed data leaks', () => true),
       'leaks-maghreb.atom': feed('leaks-maghreb.atom', 'Tellurion: claimed data leaks, Maghreb and Egypt', nile),
@@ -1245,6 +1246,7 @@ export function build(
       },
       'trends.json': {
         at: summary.at,
+        wide,
         ...trends({
           advAll,
           claims,

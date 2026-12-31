@@ -10,14 +10,14 @@ import { gather, links, type Tie } from '../lib/links';
 import { saver } from '../lib/save';
 import { ties as asStix } from '../lib/stix';
 import { relations } from '../lib/ties';
-import { day, HUE, lang, num, place, SOURCE, t } from '../lib/fmt';
+import { colon, day, HUE, lang, num, place, SOURCE, t } from '../lib/fmt';
 import { web } from '../scenes';
 import { filters, fold, grow, table } from '../lib/table';
 import { path, type Key } from '../../i18n';
 const w = words({
   apt: ['APT (advanced persistent threat)', 'APT (menace persistante avancée)'],
   spy: ['Espionage', 'Espionnage'],
-  ransom: ['Ransomware', 'Rançongiciels'],
+  ransom: ['Ransomware', 'Ransomwares'],
   hack: ['Hacktivism', 'Hacktivisme'],
   crime: ['Cybercrime for money', 'Cybercriminalité financière'],
   botnet: ['Botnet operators', 'Opérateurs de botnets'],
@@ -161,7 +161,7 @@ export default async function (app: HTMLElement) {
       { class: 'net' },
       s(
         'svg',
-        { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `${t('a_graph')}: ${a.name}` },
+        { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `${t('a_graph')}${colon} ${a.name}` },
         left.map((_, i) => line(mid, cy, ...pc[i], 'flowing')),
         tools.map((_, i) => line(mid, cy, ...pt[i], 'flowing')),
         kin.flatMap(([, l], i) => l.map((x) => line(...pt[tools.indexOf(x)], ...pk[i]))),

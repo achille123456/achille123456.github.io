@@ -32,12 +32,17 @@ export const place = (cc: string) => {
   }
 };
 export const placeUrl = (cc: string) => countryPath(lang, slugOf(place(cc)));
+/** French puts a space before the colon and says "1er" for the first of the month. */
+export const colon = lang === 'fr' ? '\u00a0:' : ':';
+const first = (s: string) => (lang === 'fr' ? s.replace(/^1 /, '1er ') : s);
 export const day = (d: string | number | Date) =>
-  new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
-    new Date(d),
+  first(
+    new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
+      new Date(d),
+    ),
   );
 export const dayShort = (d: string | number | Date) =>
-  new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d));
+  first(new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(d)));
 export const month = (m: string, long = false) =>
   new Intl.DateTimeFormat(loc, {
     month: long ? 'long' : 'short',
@@ -133,3 +138,6 @@ export const HUE = {
   ot: '#a9c832',
   apt: '#d1ded5',
 } as const;
+
+/** Added under the charts of claims over a year: the coverage changed on that day. */
+export const widened = (d: string | undefined) => (d ? ` · ${t('wide', { d: day(d) })}` : '');

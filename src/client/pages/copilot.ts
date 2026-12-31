@@ -23,6 +23,7 @@ import {
   type Ransom,
   type Sectors,
   type Summary,
+  type Supply,
   type Trends,
   type Vuln,
   moment,
@@ -52,8 +53,8 @@ const w = words({
   ask: ['Your question', 'Votre question'],
   go: ['Ask', 'Demander'],
   priv: [
-    'The question is read in your browser and sent to nobody. The answers are worked out from the records of the site: no sentence is invented.',
-    'La question est lue dans votre navigateur et n’est envoyée à personne. Les réponses sont calculées sur les données du site : aucune phrase n’est inventée.',
+    'This is not a conversational AI: fixed rules read your question in this browser and send it to nobody. The answers are sentences written in advance and filled with the records of the site; each fact links to its record. Your last 20 questions stay in this browser: erase them in My watch.',
+    'Ce n’est pas une IA conversationnelle : des règles fixes lisent votre question dans ce navigateur et ne l’envoient à personne. Les réponses sont des phrases écrites à l’avance et remplies avec les données du site ; chaque fait renvoie à sa fiche. Vos 20 dernières questions restent dans ce navigateur : effacez-les dans Ma veille.',
   ],
   try: ['For example', 'Par exemple'],
   facts: ['Facts', 'Faits'],
@@ -71,6 +72,7 @@ const w = words({
     'Fragile : repose en partie sur ce qu’affirment des groupes criminels, que personne n’a vérifié.',
   ],
   official: ['Official', 'Officiel'],
+  sure: ['Confirmed', 'Confirmé'],
   study: ['Study', 'Étude'],
   press: ['Press', 'Presse'],
   claim: ['Claim', 'Revendication'],
@@ -146,7 +148,7 @@ const w = words({
     'Probability of exploitation within thirty days, according to EPSS: {p}.',
     'Probabilité d’exploitation sous trente jours, selon EPSS : {p}.',
   ],
-  v4: ['Used by ransomware, according to CISA.', 'Utilisée par des rançongiciels, selon la CISA.'],
+  v4: ['Used by ransomware, according to CISA.', 'Utilisée par des ransomwares, selon la CISA.'],
   v5: ['A patch or a vendor notice is referenced.', 'Un correctif ou un avis de l’éditeur est référencé.'],
   v5n: ['No patch is referenced in the data read.', 'Aucun correctif n’est référencé dans les données lues.'],
   v6: ['A public exploit is known.', 'Un exploit public est connu.'],
@@ -186,7 +188,7 @@ const w = words({
   ],
   c1: [
     '{n} [organisation|organisations] claimed by ransomware groups in thirty days, {m} in twelve months.',
-    '{n} [organisation revendiquée|organisations revendiquées] par des groupes de rançongiciels en trente jours, {m} en douze mois.',
+    '{n} [organisation revendiquée|organisations revendiquées] par des groupes de ransomware en trente jours, {m} en douze mois.',
   ],
   c2: [
     '{n} [incident|incidents] told by the press in thirty days, {m} in twelve months.',
@@ -285,7 +287,7 @@ const w = words({
     '{m} ({id}) limite {n} des {t} [technique documentée|techniques documentées].',
   ],
   dph: ['phishing', 'le phishing'],
-  dra: ['ransomware', 'les rançongiciels'],
+  dra: ['ransomware', 'les ransomwares'],
   dle: ['data theft', 'les vols de données'],
   dc2: ['command servers', 'les serveurs de commande'],
   dsu: ['supply chain attacks', 'les attaques par la chaîne d’approvisionnement'],
@@ -304,11 +306,11 @@ const w = words({
   b0: ['The situation, {d}', 'La situation, {d}'],
   b1: [
     '{n} [victim|victims] claimed by ransomware in seven days ({p} the week before).',
-    '{n} [victime revendiquée|victimes revendiquées] par des rançongiciels en sept jours ({p} la semaine précédente).',
+    '{n} [victime revendiquée|victimes revendiquées] par des ransomwares en sept jours ({p} la semaine précédente).',
   ],
   b1d: [
     '{n} [victim|victims] claimed by ransomware in twenty-four hours.',
-    '{n} [victime revendiquée|victimes revendiquées] par des rançongiciels en vingt-quatre heures.',
+    '{n} [victime revendiquée|victimes revendiquées] par des ransomwares en vingt-quatre heures.',
   ],
   b2: [
     '{n} [incident|incidents] told by the press in seven days, {m} confirmed by the organisation in thirty days.',
@@ -364,7 +366,7 @@ const w = words({
   // next questions
   q1: [
     'Which ransomware groups are most active this month?',
-    'Quels groupes de rançongiciels sont les plus actifs ce mois-ci ?',
+    'Quels groupes de ransomware sont les plus actifs ce mois-ci ?',
   ],
   q2: ['What should be patched first?', 'Que faut-il corriger en premier ?'],
   q3: ['Sum up the situation today', 'Résume la situation du jour'],
@@ -375,9 +377,9 @@ const w = words({
   q8: ['Attacks on hospitals this month', 'Attaques contre les hôpitaux ce mois-ci'],
   qt: ['Timeline of {x}', 'Chronologie de {x}'],
   qd: ['How to defend against {x}?', 'Comment se protéger de {x} ?'],
-  qc: ['Ransomware: {x}, 30 days', 'Rançongiciels : {x}, 30 jours'],
+  qc: ['Ransomware: {x}, 30 days', 'Ransomwares : {x}, 30 jours'],
 });
-type By = 'official' | 'study' | 'press' | 'claim' | 'count';
+type By = 'official' | 'sure' | 'study' | 'press' | 'claim' | 'count';
 interface Fact {
   by: By;
   s: string;
@@ -415,11 +417,13 @@ const DAY = 864e5,
   proof = (e: Ev): By =>
     e.status === 'claimed'
       ? 'claim'
-      : e.status === 'reported' || e.status === 'unverified' || e.status === 'disputed'
-        ? 'press'
-        : e.status === 'official' || e.status === 'confirmed'
-          ? 'official'
-          : 'study';
+      : ['pkg', 'report', 'apt', 'malware', 'c2'].includes(e.type)
+        ? 'study'
+        : e.status === 'reported' || e.status === 'unverified' || e.status === 'disputed'
+          ? 'press'
+          : e.status === 'official' || e.status === 'confirmed'
+            ? 'official'
+            : 'study';
 const vulns = () => load<{ at: string; vulns: Vuln[] }>('vulns.json').then((x) => x.vulns),
   sum = () => load<Summary>('summary.json'),
   ransom = () => load<Ransom>('ransomware.json'),
@@ -893,6 +897,21 @@ async function versus(a: Asked): Promise<Answer> {
     gaps: [...new Set([...(p.gaps ?? []), ...(q.gaps ?? [])])],
   };
 }
+/** The page of each subject. */
+const PAGE = {
+  ransom: 'ransomware',
+  leak: 'leaks',
+  flaw: 'vulns',
+  zero: 'zeroday',
+  phish: 'phishing',
+  c2: 'servers',
+  supply: 'supply',
+  ot: 'ot',
+  apt: 'actors',
+  malware: 'malware',
+  news: 'news',
+  incident: 'incidents',
+} as const satisfies Record<Subject, string>;
 const label = (x: Thing) =>
   x.k === 'cc'
     ? place(x.v)
@@ -901,22 +920,12 @@ const label = (x: Thing) =>
       : x.k === 'sec'
         ? sector(lang, x.n)
         : x.k === 'zone'
-          ? t(x.v === 'africa' ? 'se_africa' : 'af_mg')
+          ? t(x.v === 'maghreb' ? 'af_mg' : (`se_${x.v}` as Key))
           : x.n;
 
 async function within(a: Asked) {
   const D = a.things.some((x) => x.k === 'zone') ? await load<Sectors>('sectors.json') : null,
-    cc = new Set(
-      a.things.flatMap((x) =>
-        x.k === 'cc'
-          ? [x.v]
-          : x.k === 'zone'
-            ? x.v === 'africa'
-              ? Object.values(D!.zones).flat()
-              : D!.zones.maghreb
-            : [],
-      ),
-    ),
+    cc = new Set(a.things.flatMap((x) => (x.k === 'cc' ? [x.v] : x.k === 'zone' ? D!.zones[x.v] : []))),
     sec = new Set(a.things.filter((x) => x.k === 'sec').map((x) => x.n)),
     g = new Set(a.things.filter((x) => x.k === 'g').map((x) => x.v)),
     names = a.things.filter((x) => ['cc', 'sec', 'zone', 'g'].includes(x.k)).map(label);
@@ -932,7 +941,7 @@ async function listing(a: Asked): Promise<Answer> {
     { fits, cc, f } = await within(a),
     on = a.on ?? 'incident',
     since = (n: number) => new Date(moment() - n * DAY).toISOString(),
-    title = `${t(({ ransom: 'ransomware', leak: 'leaks', flaw: 'vulns', zero: 'zeroday', phish: 'phishing', c2: 'l_c2', supply: 'supply', ot: 'ot', apt: 'actors', malware: 'malware', news: 'news', incident: 'incidents' } as const)[on])}${f}`;
+    title = `${t(on === 'c2' ? 'l_c2' : PAGE[on])}${f}`;
   if (on === 'zero' || on === 'flaw') {
     const V = (await vulns()).filter((v) => v.k && v.a && pickVendor(a.rest, v)),
       vendor = vendorIn(a.rest),
@@ -1040,12 +1049,16 @@ async function listing(a: Asked): Promise<Answer> {
       s: w('l2', { n: num(all.filter((e) => e.type === 'incident').length), d: short, f }),
       to: [t('incidents'), url('incidents')],
     });
-  if (!facts.length)
+  if (!facts.length) {
+    // The list of events only holds the latest packages: they are counted in their own file.
+    const pk =
+      types[0] === 'pkg' ? (await load<Supply>('supply.json')).pk.filter((p) => p[3] > since(short)).length : 0;
     facts.push({
       by: types[0] === 'ot' ? 'official' : 'study',
-      s: w('l4', { n: num(all.length), d: short, f }),
-      to: [title, url(on as 'ot')],
+      s: w('l4', { n: num(types[0] === 'pkg' ? pk : all.length), d: short, f }),
+      to: [title, url(PAGE[on])],
     });
+  }
   // Incidents first: a claim is weaker evidence than an article.
   const show = [
     ...all.filter((e) => e.type !== 'ransom').slice(0, 6),
@@ -1358,8 +1371,13 @@ async function reply(q: string): Promise<Answer> {
   const wide = !a.days && (!a.on || (a.on === 'incident' && a.things[0]?.k !== 'zone'));
   return a.things.length === 1 && wide ? one(a.things[0]) : listing(a);
 }
-const RANK: By[] = ['claim', 'press', 'count', 'study', 'official'];
+const RANK: By[] = ['claim', 'press', 'count', 'study', 'sure', 'official'];
 const solid = (f: Fact[]) => (f.some((x) => x.by === 'claim') ? 'lo' : f.some((x) => x.by === 'press') ? 'mid' : 'hi');
+/** Every fact goes out with its reference: its own, or that of the record it is read from together with its neighbours. A fact with none is not shown. */
+const cited = (a: Answer): Answer => {
+  let last = a.facts.find((f) => f.to)?.to;
+  return { ...a, facts: a.facts.flatMap((f) => ((last = f.to ?? last), last ? [{ ...f, to: last }] : [])) };
+};
 const plainText = (q: string, a: Answer, at: string) =>
   [
     `TELLURION · ${w('data', { d: at })}`,
@@ -1538,7 +1556,7 @@ export default async function (app: HTMLElement) {
     while (log.children.length > 12) log.lastChild!.remove();
     put((s) => (s.asked = [q, ...s.asked.filter((x) => x !== q)].slice(0, 20)));
     try {
-      const a = await reply(q);
+      const a = cited(await reply(q));
       fill(box.lastElementChild as HTMLElement, card(q, a));
     } catch {
       fill(box.lastElementChild as HTMLElement, h('p', { class: 'verdict warn' }, w('fail')));
