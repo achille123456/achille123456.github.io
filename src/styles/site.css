@@ -428,6 +428,7 @@ svg {
   display: block;
 }
 .claim b {
+  flex: none;
   white-space: nowrap;
   font-weight: 500;
 }

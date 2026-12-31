@@ -45,6 +45,7 @@
 }
 .pane > header > a,
 .alerts > .head > a {
+  flex: none;
   margin-inline-start: auto;
   font-size: 13px;
   white-space: nowrap;

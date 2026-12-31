@@ -1070,6 +1070,10 @@
   background: linear-gradient(transparent, #020503dd);
   font-size: 15px;
 }
+.wall .cap small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .wall li:nth-child(9n + 1) .cap {
   font-size: 19px;
 }
