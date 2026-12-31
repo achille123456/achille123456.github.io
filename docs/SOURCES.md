@@ -2,7 +2,7 @@
 
 Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est dans `v1/health.json`.
 
-## Connectées, sans clé (52)
+## Connectées, sans clé (53)
 
 | Source | Apporte | Licence ou conditions | Relevée toutes les | Hôtes autorisés |
 | --- | --- | --- | --- | --- |
@@ -13,6 +13,7 @@ Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'éta
 | [RansomLook](https://www.ransomlook.io/) | ransom | CC BY 4.0 | 30 min | www.ransomlook.io |
 | [ransomware.live (press)](https://www.ransomware.live/) | incident | Free API, attribution | 30 min | api.ransomware.live |
 | [ransomware.live (groups)](https://www.ransomware.live/) | actor | Free API, attribution | 24 h | api.ransomware.live |
+| [Have I Been Pwned](https://haveibeenpwned.com/) | breach | CC BY 4.0, visible attribution | 1 h | haveibeenpwned.com |
 | [CISA KEV](https://www.cisa.gov/known-exploited-vulnerabilities-catalog) | vuln | CC0 1.0 | 1 h | www.cisa.gov, raw.githubusercontent.com |
 | [NIST NVD](https://nvd.nist.gov/) | vuln | Public domain (US) | 2 h | services.nvd.nist.gov |
 | [NIST NVD (KEV)](https://nvd.nist.gov/) | vuln | Public domain (US) | 12 h | services.nvd.nist.gov |
@@ -72,7 +73,7 @@ Rien n'est lu et rien n'est affiché comme connecté tant que la clé n'existe p
 | [AlienVault OTX](https://otx.alienvault.com/) | report | OTX terms of use | 2 h | otx.alienvault.com |
 | [AbuseIPDB](https://www.abuseipdb.com/) | ioc | AbuseIPDB terms (free tier) | 6 h | api.abuseipdb.com |
 
-## Non connectées, et pourquoi (8)
+## Non connectées, et pourquoi (9)
 
 | Source | Raison |
 | --- | --- |
@@ -83,6 +84,7 @@ Rien n'est lu et rien n'est affiché comme connecté tant que la clé n'existe p
 | [OpenPhish](https://openphish.com/) | ses conditions interdisent la reprise des données |
 | [TSA Algérie](https://www.tsa-algerie.com/) | ses mentions légales interdisent toute reproduction sans autorisation, titres compris |
 | [GDELT](https://www.gdeltproject.org/) | essayé : trop de résultats hors sujet pour servir d’alerte, et un service souvent injoignable |
+| [IODA](https://ioda.inetintel.cc.gatech.edu/) | tous droits réservés, aucune licence publiée : un accord écrit est nécessaire |
 | [C2-Tracker](https://github.com/montysecurity/C2-Tracker) | projet arrêté : plus aucune donnée publiée |
 
 Plusieurs licences (SANS ISC, C2IntelFeeds, Cloudflare Radar, abuse.ch) réservent l'usage **non commercial** : pas de publicité ni de revente sans leur accord.

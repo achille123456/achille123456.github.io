@@ -1,6 +1,6 @@
 /** Addresses reported or measured by sensor networks and scanners. A location is the country of registration, nothing finer. */
 import { figures } from '../lures.mjs';
-import { date, indicator, ip4, ip6, list, text } from '../clean.mjs';
+import { country, date, indicator, ip4, ip6, link, list, text } from '../clean.mjs';
 import { SHARED } from './threat.mjs';
 
 const pub = (s) => ip4(s) || ip6(s);
@@ -259,6 +259,22 @@ export const tweetfeed = {
     return { data: [...by.values()], n: by.size };
   },
 };
+/** An internet outage: where, from when to when, how wide and why. One line per country. */
+const cut = (a, now) => {
+  const from = date(a.startDate, now),
+    word = (s) => (/^[A-Z_]{2,40}$/.test(s ?? '') ? s.toLowerCase() : null);
+  return (Array.isArray(a.locations) ? a.locations : [])
+    .filter((c) => country(c) && from)
+    .map((cc) => ({
+      cc,
+      from,
+      to: date(a.endDate, now),
+      why: word(a.outage?.outageCause),
+      wide: word(a.outage?.outageType),
+      where: text(a.scope, 80) || null,
+      url: link(a.linkedUrl) || null,
+    }));
+};
 /** Cloudflare Radar: the one source here that publishes both ends of an attack, as shares of blocked traffic. */
 export const radar = {
   id: 'radar',
@@ -269,7 +285,7 @@ export const radar = {
   every: 60,
   hosts: ['api.cloudflare.com'],
   key: 'CLOUDFLARE_RADAR_TOKEN',
-  async run({ get, env, wait }) {
+  async run({ get, env, wait, now, state }) {
     const B = 'https://api.cloudflare.com/client/v4/radar/attacks/',
       o = { headers: { authorization: `Bearer ${env.CLOUDFLARE_RADAR_TOKEN}` } };
     const cc = (c) => /^[A-Z]{2}$/.test(c),
@@ -292,6 +308,11 @@ export const radar = {
       'targetCountryAlpha2',
     );
     if (!web.length && !ddos.length) throw new Error('empty answer');
-    return { data: { web, ddos, target }, n: web.length + ddos.length };
+    await wait(400);
+    // Outages checked by its team, with their cause when it is known. An extra: without it, the rest still stands.
+    const cuts = await get(`${B.replace('attacks/', 'annotations/outages')}?dateRange=28d&limit=200&format=json`, o)
+      .then((j) => list(j?.result?.annotations, 200).flatMap((a) => cut(a, now)))
+      .catch(() => state.radar?.data?.cuts ?? []);
+    return { data: { web, ddos, target, cuts }, n: web.length + ddos.length };
   },
 };

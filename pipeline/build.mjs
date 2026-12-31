@@ -120,6 +120,37 @@ export function motive(type, what) {
   ].filter(([, re]) => re.test(what ?? ''));
   return found.length ? [found[0][0], 1] : undefined;
 }
+/** The catalogue of verified breaches, as rows, and its figures. Lists gathered on infected computers are counted apart. */
+export function known({ items, apart }, at, ago) {
+  const real = items.filter((b) => !b.log),
+    year = real.filter((b) => b.pub > ago(365)),
+    kinds = new Map();
+  for (const b of year) for (const k of b.kinds) kinds.set(k, (kinds.get(k) ?? 0) + 1);
+  const names = [...new Set(items.flatMap((b) => b.kinds))].sort();
+  return {
+    at,
+    n30: real.filter((b) => b.pub > ago(30)).length,
+    n365: year.length,
+    a365: year.reduce((n, b) => n + b.n, 0),
+    all: real.length,
+    apart,
+    kinds: names,
+    top: [...kinds].sort((a, b) => b[1] - a[1]).slice(0, 12),
+    cols: ['id', 'title', 'domain', 'country', 'day', 'added', 'accounts', 'kinds', 'verified', 'log'],
+    rows: items.map((b) => [
+      b.id,
+      b.v,
+      b.d,
+      b.cc,
+      b.day,
+      b.pub,
+      b.n,
+      b.kinds.map((k) => names.indexOf(k)),
+      b.ok ? 1 : 0,
+      b.log ? 1 : 0,
+    ]),
+  };
+}
 export function build(
   state,
   { now, bin, net, days = {}, counts = {}, book = {}, memory = null, hosts = null, site = 'http://localhost:4321' },
@@ -1168,6 +1199,8 @@ export function build(
       'ransomware.json': ransomware,
       'vulns.json': { at: summary.at, epss: data('epss')?.day ?? null, vulns },
       ...victims,
+      // Apart from every other count: these are neither claims by criminals nor attacks told by the press.
+      ...(data('hibp') ? { 'breaches.json': known(data('hibp'), readAt('hibp') ?? summary.at, ago) } : {}),
       'ips.json': {
         at: summary.at,
         rows: ips,

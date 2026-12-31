@@ -27,6 +27,7 @@ const w = words({
     'Les données sont relues par intervalles : rien ici n’est en temps réel. La date de collecte n’est ni celle de l’événement, ni celle de sa publication : chaque ligne du site les donne à part. Quand une lecture échoue, les dernières données valides restent, avec leur date.',
   ],
   claims: ['Claims by ransomware groups', 'Revendications de ransomwares'],
+  leaked: ['Verified breaches', 'Fuites vérifiées'],
   press: ['Attacks told by the press', 'Attaques relatées par la presse'],
   gangs: ['Sheets of ransomware groups', 'Fiches des groupes de ransomware'],
   kev: ['Exploited flaws', 'Failles exploitées'],
@@ -49,6 +50,7 @@ type Kind = keyof typeof KINDS;
 const KINDS = {
   claims: ['rlive', 'rlook'],
   press: ['rpress'],
+  leaked: ['hibp'],
   gangs: ['rgroups'],
   kev: ['kev'],
   flaws: ['nvd', 'nvdkev', 'ssvc', 'euvd'],

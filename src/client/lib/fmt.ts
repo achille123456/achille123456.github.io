@@ -100,6 +100,7 @@ export const SOURCE: Record<string, string> = {
   attack: 'MITRE ATT&CK',
   misp: 'MISP Galaxy',
   radar: 'Cloudflare Radar',
+  hibp: 'Have I Been Pwned',
   threatfox: 'ThreatFox',
   urlhaus: 'URLhaus',
   bazaar: 'MalwareBazaar',

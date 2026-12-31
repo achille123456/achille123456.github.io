@@ -31,6 +31,7 @@ export function hush(state) {
       ...Object.values(state.rpast?.data?.years ?? {}).flat(),
       ...(state.rlook?.data?.items ?? []),
       ...(state.rpress?.data?.items ?? []),
+      ...(state.hibp?.data?.items ?? []),
     ],
     known = new Set([...KNOWN, ...(state.quiet?.marks ?? []), ...all.filter(quiet).flatMap(marks)]),
     // The same name with a known seat in another country is another organisation.
@@ -43,6 +44,7 @@ export function hush(state) {
     ...put('rpast', () => ({ years: each(state.rpast.data.years ?? {}) })),
     ...put('rlook', () => ({ items: (state.rlook.data.items ?? []).filter(keep) })),
     ...put('rpress', () => ({ items: (state.rpress.data.items ?? []).filter(keep) })),
+    ...put('hibp', () => ({ items: (state.hibp.data.items ?? []).filter(keep) })),
     quiet: { marks: [...known].sort() },
   };
 }
