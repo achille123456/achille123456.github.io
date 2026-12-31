@@ -5,9 +5,11 @@
  *   <folder>/v1/*           the public read-only API
  */
 import { mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import ip4 from '../src/data/ip4.mjs';
 import { build } from './build.mjs';
+import { interop } from './interop.mjs';
 import { stateOf } from './state.mjs';
 import { text } from './clean.mjs';
 import { CONNECTORS, REFUSED } from './connectors/index.mjs';
@@ -178,12 +180,13 @@ async function main(dir) {
   state.leaks = out.book;
   // Written aside, then swapped: a crash never leaves half a data set.
   await rm(`${dir}/v1.new`, { recursive: true, force: true });
-  await mkdir(`${dir}/v1.new/ioc`, { recursive: true });
-  await mkdir(`${dir}/v1.new/seen`, { recursive: true });
-  await mkdir(`${dir}/v1.new/leaks`, { recursive: true });
-  await mkdir(`${dir}/v1.new/victims`, { recursive: true });
-  await mkdir(`${dir}/v1.new/malware`, { recursive: true });
-  const put = (f, x) => writeFile(`${dir}/v1.new/${f}`, typeof x === 'string' ? x : JSON.stringify(x));
+  const put = async (f, x) => {
+    await mkdir(dirname(`${dir}/v1.new/${f}`), { recursive: true });
+    await writeFile(`${dir}/v1.new/${f}`, typeof x === 'string' ? x : JSON.stringify(x));
+  };
+  // The formats of other tools are an extra: a fault there must not hold back the site itself.
+  const more = await interop(out.files).catch((e) => (console.error('interop:', e.message), {}));
+  Object.assign(out.files, more);
   for (const [f, x] of Object.entries(out.files)) await put(f, x);
   await put('health.json', { ...report(state, now, env), stats: out.stats });
   for (const [k, l] of [

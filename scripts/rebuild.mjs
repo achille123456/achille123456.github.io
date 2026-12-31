@@ -6,6 +6,7 @@
 import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { build } from '../pipeline/build.mjs';
+import { interop } from '../pipeline/interop.mjs';
 import { report } from '../pipeline/run.mjs';
 import ip4 from '../src/data/ip4.mjs';
 
@@ -29,6 +30,7 @@ const put = async (f, x) => {
   await mkdir(dirname(`${dir}/v1/${f}`), { recursive: true });
   await writeFile(`${dir}/v1/${f}`, typeof x === 'string' ? x : JSON.stringify(x));
 };
+Object.assign(files, await interop(files));
 for (const [f, x] of Object.entries(files)) await put(f, x);
 await put('health.json', { ...report(state, now, {}), stats });
 for (const [k, l] of Object.entries({ ioc, seen }))
