@@ -32,6 +32,7 @@ const PAGES = [
   '/dark-web-leaks/',
   '/early-warning/',
   '/sectors/',
+  '/api/',
   '/correlation/',
   '/reports/?p=7&a=all',
   '/ransomware/#lockbit',

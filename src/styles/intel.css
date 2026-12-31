@@ -1256,3 +1256,118 @@ small.of {
   font-size: 16.5px;
   line-height: 1.55;
 }
+/* ── data for machines ── */
+.toc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 8px;
+}
+.part {
+  scroll-margin-top: 90px;
+  max-width: 980px;
+}
+.part > h2 {
+  margin-bottom: 8px;
+}
+.part > p {
+  max-width: 76ch;
+  color: var(--soft);
+}
+.cmd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 0;
+  padding: 6px 8px 6px 14px;
+  background: #020604;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.cmd code {
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  white-space: nowrap;
+  font-size: 13.5px;
+}
+.files {
+  margin: 14px 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+  background: var(--panel);
+}
+.files li {
+  display: grid;
+  grid-template-columns: minmax(0, 260px) minmax(0, 1fr);
+  align-items: center;
+  gap: 2px 18px;
+  padding: 4px 16px;
+}
+.files li + li {
+  border-top: 1px solid var(--line);
+}
+.files a {
+  padding: 8px 0;
+  overflow-wrap: anywhere;
+}
+.files span {
+  font-size: 14px;
+  color: var(--soft);
+}
+.steps {
+  padding-left: 22px;
+  list-style: decimal;
+}
+.steps li {
+  margin: 6px 0;
+}
+.proof {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  max-width: 80ch;
+}
+.proof li,
+.proof .yes {
+  color: var(--ink);
+  padding: 8px 14px;
+  border-left: 3px solid var(--edge);
+  font-size: 14.5px;
+}
+.proof .yes {
+  border-left-color: #33d17f;
+}
+.proof .no {
+  border-left-color: #e8b33c;
+}
+.peek {
+  max-height: 420px;
+  margin: 0;
+  padding: 14px 16px;
+  overflow: auto;
+  font-size: 12.5px;
+  line-height: 1.55;
+  background: #020604;
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.peek:empty {
+  display: none;
+}
+@media (width < 640px) {
+  .files li {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 8px 14px;
+  }
+  .files a {
+    padding: 2px 0;
+  }
+}
+.part .dots a {
+  text-decoration: underline;
+}

@@ -5,8 +5,8 @@ import { dict, nameKey, path, sector, type Key, type Lang, type Module } from '.
 import { events, nameOf, news, num, summary as S, urlOf } from '../lib/site';
 const { lang, m } = Astro.props as { lang: Lang; m: Exclude<Module, 'map' | 'legal'> };
 const t = dict(lang), title = t(`t_${m}` as Key), desc = t(`d_${m}` as Key), url = new URL(path(lang, m), Astro.site).href;
-const lead = ({ incidents: 'd_incidents', ransomware: 'r_lead', vulns: 'v_lead', ips: 'x_lead', actors: 'a_lead', ioc: 'i_lead', analytics: 'n_lead', news: 'w_lead', reports: 'p_lead', algeria: 'g_lead', region: 'af_lead', ot: 'ot_lead', supply: 'su_lead', campaigns: 'ca_lead', matrix: 'mx_lead', malware: 'ma_lead', graph: 'lk_lead', leaks: 'dk_lead', warning: 'wr_lead', sectors: 'se_lead' } as const)[m];
-const SCENE = !['region', 'ot', 'supply', 'campaigns', 'matrix', 'malware', 'graph', 'leaks', 'warning', 'sectors'].includes(m);
+const lead = ({ incidents: 'd_incidents', ransomware: 'r_lead', vulns: 'v_lead', ips: 'x_lead', actors: 'a_lead', ioc: 'i_lead', analytics: 'n_lead', news: 'w_lead', reports: 'p_lead', algeria: 'g_lead', region: 'af_lead', ot: 'ot_lead', supply: 'su_lead', campaigns: 'ca_lead', matrix: 'mx_lead', malware: 'ma_lead', graph: 'lk_lead', leaks: 'dk_lead', warning: 'wr_lead', sectors: 'se_lead', data: 'ap_lead' } as const)[m];
+const SCENE = !['region', 'ot', 'supply', 'campaigns', 'matrix', 'malware', 'graph', 'leaks', 'warning', 'sectors', 'data'].includes(m);
 const day = (s: string) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(s));
 const head = (e: (typeof events)[number]) => e.title ?? (e.who ? t('claim_v', { g: e.g!, v: e.who }) : null) ?? (e.sector ? t('claim_s', { g: e.g!, s: sector(lang, e.sector) }) : t('claim', { g: e.g! }));
 // Plain version of the page, for search engines and readers without JavaScript.
@@ -18,6 +18,7 @@ const still = m === 'ransomware' || m === 'leaks' ? events.filter((e) => e.type 
   : m === 'incidents' ? events.filter((e) => e.type !== 'ransom').slice(0, 30).map((e) => [head(e), day(e.pub)])
   : m === 'region' ? (S ? ['DZ', 'MA', 'TN', 'LY', 'MR', 'EG', 'ZA', 'NG', 'KE', 'SN', 'CI'].map((c) => [nameOf(lang, c), num(lang, S!.countries[c]?.rw365 ?? 0)]) : [])
   : m === 'ot' ? events.filter((e) => e.type === 'ot').slice(0, 30).map((e) => [e.title!, day(e.pub)])
+  : m === 'data' ? ([['summary.json', 'ap_f_summary'], ['events.json', 'ap_f_events'], ['stix/reports.json', 'ap_f_sr'], ['stix/c2.json', 'ap_f_sc'], ['misp/manifest.json', 'ap_misp_s'], ['siem/indicators.csv', 'ap_f_ic']] as const).map(([f, k]) => [`/v1/${f}`, t(k)])
   : m === 'supply' ? events.filter((e) => e.type === 'pkg').slice(0, 30).map((e) => [e.title!, day(e.pub)])
   : m === 'campaigns' ? events.filter((e) => e.type === 'report' || e.type === 'apt' || e.type === 'malware').slice(0, 30).map((e) => [e.title!, day(e.pub)])
   : m === 'analytics' ? (S?.top30 ?? []).map(([cc, n]) => [nameOf(lang, cc), num(lang, n)]) : [];

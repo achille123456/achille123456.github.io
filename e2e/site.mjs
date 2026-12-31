@@ -471,6 +471,24 @@ test('early reports: seven models, each with a summary, facts, limits and a pres
   assert.deepEqual(log, []);
   await c.close();
 });
+test('early look at the API page: every file it names exists, and the trial shows a real answer', async () => {
+  const { p, c, log } = await open('/fr/api/', { permissions: ['clipboard-read', 'clipboard-write'] }).catch(() =>
+    open('/fr/api/'),
+  );
+  await p.locator('.files a').first().waitFor({ timeout: 10000 });
+  const hrefs = await p.locator('.files a').evaluateAll((l) => l.map((a) => a.getAttribute('href')));
+  assert.ok(hrefs.length > 18);
+  for (const u of [...hrefs, '/taxii.mjs', '/v1/misp/manifest.json', '/v1/misp/hashes.csv', '/v1/stix/index.json'])
+    assert.equal((await p.request.get(new URL(u, p.url()).href)).status(), 200, u);
+  await p.locator('.trial .btn').click();
+  await p.waitForFunction(() => document.querySelector('.peek').textContent.length > 200);
+  assert.ok(JSON.parse(await p.locator('.peek').textContent()).at);
+  // One verdict and one reserve for each format: nothing is said to work without saying what was tried.
+  assert.equal(await p.locator('.proof .yes').count(), 5);
+  assert.equal(await p.locator('.proof .no').count(), 5);
+  assert.deepEqual(log, []);
+  await c.close();
+});
 test('when the collection stops, the header says so and nothing looks up to date', async () => {
   const { p, c } = await open('/incidents/', {
     data: {

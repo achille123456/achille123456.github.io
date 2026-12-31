@@ -13,6 +13,7 @@ const pages = {
   analytics: () => import('./analytics'),
   ips: () => import('./ips'),
   news: () => import('./news'),
+  data: () => import('./api'),
   reports: () => import('./reports'),
   region: () => import('./region'),
   ot: () => import('./ot'),

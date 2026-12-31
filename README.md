@@ -7,13 +7,18 @@ Projet algérien 🇩🇿. Plateforme publique de renseignement sur les menaces 
 | Rubrique | Contenu |
 | --- | --- |
 | Vue globale | Cinq chiffres avec leur courbe sur 30 jours et leur définition, planisphère animé qui devient globe, dix couches, alertes récentes, tendances, secteurs, groupes, rapports, briefing ; Afrique et Maghreb ; Algérie ; Monde |
+| Alerte précoce | Ce qui a changé depuis quatorze jours : gravité, confiance, date, source et justification ; flux Atom et JSON |
 | Cyberattaques | Incidents des 45 derniers jours, systèmes industriels (OT/ICS), chaîne d'approvisionnement |
 | Ransomwares | Revendications, groupes, comparaison, tendances à 7, 30 et 90 jours |
+| Fuites et dark web | Revendications suivies d'instantané en instantané, jamais mêlées aux incidents confirmés ; aucune donnée volée |
 | Vulnérabilités | KEV, liste européenne, CVSS, EPSS, exploits publics, versions, correctifs, priorité P1 à P4 |
 | IP et IOC | Recherche d'un ou de 200 indicateurs dans le navigateur, adresses malveillantes, opérateurs |
 | Acteurs et campagnes | Groupes, graphe des relations, campagnes, matrice MITRE ATT&CK entreprise et ICS |
 | Malware | Familles, alias, groupes et outils liés |
-| Analyses et rapports | Tendances, rapports sur mesure, semaine et mois, actualités cyber |
+| Corrélation | Graphe : chaque lien avec sa preuve, sa source, sa date et sa confiance |
+| Secteurs | Huit dossiers, pour le monde, l'Afrique, le Maghreb et l'Algérie |
+| Analyses et rapports | Tendances, sept modèles de rapport (PDF, PowerPoint, CSV, JSON, STIX), actualités cyber |
+| API et formats | JSON, STIX 2.1, flux MISP, TAXII 2.1 (à lancer chez soi), CSV et ECS pour un SIEM |
 | Mentions légales | Corrections, vie privée, règles de lecture, crédits exigés par les licences |
 
 Tout se télécharge en CSV et en JSON, et en STIX 2.1 quand cela a un sens.
@@ -34,7 +39,10 @@ Navigateur  ←  CDN  ←  API en lecture seule (branche live, v1/*.json)  ←�
 | `pipeline/net.mjs`, `clean.mjs`, `indicator.mjs` | Porte réseau, nettoyage des textes, reconnaissance des IOC |
 | `pipeline/build.mjs`, `modules.mjs` | Fusion, corrélation, fichiers publics |
 | `pipeline/score.mjs`, `priority.mjs`, `state.mjs` | Confiance, priorité, état des sources |
-| `src/client/lib/save.ts`, `stix.ts` | Exports CSV, JSON et STIX 2.1 |
+| `pipeline/warning.mjs`, `fields.mjs`, `links.mjs` | Alertes précoces, secteurs, graphe de corrélation |
+| `pipeline/stix.mjs`, `interop.mjs` | STIX 2.1, flux MISP, fichiers pour un SIEM |
+| `tools/taxii.mjs` | Serveur TAXII 2.1 en lecture seule, sans dépendance |
+| `src/client/lib/save.ts`, `stix.ts`, `pptx.ts` | Exports CSV, JSON, STIX 2.1 et PowerPoint |
 | `src/client/globe.ts`, `stage.ts` | Moteur de la carte et du globe |
 | `src/client/board.ts`, `lib/charts.ts` | Panneaux de l'accueil, graphiques |
 | `src/client/settings.ts` | Réglages : animations, carte ou globe (gardés dans le navigateur) |
@@ -43,7 +51,7 @@ Navigateur  ←  CDN  ←  API en lecture seule (branche live, v1/*.json)  ←�
 | `src/world/`, `pipeline/world/` | Rubrique Monde, avec sa propre politique de sécurité |
 | `test/`, `e2e/` | Tests unitaires, d'intégration, de sécurité ; tests dans un vrai navigateur |
 
-Documents : [audit et architecture](docs/AUDIT.md) · [sources et licences](docs/SOURCES.md) · [sécurité, modèle de menaces, résultats des tests](docs/SECURITY.md)
+Documents : [audit et architecture](docs/AUDIT.md) · [version 3](docs/V3.md) · [sources et licences](docs/SOURCES.md) · [sécurité, modèle de menaces, résultats des tests](docs/SECURITY.md)
 
 ## Lancer chez soi
 
