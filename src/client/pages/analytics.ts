@@ -1,6 +1,18 @@
 import { sector } from '../../i18n';
 import { bars, columns, figure, heat } from '../lib/charts';
-import { load, type Curve, type Infra, type Knowledge, type News, type Ransom, type Series, type Summary, type Trends, type Vuln, moment } from '../lib/data';
+import {
+  load,
+  type Curve,
+  type Infra,
+  type Knowledge,
+  type News,
+  type Ransom,
+  type Series,
+  type Summary,
+  type Trends,
+  type Vuln,
+  moment,
+} from '../lib/data';
 import { product } from '../desk';
 import { saver } from '../lib/save';
 import { $, h } from '../lib/dom';

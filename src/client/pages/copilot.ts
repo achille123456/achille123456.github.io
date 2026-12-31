@@ -6,7 +6,27 @@ import { path, sector, type Key } from '../../i18n';
 import { indicator } from '../../../pipeline/indicator.mjs';
 import { product, why } from '../desk';
 import { bars, columns } from '../lib/charts';
-import { load, type Actor, type Alerts, type Campaigns, type Claim, type Defend, type Ev, type Group, type Infra, type Knowledge, type Mal, type Matrix, type News, type Ransom, type Sectors, type Summary, type Trends, type Vuln, moment } from '../lib/data';
+import {
+  load,
+  type Actor,
+  type Alerts,
+  type Campaigns,
+  type Claim,
+  type Defend,
+  type Ev,
+  type Group,
+  type Infra,
+  type Knowledge,
+  type Mal,
+  type Matrix,
+  type News,
+  type Ransom,
+  type Sectors,
+  type Summary,
+  type Trends,
+  type Vuln,
+  moment,
+} from '../lib/data';
 import {
   flat,
   index,

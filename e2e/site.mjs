@@ -849,13 +849,25 @@ test('command centre: a layer turns off and on, a figure gives its definition, t
 test('every layer is on when the map opens, and what a missile says is written next to it', async () => {
   const { p, c, log } = await open('/fr/', { wait: 2500 });
   const l = await p.$$eval('.layers input', (x) => x.map((i) => [i.value, i.checked, i.closest('li').hidden]));
-  assert.ok(l.length >= 10);
-  // The traffic between countries stays out of sight as long as no source gives it.
-  for (const [id, on, hidden] of l) assert.ok(id === 'flow' ? on !== hidden : on && !hidden, id);
+  assert.equal(l.length, 9);
+  // The traffic between countries is not on the page as long as no source gives it.
+  for (const [id, on, hidden] of l) assert.ok(id !== 'flow' && on && !hidden, id);
   if (await p.evaluate(() => !document.body.classList.contains('nogl')))
     assert.match(await p.locator('.aim').textContent(), /origine inconnue.*cible inconnue/);
   await p.locator('[data-info=strike]').dispatchEvent('click');
-  assert.match(await p.locator('dialog[open]').innerText(), /aucun trait ne relie/);
+  assert.match(
+    await p.locator('dialog[open]').innerText(),
+    /revendication, que personne n’a vérifiée[\s\S]*aucun trait ne relie/,
+  );
+  await p.keyboard.press('Escape');
+  // The same figures as a list, for whoever cannot see the map.
+  await p.locator('#aslist summary').click();
+  const S = JSON.parse(readFileSync('dist/v1/summary.json', 'utf8')),
+    top = Object.entries(S.windows.d30.cc).sort((a, b) => (b[1].rw ?? 0) - (a[1].rw ?? 0))[0][1].rw;
+  assert.equal(
+    (await p.locator('#aslist tbody tr').first().locator('td').first().innerText()).replace(/\D/g, ''),
+    `${top}`,
+  );
   assert.deepEqual(log, []);
   await c.close();
 });

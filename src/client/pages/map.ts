@@ -1,5 +1,17 @@
 import { path, sector, type Key } from '../../i18n';
-import { load, watch, type Ev, type Group, type Period, type Ransom, type Series, type Spotlight, type Summary, type Win, moment } from '../lib/data';
+import {
+  load,
+  watch,
+  type Ev,
+  type Group,
+  type Period,
+  type Ransom,
+  type Series,
+  type Spotlight,
+  type Summary,
+  type Win,
+  moment,
+} from '../lib/data';
 import { $, calm, fill, h, resized } from '../lib/dom';
 import { alert, detail, dialog, groupName, typeTag } from '../lib/events';
 import { ago, dayShort, HUE, lang, num, roll, place, t } from '../lib/fmt';
@@ -126,12 +138,16 @@ function figures(s: Summary) {
   sub('groups30', k.groups7);
   sub('camps30', k.camps);
   sub('ips', IPS.filter((x) => (s.srcs ?? []).some(([y]) => y === x)).length);
-  const flow = $<HTMLInputElement>('[value="flow"]')!;
-  if (s.flows.web?.length || s.flows.ddos?.length) {
-    flow.disabled = false;
-    flow.checked = st.on.flow = true;
-    flow.closest('li')!.hidden = false;
-    $('[data-sub="flow"]')!.textContent = t('l_flow_s');
+  // Traffic between two countries: the layer only exists on the day its source answers.
+  if ((s.flows.web?.length || s.flows.ddos?.length) && !$('.layers .flow')) {
+    const li = $('.layers .scan')!.cloneNode(true) as HTMLElement,
+      box = $<HTMLInputElement>('input', li)!;
+    li.className = 'flow';
+    box.value = 'flow';
+    $('span', li)!.replaceChildren(t('l_flow'), h('small', { 'data-sub': 'flow' }, t('l_flow_s')));
+    $('.info', li)!.dataset.info = 'flow';
+    $('.layers ul')!.append(li);
+    layer(li);
   }
 }
 // ── alerts ──
@@ -174,6 +190,8 @@ const list = () => {
 };
 const chosen = sift($<HTMLFormElement>('#sifts')!, $('#sift')!, () => E, list);
 // ── what was just published, written in the corner while the ring widens over its country ──
+/** What a record is worth: who says so, and how much it weighs. */
+const worth = (e: Ev) => `${t(`ss_${e.status}`)} · ${t('f_conf').toLowerCase()} ${e.conf}/100`;
 const flash = $('#flash')!;
 let gone = 0;
 function tag(e: Ev) {
@@ -190,13 +208,14 @@ function tag(e: Ev) {
         null,
         [e.type === 'ransom' ? t('claim_by', { g: groupName(e.g!) }) : null, ago(e.pub)].filter(Boolean).join(' · '),
       ),
+      h('small', null, worth(e)),
     ),
   );
   flash.className = `flash ${e.type} on`;
   clearTimeout(gone);
   gone = window.setTimeout(() => flash.classList.remove('on'), 3400);
 }
-// ── the missiles: each one is a fact of the chosen period ──
+// ── the missiles: each one plays again a record of the chosen period ──
 const volley = new Volley(
   st,
   () => ({ S, E, since: moment() - HOURS[st.win] * 36e5 }),
@@ -245,8 +264,71 @@ st.onhover = (cc, x, y) => {
     [t('l_phish'), num(p.ph ?? 0), HUE.phish],
     [t('l_vuln'), num(p.vx ?? 0), HUE.kev],
     [t('l_ot'), num(p.ot30 ?? 0), HUE.ot],
+    ...recent(cc),
   );
 };
+/** The latest record about a country: what, when, from whom, and what it is worth. */
+function recent(cc: string): Parameters<typeof showTip>[2][] {
+  const e = E.find((x) => x.cc === cc && (x.type === 'ransom' || x.type === 'incident'));
+  return e
+    ? [
+        t('ml_last', { k: t(`e_${e.type}`).toLowerCase(), d: ago(e.pub) }),
+        [worth(e), e.src === 'rpress' ? t('ml_press') : t('ml_crew', { g: groupName(e.g!) })],
+        [t('ml_go'), ''],
+      ]
+    : [];
+}
+// ── the same figures as a list, for whoever does not see the map or prefers to read ──
+const aslist = $<HTMLDetailsElement>('#aslist')!;
+function table() {
+  if (!aslist.open || !S) return;
+  const w = S.windows[st.win].cc,
+    cols = [
+      ['ml_claims', (c: string) => w[c]?.rw, HUE.ransom],
+      ['l_press', (c: string) => w[c]?.inc, HUE.incident],
+      ['ml_mach', (c: string) => S!.countries[c]?.a, HUE.attack],
+      ['l_c2', (c: string) => S!.countries[c]?.c2, HUE.c2],
+      ['l_phish', (c: string) => S!.countries[c]?.ph, HUE.phish],
+    ] as const,
+    rows = Object.keys(S.countries)
+      .map((c) => [c, ...cols.map(([, f]) => f(c) ?? 0)] as [string, ...number[]])
+      .filter((r) => r.slice(1).some(Boolean))
+      .sort((a, b) => b[1] - a[1] || b[2] - a[2] || b[3] - a[3] || place(a[0]).localeCompare(place(b[0]), lang));
+  fill(
+    $('.tb', aslist)!,
+    h(
+      'table',
+      null,
+      h(
+        'thead',
+        null,
+        h(
+          'tr',
+          null,
+          h('th', { scope: 'col' }, t('f_country')),
+          ...cols.map(([k]) => h('th', { scope: 'col', class: 'r' }, t(k))),
+        ),
+      ),
+      h(
+        'tbody',
+        null,
+        rows.map(([c, ...n]) =>
+          h(
+            'tr',
+            null,
+            h(
+              'th',
+              { scope: 'row' },
+              h('button', { type: 'button', class: 'link', on: { click: () => R && SE && pick(c) } }, place(c)),
+            ),
+            ...n.map((x) => h('td', { class: 'r' }, x ? num(x) : '–')),
+          ),
+        ),
+      ),
+    ),
+  );
+}
+aslist.addEventListener('toggle', table);
 // ── controls ──
 /** The chosen period, written under each layer it applies to. */
 function period(w: Win) {
@@ -262,6 +344,7 @@ function period(w: Win) {
     `${t('l_attack_w', { p: t(w === 'h1' ? 'p_h1' : 'p_1') })}${w === 'd7' || w === 'd30' ? ` (${t('l_keep')})` : ''}`,
   );
   volley.reset();
+  table();
   if (S && !st.picked) list();
 }
 document
@@ -280,20 +363,19 @@ document.querySelectorAll<HTMLElement>('[data-go]').forEach((b) =>
     document.querySelectorAll<HTMLElement>('[data-go]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
   }),
 );
-document.querySelectorAll<HTMLInputElement>('.layers input').forEach((i) => {
-  if (!i.disabled) st.on[i.value as LayerId] = i.checked;
-  i.addEventListener('change', () => {
-    st.toggle(i.value as LayerId, i.checked);
+function layer(li: HTMLElement) {
+  const box = $<HTMLInputElement>('input', li)!,
+    id = box.value as LayerId;
+  st.on[id] = box.checked;
+  box.addEventListener('change', () => {
+    st.toggle(id, box.checked);
     volley.reset();
   });
-});
-document.querySelectorAll<HTMLElement>('[data-info]').forEach((b) =>
-  b.addEventListener('click', () => {
-    const id = b.dataset.info as LayerId,
-      live = id === 'flow' && !$<HTMLInputElement>('[value="flow"]')!.disabled;
-    dialog(t(`l_${id}`), h('p', null, live ? t('l_flow_on') : t(`l_${id}_i`)));
-  }),
-);
+  $('.info', li)!.addEventListener('click', () =>
+    dialog(t(`l_${id}`), h('p', null, id === 'flow' ? t('l_flow_on') : t(`l_${id}_i`))),
+  );
+}
+document.querySelectorAll<HTMLElement>('.layers li').forEach(layer);
 document
   .querySelectorAll<HTMLElement>('[data-z]')
   .forEach((b) => b.addEventListener('click', () => st.zoom(Number(b.dataset.z))));

@@ -1,7 +1,18 @@
 import { follow, keep } from '../lib/shelf';
 import { path, sector } from '../../i18n';
 import { bars, columns, figure, spark } from '../lib/charts';
-import { load, watch, type Campaigns, type Claim, type Group, type Knowledge, type Mal, type Ransom, type Series, moment } from '../lib/data';
+import {
+  load,
+  watch,
+  type Campaigns,
+  type Claim,
+  type Group,
+  type Knowledge,
+  type Mal,
+  type Ransom,
+  type Series,
+  moment,
+} from '../lib/data';
 import { saver } from '../lib/save';
 import { $, h, out } from '../lib/dom';
 import { dialog, facts, groupName } from '../lib/events';

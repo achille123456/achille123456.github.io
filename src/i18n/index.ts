@@ -51,34 +51,19 @@ const SLUG: Record<Module, P> = {
 };
 /** The entries of the menu. Each one opens its first page; the others are tabs of that page. */
 export type Spot = Module | 'world';
-const MENU: [
-  id:
-    | 'home' | 'copilot' | 'desk' | 'lures' | 'cloud' | 'warning' | 'attacks' | 'ransomware' | 'leaks' | 'vulns' | 'indicators' | 'groups' | 'graph' | 'malware' | 'attck' | 'ot' | 'supply' | 'sectors' | 'africa' | 'world' | 'studies',
-  pages: Spot[],
-][] = [
-  ['home', ['map', 'situation']],
-  ['copilot', ['copilot']],
-  ['desk', ['watch']],
-  ['warning', ['warning']],
-  ['attacks', ['incidents']],
-  ['ransomware', ['ransomware']],
-  ['leaks', ['leaks']],
-  ['vulns', ['vulns', 'zeroday']],
-  ['indicators', ['ioc', 'ips', 'servers', 'exposure']],
-  ['lures', ['phishing']],
-  ['groups', ['actors', 'campaigns']],
-  ['graph', ['graph']],
-  ['malware', ['malware', 'evolution']],
-  ['attck', ['matrix']],
-  ['ot', ['ot']],
-  ['cloud', ['cloud', 'mobile']],
-  ['supply', ['supply', 'sbom']],
-  ['sectors', ['sectors']],
-  ['africa', ['region', 'algeria']],
-  ['world', ['world']],
-  ['studies', ['analytics', 'reports', 'news', 'data']],
+type Group =
+  | 'home' | 'copilot' | 'desk' | 'lures' | 'cloud' | 'warning' | 'attacks' | 'ransomware' | 'leaks' | 'vulns' | 'indicators' | 'groups' | 'graph' | 'malware' | 'attck' | 'ot' | 'supply' | 'sectors' | 'africa' | 'world' | 'studies';
+/** The menu: five families of questions, the headings of each, and their pages. The world observatory comes last: it is not threat intelligence. */
+const MENU: [id: 'global' | 'threats' | 'tech' | 'infra' | 'center' | 'beyond', groups: [id: Group, pages: Spot[]][]][] = [
+  ['global', [['home', ['map', 'situation']], ['warning', ['warning']], ['africa', ['region', 'algeria']]]],
+  ['threats', [['attacks', ['incidents']], ['ransomware', ['ransomware']], ['leaks', ['leaks']], ['vulns', ['vulns', 'zeroday']], ['lures', ['phishing']]]],
+  ['tech', [['indicators', ['ioc', 'ips', 'servers', 'exposure']], ['malware', ['malware', 'evolution']], ['groups', ['actors', 'campaigns']], ['graph', ['graph']], ['attck', ['matrix']]]],
+  ['infra', [['ot', ['ot']], ['cloud', ['cloud', 'mobile']], ['supply', ['supply', 'sbom']], ['sectors', ['sectors']]]],
+  ['center', [['copilot', ['copilot']], ['desk', ['watch']], ['studies', ['analytics', 'reports', 'news', 'data']]]],
+  ['beyond', [['world', ['world']]]],
 ];
-export const GROUPS = MENU.map(([id, pages]) => [id, pages.filter(open)] as (typeof MENU)[number]).filter(([, l]) => l.length);
+export const SECTIONS = MENU.map(([id, l]) => [id, l.map(([g, pages]) => [g, pages.filter(open)] as [Group, Spot[]]).filter(([, x]) => x.length)] as const);
+export const GROUPS = SECTIONS.flatMap(([, l]) => l);
 export const COUNTRY: P = ['country', 'pays'];
 const i = (l: Lang) => (l === 'en' ? 0 : 1);
 export const home = (l: Lang) => (l === 'en' ? '/' : '/fr/');
@@ -146,6 +131,12 @@ const T = {
   set_keys_s: ['Press ? to see them', 'Appuyez sur ? pour les voir'],
   bell: ['Alerts from my watch', 'Alertes de ma veille'],
   // ── shell
+  sec_global: ['Global intelligence', 'Vue mondiale'],
+  sec_threats: ['Threats', 'Menaces'],
+  sec_tech: ['Technical intelligence', 'Renseignement technique'],
+  sec_infra: ['Infrastructure and sectors', 'Infrastructures et secteurs'],
+  sec_center: ['Analysis centre', 'Centre d’analyse'],
+  sec_beyond: ['Beyond cyber', 'Au-delà du cyber'],
   brand: ['Global Cyber Threat Intelligence Center', 'Centre mondial de renseignement sur les cybermenaces'],
   m_home: ['Global view', 'Vue globale'],
   m_attacks: ['Cyber attacks', 'Cyberattaques'],
@@ -350,8 +341,8 @@ const T = {
   h_map: ['Global cyber threat map', 'Carte mondiale des cybermenaces'],
   layers: ['Layers', 'Couches'],
   l_strike: ['Missiles', 'Missiles'],
-  l_strike_s: ['Each one is a real fact', 'Chacun est un fait réel'],
-  l_strike_i: ['Each missile stands for something a source published over the chosen period, played again one after the other. Coming down, red: a victim named by a ransomware group. Coming down, orange: an attack told by the press. The country hit is known, the one it came from is not: the missile falls from the sky. Going up: a machine of this country reported while it attacked (green), scanned (grey), hosted phishing (pink) or commanded others (violet). What it aimed at is not known: the trail fades. No source publishes for free which country attacks which other, so no line joins two countries.', 'Chaque missile représente un fait publié par une source sur la période choisie, rejoué l’un après l’autre. Il tombe, rouge : une victime citée par un groupe de rançongiciel. Il tombe, orange : une attaque relatée par la presse. Le pays touché est connu, celui d’où vient le coup ne l’est pas : le missile descend du ciel. Il monte : une machine de ce pays signalée pendant qu’elle attaquait (vert), explorait (gris), hébergeait du phishing (rose) ou en commandait d’autres (violet). Sa cible n’est pas connue : la traînée s’efface. Aucune source ne publie gratuitement quel pays attaque quel autre : aucun trait ne relie donc deux pays.'],
+  l_strike_s: ['Each one is a published record, not a confirmed attack', 'Chacun est une information publiée, pas une attaque confirmée'],
+  l_strike_i: ['Each missile plays again one record that a source published over the chosen period. The three kinds do not have the same value. Coming down, red: a ransomware group claims a victim in this country; it is a claim, and nobody has verified it unless its sheet says so. Coming down, orange: the press reports an attack on an organisation of this country. Going up: a machine registered in this country was reported while it attacked (green), scanned (grey), hosted phishing (pink) or commanded others (violet); most of these machines are hacked or rented, so the country of an address says nothing about who is behind it. Where the blows come from and what the machines aim at are not known: the missile falls from the sky, or its trail fades. No source publishes for free which country attacks which other, so no line joins two countries.', 'Chaque missile rejoue une information publiée par une source sur la période choisie. Les trois sortes n’ont pas la même valeur. Il tombe, rouge : un groupe de rançongiciel revendique une victime dans ce pays ; c’est une revendication, que personne n’a vérifiée sauf si sa fiche le dit. Il tombe, orange : la presse relate une attaque contre une organisation de ce pays. Il monte : une machine enregistrée dans ce pays a été signalée pendant qu’elle attaquait (vert), explorait (gris), hébergeait du phishing (rose) ou en commandait d’autres (violet) ; la plupart sont piratées ou louées, et le pays d’une adresse ne dit rien de celui qui est derrière. On ne connaît ni l’origine des coups ni la cible des machines : le missile descend du ciel, ou sa traînée s’efface. Aucune source ne publie gratuitement quel pays attaque quel autre : aucun trait ne relie donc deux pays.'],
   r_since: ['since {y}', 'depuis {y}'],
   r_year: ['Year', 'Année'],
   r_years: ['Claims year by year', 'Revendications année par année'],
@@ -361,7 +352,7 @@ const T = {
   g_all: ['{n} in all', '{n} au total'],
   g_past: ['Previous years', 'Années précédentes'],
   g_past_s: ['Older claims, kept apart from the figures of the year. A claim is not a confirmed attack.', 'Revendications plus anciennes, tenues à part des chiffres de l’année. Une revendication n’est pas une attaque confirmée.'],
-  aim: ['↓ victim, origin unknown · ↑ attacking machine, target unknown', '↓ victime, origine inconnue · ↑ machine qui attaque, cible inconnue'],
+  aim: ['↓ red: claim, not verified · orange: told by the press · ↑ machine reported · origin unknown, target unknown', '↓ rouge : revendication non vérifiée · orange : relaté par la presse · ↑ machine signalée · origine inconnue, cible inconnue'],
   l_ransom: ['Ransomware', 'Rançongiciels'],
   l_ransom_s: ['Claimed victims by country, 30 days', 'Victimes revendiquées par pays, 30 jours'],
   l_ransom_i: ['The redder a country, the more victims ransomware groups say they made there over the chosen period. These are claims, not confirmed attacks. The six countries named most often carry a red beacon. Algeria keeps the colours of its flag: click it for its figures.', 'Plus un pays est rouge, plus des groupes de rançongiciel disent y avoir fait de victimes sur la période choisie. Ce sont des revendications, pas des attaques confirmées. Les six pays les plus cités portent une balise rouge. L’Algérie garde les couleurs de son drapeau : cliquez dessus pour ses chiffres.'],
@@ -379,7 +370,6 @@ const T = {
   l_press_i: ['Orange rings: countries where the press reported a cyber attack in the last 30 days. The ring grows with their number.', 'Anneaux orange : pays où la presse a relaté une cyberattaque ces 30 derniers jours. L’anneau grandit avec leur nombre.'],
   l_flow: ['Attack traffic', 'Trafic d’attaque'],
   l_flow_s: ['Origin → target, web and DDoS', 'Origine → cible, web et DDoS'],
-  l_flow_i: ['Would show the share of attack traffic between countries. It needs a Cloudflare Radar key, which is not set up yet, so the layer is empty.', 'Montrerait la part du trafic d’attaque entre pays. Il faut une clé Cloudflare Radar, pas encore configurée : la couche est donc vide.'],
   l_flow_on: ['Green arcs: share of attack traffic blocked by Cloudflare between two countries over 24 hours. An aggregate, not individual attacks.', 'Arcs verts : part du trafic d’attaque bloqué par Cloudflare entre deux pays sur 24 h. Un agrégat, pas des attaques individuelles.'],
   l_vuln: ['Exploited flaws', 'Failles exploitées'],
   l_vuln_s: ['Used by groups that targeted the country', 'Utilisées par des groupes ayant visé le pays'],
@@ -387,7 +377,14 @@ const T = {
   l_ot: ['Industrial threats', 'Menaces industrielles'],
   l_ot_s: ['Claims against industry, 30 days', 'Revendications contre l’industrie, 30 jours'],
   l_ot_i: ['Lime lights: organisations in manufacturing, energy, water, transport and food named by ransomware groups over 30 days. These are claims. They say that the company was hit, not that its machines were: most of the time only its offices are concerned.', 'Points vert citron : organisations de l’industrie, de l’énergie, de l’eau, des transports et de l’agroalimentaire citées par des groupes de rançongiciel sur 30 jours. Ce sont des revendications. Elles disent que l’entreprise a été touchée, pas que ses machines l’ont été : le plus souvent, seuls ses bureaux sont concernés.'],
-  l_off: ['Not connected', 'Non connecté'],
+  ml_open: ['The map as a list', 'La carte en liste'],
+  ml_note: ['The same figures as the map, for the chosen period. Claims come from criminals and are not verified. For machines, the country is that of the address, never that of the attacker. A country with no line is not spared: no source read here speaks of it.', 'Les mêmes chiffres que la carte, pour la période choisie. Les revendications viennent des criminels et ne sont pas vérifiées. Pour les machines, le pays est celui de l’adresse, jamais celui de l’attaquant. Un pays sans ligne n’est pas épargné : aucune source lue ici n’en parle.'],
+  ml_last: ['Latest record: {k}, {d}', 'Dernière information : {k}, {d}'],
+  ml_press: ['told by the press', 'relaté par la presse'],
+  ml_crew: ['claimed by {g}', 'revendiqué par {g}'],
+  ml_go: ['Click for the full sheet', 'Cliquez pour la fiche complète'],
+  ml_claims: ['Claims', 'Revendications'],
+  ml_mach: ['Machines reported', 'Machines signalées'],
   l_about: ['About this layer', 'À propos de cette couche'],
   stream: ['Recent alerts', 'Alertes récentes'],
   see_all: ['See all', 'Voir tout'],

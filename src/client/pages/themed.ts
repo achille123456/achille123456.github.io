@@ -2,7 +2,22 @@
 import { LEVELS, NATURE, STATE } from '../../lib/leaks';
 import { path, sector, type Key } from '../../i18n';
 import { product, why } from '../desk';
-import { load, type Africa, type Campaigns, type Claim, type Dz, type Knowledge, type Leaks, type News, type Ransom, type Series, type Summary, type Supply, type Vuln, moment } from '../lib/data';
+import {
+  load,
+  type Africa,
+  type Campaigns,
+  type Claim,
+  type Dz,
+  type Knowledge,
+  type Leaks,
+  type News,
+  type Ransom,
+  type Series,
+  type Summary,
+  type Supply,
+  type Vuln,
+  moment,
+} from '../lib/data';
 import { groupName } from '../lib/events';
 import { day, HUE, lang, month, num, pct, place, SOURCE, t } from '../lib/fmt';
 import { pharma } from '../lib/pharma';

@@ -1,6 +1,6 @@
 ---
 import Logo from './Logo.astro';
-import { GROUPS, LANGS, NAMES, dict, home, nameKey, path, type Key, type Lang, type Spot } from '../i18n';
+import { GROUPS, SECTIONS, LANGS, NAMES, dict, home, nameKey, path, type Key, type Lang, type Spot } from '../i18n';
 import { ICONS } from '../lib/icons';
 interface Props { lang: Lang; at?: Spot; to: Record<Lang, string> }
 const { lang, at, to } = Astro.props, t = dict(lang);
@@ -24,11 +24,12 @@ const wave = Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${i * 4} ${(1
 <aside class="rail" id="nav" aria-label="Tellurion">
   <a class="crest" href={home(lang)}><span class="orb"><Logo id="b" /><i></i><i></i></span><b>Tellurion</b><small lang="en">Global Cyber Threat Intelligence Center</small></a>
   <nav aria-label={t('menu')}>
-    <ul>{GROUPS.map(([id, pages]) => (
+    {SECTIONS.map(([sec, groups]) => <><p class="grp" id={`n-${sec}`}>{t(`sec_${sec}` as Key)}</p>
+    <ul aria-labelledby={`n-${sec}`}>{groups.map(([id, pages]) => (
       <li class:list={{ here: here?.[0] === id }}>
         <a href={href(pages[0])} aria-current={at === pages[0] ? 'page' : here?.[0] === id ? 'true' : undefined}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[id]} /></svg><span>{t(`m_${id}` as Key)}</span></a>
         {pages.length > 1 && <ul>{pages.map((m) => <li><a href={href(m)} aria-current={at === m ? 'page' : undefined}>{t(nameKey(m))}</a></li>)}</ul>}
-      </li>))}</ul>
+      </li>))}</ul></>)}
   </nav>
   <ul class="own">
     <li><button type="button" id="set" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.gear} /></svg><span>{t('set')}</span></button></li>

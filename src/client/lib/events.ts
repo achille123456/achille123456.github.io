@@ -63,13 +63,7 @@ export const alert = (e: Ev, open: (e: Ev) => void, i = 0) =>
         'span',
         { class: 'what' },
         h('b', null, headline(e)),
-        h(
-          'small',
-          null,
-          [t(`e_${e.type}`), e.cc ? place(e.cc) : '', e.type === 'ransom' ? '' : t(`ss_${e.status}`)]
-            .filter(Boolean)
-            .join(' · '),
-        ),
+        h('small', null, [t(`e_${e.type}`), e.cc ? place(e.cc) : '', t(`ss_${e.status}`)].filter(Boolean).join(' · ')),
       ),
       h('span', { class: 'when' }, h('time', { datetime: e.pub }, ago(e.pub))),
     ),

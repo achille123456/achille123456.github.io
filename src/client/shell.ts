@@ -63,6 +63,10 @@ addEventListener('keydown', (e) => {
   burger.focus();
 });
 
+// The open page is always in sight in the menu, even on a short screen.
+const now = $('[aria-current="page"], .here', nav);
+if (now && now.offsetTop + now.offsetHeight > nav.clientHeight) nav.scrollTop = now.offsetTop - nav.clientHeight / 2;
+
 // ── bell: nothing is fetched for a reader who follows nothing ──
 const bell = () => import('./bell');
 $('#bell')?.addEventListener('click', () => void bell().then((m) => m.open()));

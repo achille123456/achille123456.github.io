@@ -1210,6 +1210,7 @@ blockquote {
   font: inherit;
   font-size: 13px;
   color: var(--ink);
+  white-space: nowrap;
 }
 button.asof {
   min-height: 26px;
@@ -1227,6 +1228,7 @@ button.asof:hover {
   content: '';
   width: 8px;
   height: 8px;
+  flex: none;
   border-radius: 50%;
   background: var(--ok);
 }
@@ -1244,4 +1246,39 @@ button.asof:hover {
 }
 .freshes :is(th, td) {
   white-space: normal;
+}
+
+/* ── the map as a list ── */
+.aslist summary {
+  padding: 11px 16px;
+  font-size: 13.5px;
+  color: var(--soft);
+  cursor: pointer;
+}
+.aslist summary:hover {
+  color: var(--ink);
+}
+.aslist .body {
+  padding: 0 16px 14px;
+}
+.aslist .tb {
+  max-height: 420px;
+  overflow: auto;
+}
+.aslist thead th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+}
+button.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--cyan);
+  text-align: start;
+  cursor: pointer;
+}
+button.link:hover {
+  text-decoration: underline;
 }
