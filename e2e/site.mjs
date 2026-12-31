@@ -391,7 +391,8 @@ test('early look at ATT&CK: mobile, a sector, two groups compared, defences in t
   );
   await p.locator('select[name=vs]').selectOption('');
   await p.locator('select[name=g]').selectOption('s:health');
-  assert.match(await p.locator('.mxkey').innerText(), /Établie à partir des \d+ groupes/);
+  // The page redraws after a short pause: what matters is what it ends up saying.
+  await p.locator('.mxkey', { hasText: /Établie à partir des \d+ groupes/ }).waitFor({ timeout: 8000 });
   await p.locator('select[name=g]').selectOption('');
   await p.locator('select[name=m]').selectOption('mob');
   await p.locator('.mx button').first().click();
