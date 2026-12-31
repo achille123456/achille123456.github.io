@@ -28,6 +28,7 @@ const pages = {
   watch: () => import('./watch'),
   zeroday: () => import('./zeroday'),
   phishing: () => import('./phishing'),
+  evolution: () => import('./evolution'),
   servers: () => import('./servers'),
   exposure: () => import('./exposure'),
   cloud: () => import('./themes'),

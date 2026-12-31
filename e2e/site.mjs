@@ -950,3 +950,28 @@ test('early look at the command servers: hosted there is not run from there, and
   assert.deepEqual(log, []);
   await c.close();
 });
+test('early look at malware evolution: every tie shows the sentence that proves it', async () => {
+  const D = JSON.parse(readFileSync(new URL('../dist/v1/evolution.json', import.meta.url))),
+    { p, c, log } = await open('/fr/evolution-malware/', { wait: 1500 });
+  assert.equal(await p.locator('main table.heat tbody tr').count(), 18);
+  assert.ok(D.kin.every(([a, b, , said]) => a !== b && said));
+  await p.locator('main select[name=s]').selectOption('1');
+  const fresh = D.gangs.rows.filter((r) => r[6] === 1).length;
+  await p.locator('main .count', { hasText: new RegExp(`^${fresh} `) }).waitFor({ timeout: 5000 });
+  // A fourth gang joins the comparison, a fifth takes the place of the first.
+  const names = p.locator('main .names span');
+  assert.equal(await names.count(), 3);
+  await p.locator('main .rows input[type=checkbox]').nth(0).check();
+  await p.locator('main .rows input[type=checkbox]').nth(1).check();
+  assert.equal(await names.count(), 4);
+  await p.locator('main input[name=tq]').fill('oski');
+  await p.locator('main table button.k', { hasText: /mars stealer/i }).click();
+  const said = await p.locator('dialog').innerText();
+  assert.match(said, /successor of Oski Stealer/i);
+  assert.match(said, /MISP|ATT&CK/);
+  await p.keyboard.press('Escape');
+  await p.locator('main .tree li button').first().click();
+  assert.ok((await p.locator('dialog blockquote').innerText()).length > 5);
+  assert.deepEqual(log, []);
+  await c.close();
+});

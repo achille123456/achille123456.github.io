@@ -1060,3 +1060,87 @@ td > .vd + small {
 .seg.wide button {
   flex: none;
 }
+
+/* Who comes from whom: a family, and under it what was made from it. */
+.tb .whole {
+  min-width: 12ch;
+}
+.grown {
+  padding: 18px;
+  max-height: 520px;
+  overflow: auto;
+}
+.choose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin-bottom: 14px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.choose select {
+  flex: 1 1 200px;
+  max-width: 340px;
+}
+.names {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 10px 0 0;
+  font-size: 13px;
+}
+.names i {
+  display: inline-block;
+  width: 14px;
+  height: 3px;
+  margin-inline-end: 8px;
+  vertical-align: middle;
+}
+.tree .root {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.tree ul {
+  margin: 0;
+  padding: 0 0 0 10px;
+  list-style: none;
+  border-inline-start: 1px solid var(--line);
+}
+.tree li {
+  position: relative;
+  padding-inline-start: 14px;
+}
+.tree li::before {
+  content: '';
+  position: absolute;
+  inset: 21px auto auto -10px;
+  width: 18px;
+  border-top: 1px solid var(--line);
+}
+.tree button {
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.tree button:hover {
+  background: rgb(255 255 255 / 5%);
+}
+.tree small {
+  display: block;
+  color: var(--soft);
+}
+blockquote {
+  margin: 8px 0;
+  padding: 2px 0 2px 14px;
+  border-inline-start: 3px solid var(--line);
+}

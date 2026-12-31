@@ -41,6 +41,7 @@ const PAGES = [
   '/mobile-iot-ai/',
   '/sbom/',
   '/command-servers/',
+  '/malware-evolution/',
   '/sectors/',
   '/api/',
   '/correlation/',

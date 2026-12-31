@@ -5,7 +5,7 @@ export const NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' };
 type P = readonly [en: string, fr: string];
 
 const ALL = [
-  'map', 'situation', 'copilot', 'watch', 'warning', 'sectors', 'region', 'algeria', 'incidents', 'ot', 'supply', 'ransomware', 'leaks', 'vulns', 'zeroday', 'ioc', 'ips', 'servers', 'phishing', 'exposure', 'cloud', 'mobile', 'sbom', 'actors', 'campaigns', 'graph', 'matrix', 'malware',
+  'map', 'situation', 'copilot', 'watch', 'warning', 'sectors', 'region', 'algeria', 'incidents', 'ot', 'supply', 'ransomware', 'leaks', 'vulns', 'zeroday', 'ioc', 'ips', 'servers', 'phishing', 'exposure', 'cloud', 'mobile', 'sbom', 'actors', 'campaigns', 'graph', 'matrix', 'malware', 'evolution',
   'analytics', 'reports', 'news', 'data', 'legal',
 ] as const;
 export type Module = (typeof ALL)[number];
@@ -34,6 +34,7 @@ const SLUG: Record<Module, P> = {
   graph: ['correlation', 'correlation'],
   matrix: ['mitre-attack', 'mitre-attack'],
   malware: ['malware', 'malware'],
+  evolution: ['malware-evolution', 'evolution-malware'],
   incidents: ['incidents', 'incidents'],
   ransomware: ['ransomware', 'ransomware'],
   leaks: ['dark-web-leaks', 'fuites-dark-web'],
@@ -67,7 +68,7 @@ const MENU: [
   ['lures', ['phishing']],
   ['groups', ['actors', 'campaigns']],
   ['graph', ['graph']],
-  ['malware', ['malware']],
+  ['malware', ['malware', 'evolution']],
   ['attck', ['matrix']],
   ['ot', ['ot']],
   ['cloud', ['cloud', 'mobile']],
@@ -116,6 +117,10 @@ const T = {
   t_phishing: ['Phishing, fraud and brand protection', 'Phishing, fraude et protection de marque'],
   d_phishing: ['Check a domain against reported phishing, find the look-alikes of your brand among reported domains, and follow current campaigns.', 'Vérifiez un domaine parmi le phishing signalé, trouvez les imitations de votre marque parmi les domaines signalés et suivez les campagnes en cours.'],
   ph_lead: ['Check a domain, look for imitations of a name you protect, and see which brands are imitated the most.', 'Vérifiez un domaine, cherchez les imitations d’un nom à protéger et voyez quelles marques sont les plus imitées.'],
+  evolution: ['Evolution', 'Évolution'],
+  t_evolution: ['Malware evolution: gangs since 2013 and family ties', 'Évolution des malwares : gangs depuis 2013 et liens de famille'],
+  d_evolution: ['The life of each ransomware gang year by year since 2013, the newest ones, those gone silent, and which malware family comes from which.', 'La vie de chaque gang de rançongiciel année par année depuis 2013, les nouveaux, ceux qui se taisent, et quelle famille de malware vient de quelle autre.'],
+  ev_lead: ['Gangs are born, fade and come back under another name, and malware is copied from malware. Here is what is recorded of it.', 'Les gangs naissent, s’éteignent et reviennent sous un autre nom, et les malwares se copient entre eux. Voici ce qui en est enregistré.'],
   servers: ['Command servers', 'Serveurs de commande'],
   t_servers: ['Command servers and botnets: the observatory', 'Serveurs de commande et botnets : l’observatoire'],
   d_servers: ['Servers that steer malware, as open lists report them: tools, hosts, networks, first and last sighting, and those that left the lists.', 'Les serveurs qui pilotent des malwares, d’après des listes ouvertes : outils, hébergeurs, réseaux, première et dernière observation, et ceux sortis des listes.'],
@@ -1359,6 +1364,7 @@ const T = {
   ap_f_campaigns: ['Campaigns and research reports with their indicators.', 'Campagnes et rapports de recherche avec leurs indicateurs.'],
   ap_f_links: ['The correlation graph: every link with its proof and its confidence.', 'Le graphe de corrélation : chaque lien avec sa preuve et sa confiance.'],
   ap_f_servers: ['Every command server listed over the last year: first and last sighting, host, and whether it left the lists.', 'Chaque serveur de commande listé depuis un an : première et dernière observation, hébergeur, et s’il est sorti des listes.'],
+  ap_f_evolution: ['Life of each ransomware gang since 2013, and ties between malware families with the sentence that proves each one.', 'Vie de chaque gang de rançongiciel depuis 2013, et liens entre familles de malwares avec la phrase qui prouve chacun.'],
   ap_f_infra: ['Command and control servers, most active addresses.', 'Serveurs de commande, adresses les plus actives.'],
   ap_f_leaks: ['Claims of leaks. Names only, never what was stolen.', 'Revendications de fuites. Les noms seulement, jamais ce qui a été volé.'],
   ap_f_sectors: ['Eight sectors, for the world, Africa, the Maghreb and Algeria.', 'Huit secteurs, pour le monde, l’Afrique, le Maghreb et l’Algérie.'],

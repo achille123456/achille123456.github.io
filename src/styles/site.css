@@ -563,6 +563,7 @@ svg {
   flex: 1 1 220px;
 }
 .scale select,
+.choose select,
 .filters select,
 .filters input,
 .ask input {

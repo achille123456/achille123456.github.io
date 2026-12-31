@@ -31,6 +31,7 @@ import { eventPriority, priority, ranges } from './priority.mjs';
 import { fields } from './fields.mjs';
 import { ledger, pulse } from './ledger.mjs';
 import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
+import { gangs, kin } from './lineage.mjs';
 import { serverFile, servers as watchServers } from './servers.mjs';
 import { REGIONS, situation } from './situation.mjs';
 
@@ -1247,6 +1248,13 @@ export function build(
       'find.json': {
         at: summary.at,
         rows: finder({ groups, actors, mal: M.rows, vulns, att, ics, camps: C.camps, claims, now }),
+      },
+      'evolution.json': {
+        at: summary.at,
+        kin: kin(M.docs, (n) => M.ofName(n) ?? n),
+        gangs: gangs([...claims, ...past], now),
+        // Year a family was first documented, by kind: only a small part of the catalogue says it.
+        dated: M.rows.filter((r) => r[4]).map((r) => [r[0], r[1], r[4]]),
       },
       'servers.json': serverFile(farm, {
         at: summary.at,

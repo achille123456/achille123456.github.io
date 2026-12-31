@@ -133,6 +133,7 @@ export function malware({ list, att, c2, groups, reports, actors, plain }) {
     rows,
     shards,
     named,
+    docs: all.map((x) => ({ n: x.n, a: x.a, w: x.w, s: x.s })),
     /** The name shown on the site for an ATT&CK number, for a ransomware group, or for any other spelling. */
     nameOf: (id) => byAtt.get(id) ?? null,
     ofGroup: (g) => byGroup.get(g) ?? null,
