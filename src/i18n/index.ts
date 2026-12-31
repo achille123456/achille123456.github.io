@@ -641,6 +641,7 @@ const T = {
   dz_project: ['Algerian project', 'Projet algérien'],
   menu3: ['Main sections', 'Rubriques principales'],
   made: ['is an Algerian project.', 'est un projet algérien.'],
+  rights: ['© 2026 AIT BENAMAR IBRAHIM. All rights reserved.', '© 2026 AIT BENAMAR IBRAHIM. Tous droits réservés.'],
   indep: ['Independent project, not linked to any government body.', 'Projet indépendant, sans lien avec une administration.'],
   world: ['World', 'Monde'],
   

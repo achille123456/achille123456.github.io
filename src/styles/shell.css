@@ -1189,6 +1189,10 @@ kbd {
   color: var(--dim);
   font-size: 13px;
 }
+.sign .rights {
+  margin-top: 4px;
+  color: var(--soft);
+}
 .sign span {
   margin-inline: 4px;
   font-size: 1.12em;

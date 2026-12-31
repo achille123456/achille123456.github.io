@@ -4,7 +4,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props, t = dict(lang);
 ---
 <footer class="foot">
-  <div class="sign"><img src="/flag-dz.svg" width="54" height="36" alt="" /><p><b>Tellurion</b> {t('made')} <span lang="ar" dir="rtl">الجزائر</span><small>{t('indep')}</small></p></div>
+  <div class="sign"><img src="/flag-dz.svg" width="54" height="36" alt="" /><p><b>Tellurion</b> {t('made')} <span lang="ar" dir="rtl">الجزائر</span><small>{t('indep')}</small><small class="rights">{t('rights')}</small></p></div>
   <nav aria-label={t('menu2')}>{MODULES.filter((m) => m !== 'legal').map((m) => <a href={path(lang, m)}>{t(nameKey(m))}</a>)}<a href={worldHome(lang)}>{t('world')}</a></nav>
   <p class="fine"><a href={path(lang, 'legal')}>{t('legal')}</a></p>
 </footer>

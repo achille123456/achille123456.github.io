@@ -120,3 +120,7 @@ git fetch origin live-backup && git push --force origin FETCH_HEAD:refs/heads/li
 6. Gravité, confiance et priorité sont trois mesures séparées.
 
 Retirer un nom : l'ajouter à `pipeline/withheld.json`. Ne rien publier ni compter pour les organisations d'un pays : l'ajouter à `pipeline/quiet-list.mjs` (aujourd'hui, l'Algérie).
+
+## Droits
+
+© 2026 AIT BENAMAR IBRAHIM. Tous droits réservés. Le dépôt est public pour être lu, pas pour être repris : voir [LICENSE](LICENSE). Les données, cartes et polices d'autrui gardent leurs licences.

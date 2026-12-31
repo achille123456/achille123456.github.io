@@ -1122,6 +1122,7 @@ test('the poster is signed, the footer bears the name alone, and Algeria no long
   const { p, c, log } = await open('/fr/', { wait: 2500 });
   assert.match(await p.locator('.hero0 .maker').innerText(), /créé par\s+AIT BENAMAR IBRAHIM/);
   assert.equal((await p.locator('.ver').first().textContent()).trim(), 'Tellurion');
+  assert.match(await p.locator('.foot .rights').textContent(), /^© 2026 AIT BENAMAR IBRAHIM\. Tous droits réservés\.$/);
   assert.deepEqual(log, []);
   await c.close();
   // A page of its own: leaving the poster while it loads is told as an error by Safari.
