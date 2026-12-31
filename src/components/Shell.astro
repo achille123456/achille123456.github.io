@@ -1,10 +1,10 @@
 ---
 import Logo from './Logo.astro';
-import { GROUPS, SECTIONS, LANGS, NAMES, dict, home, nameKey, path, type Key, type Lang, type Spot } from '../i18n';
+import { FLAG, GROUPS, SECTIONS, LANGS, NAMES, dict, home, nameKey, path, worldHome, type Key, type Lang, type Spot } from '../i18n';
 import { ICONS } from '../lib/icons';
 interface Props { lang: Lang; at?: Spot; to: Record<Lang, string> }
 const { lang, at, to } = Astro.props, t = dict(lang);
-const href = (m: Spot) => (m === 'world' ? (lang === 'fr' ? '/fr/monde/' : '/world/') : path(lang, m));
+const href = (m: Spot) => (m === 'world' ? worldHome(lang) : path(lang, m));
 const here = GROUPS.find(([, pages]) => at && pages.includes(at));
 const quick = GROUPS.filter(([id]) => ['home', 'attacks', 'vulns'].includes(id));
 const wave = Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${i * 4} ${(14 - 9 * Math.abs(Math.sin(i * 0.9) * Math.sin(i * Math.PI / 10)) - 2 * Math.abs(Math.sin(i * Math.PI / 3))).toFixed(1)}`).join('');
@@ -20,7 +20,7 @@ const wave = Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${i * 4} ${(1
   <p class="clocks"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM12 7.500V12l3 2" /></svg><span><time class="clock" data-z="UTC"></time> UTC<small data-day></small></span></p>
   <p class="clocks alg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.200 7-11.500a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 7a2.600 2.600 0 1 0 0 5.200A2.600 2.600 0 0 0 12 7z" /></svg><span><time class="clock" data-z="Africa/Algiers"></time><small>{t('algiers')}</small></span></p>
   <a class="dz" href={path(lang, 'algeria')}><span class="wind" role="img" aria-label={t('flag')}>{Array.from({ length: 12 }, () => <i></i>)}</span><span>{t('dz_project')}<small lang="ar" dir="rtl">مشروع جزائري</small></span></a>
-  {LANGS.filter((l) => l !== lang).map((l) => <a class="lang" href={to[l]} lang={l} hreflang={l}><span class="sr">{NAMES[l]} </span>{l.toUpperCase()}</a>)}
+  {LANGS.filter((l) => l !== lang).map((l) => <a class="lang" href={to[l]} lang={l} hreflang={l}><span class="sr">{NAMES[l]} </span>{l === 'ar' ? 'ع' : l.toUpperCase()}</a>)}
 </header>
 <aside class="rail" id="nav" aria-label="Tellurion">
   <a class="crest" href={home(lang)}><span class="orb"><Logo id="b" /><i></i><i></i></span><b>Tellurion</b><small lang="en">Global Cyber Threat Intelligence Center</small></a>
@@ -34,7 +34,7 @@ const wave = Array.from({ length: 61 }, (_, i) => `${i ? 'L' : 'M'}${i * 4} ${(1
   </nav>
   <ul class="own">
     <li><button type="button" id="set" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.gear} /></svg><span>{t('set')}</span></button></li>
-    {[...LANGS].sort((a, b) => Number(b === 'fr') - Number(a === 'fr')).map((l) => <li><a href={to[l]} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}><img src={l === 'fr' ? '/flag-fr.svg' : '/flag-gb.svg'} width="20" height="14" alt="" /><span>{NAMES[l]}</span></a></li>)}
+    {(['ar', 'fr', 'en'] as const).map((l) => <li><a href={to[l]} lang={l} hreflang={l} aria-current={l === lang ? 'true' : undefined}><img src={FLAG[l]} width="20" height="14" alt="" /><span>{NAMES[l]}</span></a></li>)}
   </ul>
   <p class="earth"><span class="ball" aria-hidden="true"><i></i></span><em>{t('motto')}</em></p>
 </aside>

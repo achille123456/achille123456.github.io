@@ -18,7 +18,12 @@ export function music() {
     vol: GainNode | null = null,
     on = false,
     from = 0,
-    t0 = 0;
+    t0 = 0,
+    /** The last change of level: from, to, when, for how long. Not every browser tells where a change stands. */
+    ramp = [0, 0, 0, 1],
+    left: AbortController | null = null;
+  // A page that closes refuses what it was asked a moment before: nothing to say about it.
+  const calm = (p?: Promise<void>) => void p?.catch(() => {});
   const now = () => (ctx ? (from + ctx.currentTime - t0) % LONG : from),
     show = () => {
       b.setAttribute('aria-pressed', String(on));
@@ -26,8 +31,11 @@ export function music() {
     },
     fade = (to: number, s: number) => {
       if (!ctx || !vol) return;
+      const [a, b, at, d] = ramp,
+        level = a + (b - a) * Math.min(1, (ctx.currentTime - at) / d);
+      ramp = [level, to, ctx.currentTime, s];
       vol.gain.cancelScheduledValues(ctx.currentTime);
-      vol.gain.setValueAtTime(vol.gain.value, ctx.currentTime);
+      vol.gain.setValueAtTime(level, ctx.currentTime);
       vol.gain.linearRampToValueAtTime(to, ctx.currentTime + s);
     };
   async function start(asked: boolean) {
@@ -43,7 +51,9 @@ export function music() {
     try {
       await ctx.resume();
       if (!vol) {
-        const sound = await ctx.decodeAudioData(await (await fetch(FILE)).arrayBuffer()),
+        const sound = await ctx.decodeAudioData(
+            await (await fetch(FILE, { signal: (left = new AbortController()).signal })).arrayBuffer(),
+          ),
           one = ctx.createBufferSource(),
           lead = sound.duration > LONG + 0.01 ? 0.025 : 0;
         vol = ctx.createGain();
@@ -67,7 +77,7 @@ export function music() {
     on = false;
     show();
     fade(0, 0.25);
-    setTimeout(() => !on && void ctx?.suspend(), 300);
+    setTimeout(() => !on && calm(ctx?.suspend()), 300);
   }
   const FIRST = ['click', 'keydown', 'touchend'] as const,
     first = (e: Event) => {
@@ -82,12 +92,13 @@ export function music() {
     else void start(true);
   });
   // Silent in a hidden tab, and while the reader is inside a video.
-  const rest = (quiet: boolean) => on && ctx && void (quiet ? ctx.suspend() : ctx.resume());
+  const rest = (quiet: boolean) => on && ctx && calm(quiet ? ctx.suspend() : ctx.resume());
   document.addEventListener('visibilitychange', () => rest(document.hidden));
   addEventListener('blur', () => rest(document.activeElement?.tagName === 'IFRAME'));
   addEventListener('focus', () => rest(false));
   // The next page goes on from where this one stops.
   addEventListener('pagehide', () => {
+    left?.abort();
     try {
       if (on) sessionStorage.setItem(AT, now().toFixed(2));
       else sessionStorage.removeItem(AT);

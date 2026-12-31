@@ -21,21 +21,32 @@ const MOB =
       ',',
     ),
   /** Sectors as each study words them, brought together. */
-  FIELD: [key: string, en: string, fr: string, say: RegExp][] = [
-    ['gov', 'Government', 'Gouvernement', /government/i],
-    ['mil', 'Military and defence', 'Armée et défense', /militar|defen[sc]e/i],
-    ['health', 'Health and pharmaceuticals', 'Santé et pharmacie', /health|pharma/i],
-    ['finance', 'Finance', 'Finance', /financ|crypto|bank/i],
-    ['energy', 'Energy', 'Énergie', /energy|petrol/i],
-    ['telecom', 'Telecoms', 'Télécoms', /telecom/i],
-    ['edu', 'Education', 'Enseignement', /educat/i],
-    ['ind', 'Industry', 'Industrie', /manufactur|automotive|high-tech/i],
-    ['civil', 'Civil society', 'Société civile', /civil|human rights|media/i],
-    ['private', 'Private sector, not detailed', 'Secteur privé, sans détail', /private sector|business/i],
+  FIELD: [key: Field, say: RegExp][] = [
+    ['gov', /government/i],
+    ['mil', /militar|defen[sc]e/i],
+    ['health', /health|pharma/i],
+    ['finance', /financ|crypto|bank/i],
+    ['energy', /energy|petrol/i],
+    ['telecom', /telecom/i],
+    ['edu', /educat/i],
+    ['ind', /manufactur|automotive|high-tech/i],
+    ['civil', /civil|human rights|media/i],
+    ['private', /private sector|business/i],
   ];
+type Field = 'gov' | 'mil' | 'health' | 'finance' | 'energy' | 'telecom' | 'edu' | 'ind' | 'civil' | 'private';
 type Tech = Matrix['ent']['tech'][number];
 type Side = { name: string; uses: Map<string, number>; people: number };
 const w = words({
+  gov: ['Government', 'Gouvernement'],
+  mil: ['Military and defence', 'Armée et défense'],
+  health: ['Health and pharmaceuticals', 'Santé et pharmacie'],
+  finance: ['Finance', 'Finance'],
+  energy: ['Energy', 'Énergie'],
+  telecom: ['Telecoms', 'Télécoms'],
+  edu: ['Education', 'Enseignement'],
+  ind: ['Industry', 'Industrie'],
+  civil: ['Civil society', 'Société civile'],
+  private: ['Private sector, not detailed', 'Secteur privé, sans détail'],
   mob: ['Mobile', 'Mobile'],
   os: ['Platform', 'Plateforme'],
   own: ['Matrix of', 'Matrice de'],
@@ -108,14 +119,14 @@ export default async function (app: HTMLElement) {
     }
     const f = kind === 's:' && FIELD.find((x) => x[0] === id);
     if (!f) return null;
-    const l = people.filter((a) => A.sec[a.id]?.some((x) => f[3].test(x))),
+    const l = people.filter((a) => A.sec[a.id]?.some((x) => f[1].test(x))),
       uses = new Map<string, number>();
     for (const a of l) for (const x of a.t) uses.set(x, (uses.get(x) ?? 0) + 1);
-    return { name: lang === 'fr' ? f[2] : f[1], uses, people: l.length };
+    return { name: w(f[0]), uses, people: l.length };
   };
   const sides: [string, string][] = [
     ...FIELD.filter((f) => side(`s:${f[0]}`)!.people > 1).map(
-      (f) => [`s:${f[0]}`, `${w('sec')} · ${lang === 'fr' ? f[2] : f[1]}`] as [string, string],
+      (f) => [`s:${f[0]}`, `${w('sec')} · ${w(f[0])}`] as [string, string],
     ),
     ...people
       .map((a) => [`g:${a.id}`, `${w('grp')} · ${a.name}`] as [string, string])

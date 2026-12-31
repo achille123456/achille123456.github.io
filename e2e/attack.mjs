@@ -13,6 +13,9 @@ const PORT = 4410 + (process.pid % 500),
 const PART = process.env.PART?.split('/').map(Number);
 const PAGES = [
   '/',
+  '/ar/',
+  '/ar/copilot/',
+  '/ar/dark-web-leaks/',
   '/incidents/',
   '/ransomware/',
   '/vulnerabilities/',

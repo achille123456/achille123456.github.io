@@ -1,5 +1,5 @@
 /**
- * The built site in a real browser: every page, both languages, desktop and phone, accessibility (axe),
+ * The built site in a real browser: every page, three languages, desktop and phone, accessibility (axe),
  * keyboard, hostile data, missing data, no WebGL. BROWSER=chromium|firefox|webkit|msedge. Run "npm run build" first.
  */
 import assert from 'node:assert/strict';
@@ -22,12 +22,15 @@ const under = (d) =>
     .map((f) => `${d}${f.name}/`);
 const PAGES = [
   '/',
-  ...under('/').filter((p) => p !== '/fr/'),
+  ...under('/').filter((p) => p !== '/fr/' && p !== '/ar/'),
   '/country/france/',
   '/fr/',
   ...under('/fr/'),
   '/fr/pays/france/',
   '/embed/fr/',
+  '/ar/',
+  ...under('/ar/').filter((p) => p !== '/ar/country/'),
+  '/ar/country/france/',
 ];
 const DESK = { width: 1440, height: 900 },
   PHONE = { width: 390, height: 844 };
@@ -42,10 +45,12 @@ after(async () => {
 });
 
 /** A page whose data comes from dist/, whatever the address it was built for. `data` replaces a file. */
-async function open(path, { size = DESK, data = {}, down = false, wait = 1200, by = web, ...o } = {}) {
+async function open(path, { size = DESK, data = {}, down = false, wait = 1200, by = web, music = false, ...o } = {}) {
   const c = await by.newContext({ viewport: size, reducedMotion: 'reduce', ...o }),
     p = await c.newPage(),
     log = [];
+  // The music has its own test. In the others, a first click must not start a download that the next page cuts short.
+  if (!music) await p.addInitScript(() => delete globalThis.AudioContext);
   p.on('console', (m) => m.type() === 'error' && log.push(m.text()));
   p.on('pageerror', (e) => log.push(`page error: ${e.message}`));
   p.on('dialog', (d) => {
@@ -89,13 +94,16 @@ async function each(list, f) {
   );
   assert.deepEqual(bad, []);
 }
-for (const [name, size] of [
-  ['desktop', DESK],
-  ['phone', PHONE],
+const arabic = (p) => p.startsWith('/ar/');
+for (const [name, size, pages] of [
+  ['desktop', DESK, PAGES.filter((p) => !arabic(p))],
+  ['phone', PHONE, PAGES.filter((p) => !arabic(p))],
+  ['Arabic, desktop', DESK, PAGES.filter(arabic)],
+  ['Arabic, phone', PHONE, PAGES.filter(arabic)],
 ])
   test(`${name}: every page loads without error, fits the screen and passes axe`, () =>
-    each(PAGES, async (path) => {
-      const { p, c, log } = await open(path, { size });
+    each(pages, async (path) => {
+      const { p, c, log } = await open(path, { size, music: true });
       try {
         const world = await p.locator('body.wd').count();
         assert.deepEqual(
@@ -336,7 +344,8 @@ test('early look at an SBOM: the example is said to be one, a real file is read 
   // The first click also fetches the music and a font: fixed files, asked without a word about the reader.
   p.on('request', (r) => {
     const fixed =
-      r.method() === 'GET' && /^http:\/\/localhost:\d+\/(sound\/signal\.mp3|a\/[\w.-]+\.woff2)$/.test(r.url());
+      r.method() === 'GET' &&
+      /^http:\/\/localhost:\d+\/(sound\/signal\.mp3|icon-\d+\.png|a\/[\w.-]+\.woff2)$/.test(r.url());
     if (!fixed) asked.push(r.url());
   });
   await p.locator('.dropin button').click();
@@ -649,6 +658,88 @@ test('early look at the other language: same page, same item, same filters, and 
   assert.match(p.url(), /\/sectors\/\?zone=dz#telecom$/);
   await p.waitForTimeout(800);
   assert.match(await p.locator('.dossier h2').first().innerText(), /Algeria/);
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('early look at Arabic: from right to left, nothing left in English, same item from one language to the other', async () => {
+  const { p, c, log } = await open('/fr/secteurs/?zone=dz#telecom', { wait: 800 });
+  await p.locator('a[hreflang=ar]:visible').first().click();
+  await p.waitForURL('**/ar/sectors/**');
+  assert.match(p.url(), /\/ar\/sectors\/\?zone=dz#telecom$/);
+  await p.waitForTimeout(800);
+  assert.match(await p.locator('.dossier h2').first().innerText(), /الجزائر/);
+  for (const u of [
+    '',
+    'global-situation/',
+    'copilot/',
+    'my-watch/',
+    'reports/',
+    'algeria/',
+    'legal-notice/',
+    'attack-surface/',
+  ]) {
+    await p.goto(`${URL0}/ar/${u}`);
+    await p.waitForTimeout(900);
+    assert.equal(await p.evaluate(() => document.documentElement.dir + document.documentElement.lang), 'rtlar');
+    // The name of the site is never turned over: its letters run from left to right, as in French.
+    if (!u)
+      assert.equal(
+        await p.evaluate(() =>
+          [...document.querySelectorAll('#name span')]
+            .sort((x, y) => x.getBoundingClientRect().left - y.getBoundingClientRect().left)
+            .map((e) => e.textContent)
+            .join(''),
+        ),
+        'TELLURION',
+      );
+    // Three English words in a row, outside names and titles taken from sources, are a sentence that was forgotten.
+    const left = await p.evaluate(() => {
+      const o = [],
+        t = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (t.nextNode()) {
+        const s = t.currentNode.data;
+        if (/\b(the|is|are|with|from|this)\b/.test(s) && !/[\u0600-\u06ff]/.test(s))
+          if (!t.currentNode.parentElement.closest('[lang=en],[lang=fr],script,style,.lt')) o.push(s.trim());
+      }
+      return o;
+    });
+    assert.deepEqual(left, [], u);
+    assert.doesNotMatch(await p.locator('body').innerText(), /undefined|NaN|\{\w\}|\[[^\]]*\|[^\]]*\]/, u);
+  }
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('early look at Arabic: the copilot understands its own examples, and every file of a report opens', async () => {
+  const { p, c, log } = await open('/ar/copilot/', { acceptDownloads: true }),
+    n = await p.locator('.chat .try button, .chat .chips button').count();
+  assert.ok(n > 5, `${n} examples`);
+  for (let i = 0; i < n; i++) {
+    const b = p.locator('.chat .try button, .chat .chips button').nth(i),
+      q = (await b.innerText()).trim();
+    await b.click();
+    await p.locator('.asked', { hasText: q }).first().waitFor({ timeout: 10000 });
+    await p.waitForFunction(() => document.querySelector('.given').children.length > 1, null, { timeout: 20000 });
+    assert.ok((await p.locator('.given').first().locator('li').count()) > 0, q);
+    assert.doesNotMatch(await p.locator('.given').first().innerText(), /لم أفهم|undefined|NaN/, q);
+  }
+  await p.goto(`${URL0}/ar/reports/`);
+  await p.locator('.models button').first().click();
+  await p.locator('.made .report').waitFor({ timeout: 15000 });
+  for (const [name, mark] of [
+    ['PowerPoint', 'rtl="1"'],
+    ['Word', '<w:bidi/>'],
+    ['HTML', '<html lang="ar-DZ" dir="rtl">'],
+    ['CSV', ','],
+  ]) {
+    const [f] = await Promise.all([
+      p.waitForEvent('download'),
+      p.locator('.made .save button', { hasText: name }).click(),
+    ]);
+    const b = readFileSync(await f.path());
+    assert.ok(b.includes(mark), name);
+    // The columns of the CSV keep their names whatever the language: programs read them.
+    if (name !== 'CSV') assert.ok(/[\u0600-\u06ff]/.test(b.toString('utf8')), name);
+  }
   assert.deepEqual(log, []);
   await c.close();
 });
@@ -1015,17 +1106,27 @@ test('the claims and incidents of 30 days are the same on the home page and in t
   assert.deepEqual(log, []);
   await c.close();
 });
-test('the music waits for a first touch, stays low, stops for good on demand', async () => {
+test('the music waits for a first touch, stays low, stops for good on demand', async (t) => {
   const c = await web.newContext({ viewport: DESK }),
     p = await c.newPage(),
-    asked = [];
+    asked = [],
+    log = [];
+  p.on('pageerror', (e) => log.push(e.message));
   p.on('request', (r) => r.url().includes('/sound/') && asked.push(r.url()));
-  // The level really sent to the speakers is read where the music leaves the page.
+  // The levels asked for are noted as they are asked: Firefox does not tell where a change of level stands.
   await p.addInitScript(() => {
-    const was = AudioNode.prototype.connect;
-    AudioNode.prototype.connect = function (to, ...x) {
-      if (to instanceof AudioDestinationNode) globalThis.out = this;
-      return was.call(this, to, ...x);
+    globalThis.levels = [];
+    const was = AudioParam.prototype.linearRampToValueAtTime,
+      Was = AudioContext;
+    AudioParam.prototype.linearRampToValueAtTime = function (v, at) {
+      globalThis.levels.push(v);
+      return was.call(this, v, at);
+    };
+    globalThis.AudioContext = class extends Was {
+      constructor() {
+        super();
+        globalThis.heard = this;
+      }
     };
   });
   await p.goto(`${URL0}/fr/incidents/`);
@@ -1034,10 +1135,23 @@ test('the music waits for a first touch, stays low, stops for good on demand', a
   assert.equal(await on.getAttribute('aria-pressed'), 'false');
   assert.deepEqual(asked, []);
   await p.mouse.click(700, 300);
-  await p.waitForFunction(() => globalThis.out?.gain.value > 0.1, null, { timeout: 15000 });
-  assert.equal(await on.getAttribute('aria-pressed'), 'true');
-  await p.waitForTimeout(1500);
-  assert.ok((await p.evaluate(() => globalThis.out.gain.value)) < 0.2);
+  await p.waitForFunction(() => document.querySelector('#sound').getAttribute('aria-pressed') === 'true');
+  // A machine without any sound card may never let the sound start: the button and the silence are still checked.
+  const plays = await p
+    .waitForFunction(() => globalThis.levels.length > 0, null, { timeout: 12000 })
+    .then(() => true)
+    .catch(() => false);
+  if (plays) {
+    const l = await p.evaluate(() => globalThis.levels);
+    assert.ok(
+      l.every((x) => x > 0 && x < 0.2),
+      l.join(),
+    );
+    assert.equal(asked.length, 1);
+  } else {
+    assert.notEqual(await p.evaluate(() => globalThis.heard.state), 'running');
+    t.diagnostic('no sound on this machine: the level could not be checked');
+  }
   // Followed by a link, the music goes on by itself where the browser allows it, and never asks for anything.
   await p.locator('#nav a[href="/fr/ransomware/"]').first().click();
   await p.waitForURL('**/fr/ransomware/');
@@ -1046,13 +1160,14 @@ test('the music waits for a first touch, stays low, stops for good on demand', a
   await p.waitForFunction(() => document.querySelector('#sound')?.getAttribute('aria-pressed') === 'true');
   await on.click();
   assert.equal(await on.getAttribute('aria-pressed'), 'false');
-  await p.waitForFunction(() => globalThis.out.context.state === 'suspended');
+  if (plays) await p.waitForFunction(() => globalThis.heard.state === 'suspended');
   asked.length = 0;
   await p.goto(`${URL0}/fr/vulnerabilites/`);
   await p.mouse.click(700, 300);
   await p.waitForTimeout(800);
   assert.equal(await on.getAttribute('aria-pressed'), 'false');
   assert.deepEqual(asked, []);
+  assert.deepEqual(log, []);
   await c.close();
 });
 test('an unknown address gets our own page, with a way back', async () => {

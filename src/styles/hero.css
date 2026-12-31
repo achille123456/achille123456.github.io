@@ -4,7 +4,8 @@
   isolation: isolate;
   overflow: hidden;
   height: clamp(450px, 63svh, 700px);
-  margin: -14px calc(var(--gut) * -1) 0 -16px;
+  margin-block: -14px 0;
+  margin-inline: -16px calc(var(--gut) * -1);
   background: linear-gradient(#010b0a, #02201f 70%, #010f0b);
   container-type: size;
 }

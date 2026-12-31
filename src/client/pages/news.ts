@@ -5,7 +5,7 @@ import { dialog, facts } from '../lib/events';
 import { colon, ago, HUE, lang, num, place, SOURCE, t, when } from '../lib/fmt';
 import { filters, fold, grow, hero } from '../lib/table';
 import { headlines } from '../scenes';
-import { path, type Key } from '../../i18n';
+import { NAMES, path, type Key } from '../../i18n';
 const SUBJECTS = [
   'ransomware',
   'breach',
@@ -54,7 +54,7 @@ export const show = (n: News) =>
       [t('k_pub'), when(n.at)],
       [t('w_cat'), subjects(n).map(subject).join(', ')],
       [t('w_cc'), n.cc && place(n.cc)],
-      [t('w_lang'), n.lang === 'fr' ? 'Français' : 'English'],
+      [t('w_lang'), NAMES[n.lang]],
       [
         t('w_flaws'),
         !!n.cves?.length &&
@@ -140,8 +140,8 @@ export default async function (app: HTMLElement) {
         label: t('w_lang'),
         options: [
           ['', t('allf')],
-          ['fr', 'Français'],
-          ['en', 'English'],
+          ['fr', NAMES.fr],
+          ['en', NAMES.en],
         ],
       },
     ],

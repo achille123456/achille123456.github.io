@@ -167,6 +167,8 @@ export class Stage {
       r = parseFloat(side.getPropertyValue('--pad-r')) || 0,
       b = parseFloat(side.getPropertyValue('--pad-b')) || 0,
       t = parseFloat(side.getPropertyValue('--pad-t')) || 0;
+    // Those margins are written for a page read from the left.
+    const left = document.documentElement.dir === 'rtl' ? r : l;
     const fw = w - l - r,
       fh = H - t - b;
     // Flat: the whole width of the world, or more when the frame is tall, so that no band stays empty.
@@ -174,7 +176,7 @@ export class Stage {
     this.globe.resize(
       w,
       H,
-      l + fw / 2,
+      left + fw / 2,
       t + fh / 2,
       Math.max(90, Math.min(fw * 0.46, fh * 0.455)),
       Math.max(fw / (2 * Math.PI), H / (rise(83.6 * RAD) - rise(-60 * RAD))),

@@ -105,7 +105,7 @@
 }
 .trust li i {
   position: absolute;
-  left: 0;
+  inset-inline-start: 0;
   bottom: 0;
   width: var(--v);
   height: 3px;
@@ -260,7 +260,7 @@ small.down {
 /* ── bell and watch ── */
 .say {
   position: fixed;
-  right: 18px;
+  inset-inline-end: 18px;
   bottom: calc(var(--foot) + 18px);
   z-index: 60;
   display: grid;
@@ -325,7 +325,7 @@ small.down {
 }
 .bells .rest {
   display: block;
-  padding-left: 116px;
+  padding-inline-start: 116px;
 }
 .mini.star,
 .mini.keep {
@@ -360,7 +360,7 @@ small.down {
     grid-column: 2;
   }
   .bells .rest {
-    padding-left: 0;
+    padding-inline-start: 0;
   }
 }
 .adder {
@@ -393,7 +393,7 @@ small.down {
   margin: 18px 0 6px;
 }
 .tabs6 .dot {
-  margin-left: 7px;
+  margin-inline-start: 7px;
   padding: 0 7px;
   font-style: normal;
   font-size: 12px;
@@ -450,7 +450,7 @@ small.down {
   display: inline-block;
   width: 8px;
   height: 8px;
-  margin-right: 9px;
+  margin-inline-end: 9px;
   background: var(--ok);
   border-radius: 50%;
 }
@@ -557,7 +557,7 @@ textarea {
 }
 .leave {
   position: fixed;
-  right: 16px;
+  inset-inline-end: 16px;
   bottom: 16px;
   z-index: 70;
   opacity: 0.55;
@@ -584,11 +584,6 @@ textarea {
   }
 }
 
-@media (width < 640px) {
-  .top .health span {
-    display: none;
-  }
-}
 /* ── zero-days: five steps, with what is known of each ── */
 .steps5 {
   counter-reset: s;
@@ -606,7 +601,7 @@ textarea {
 .steps5 li::before {
   content: '';
   position: absolute;
-  left: 4px;
+  inset-inline-start: 4px;
   top: 5px;
   width: 11px;
   height: 11px;
@@ -621,7 +616,7 @@ textarea {
 .steps5 li:not(:last-child)::after {
   content: '';
   position: absolute;
-  left: 11px;
+  inset-inline-start: 11px;
   top: 21px;
   bottom: -4px;
   width: 1px;
@@ -641,9 +636,8 @@ textarea {
   flex-direction: column;
   gap: 12px;
 }
-.ask {
+.ask:has(label) {
   display: grid;
-  gap: 10px;
 }
 .ask label {
   display: grid;
@@ -651,7 +645,7 @@ textarea {
   font-size: 13.5px;
   color: var(--soft);
 }
-.ask input {
+.ask label input {
   width: 100%;
   min-height: 46px;
   padding: 0 14px;
@@ -675,11 +669,11 @@ textarea {
   margin-top: 10px;
 }
 .verdict.warn {
-  box-shadow: inset 3px 0 #e9b935;
+  box-shadow: inset calc(3px * var(--way, 1)) 0 #e9b935;
   color: #ffdc7c;
 }
 .verdict.ok {
-  box-shadow: inset 3px 0 #2ee08f;
+  box-shadow: inset calc(3px * var(--way, 1)) 0 #2ee08f;
   color: #a7f3cd;
 }
 /* ── ATT&CK: two matrices compared, defences of a technique ── */
@@ -785,9 +779,11 @@ textarea {
   justify-self: end;
   width: fit-content;
   max-width: 80%;
-  margin: 0 0 12px auto;
+  margin-block: 0 12px;
+  margin-inline: auto 0;
   padding: 10px 16px;
-  border-radius: 16px 16px 4px;
+  border-radius: 16px;
+  border-end-end-radius: 4px;
   background: #0b5636;
   font-weight: 560;
   overflow-wrap: anywhere;
@@ -795,7 +791,8 @@ textarea {
 .given {
   padding: 20px 22px;
   border: 1px solid var(--line);
-  border-radius: 4px 16px 16px;
+  border-radius: 16px;
+  border-start-start-radius: 4px;
   background: linear-gradient(180deg, #05261a, #03150e);
 }
 .given > * + * {
@@ -997,7 +994,7 @@ textarea {
 }
 .vd + a,
 td > a + small.cut {
-  margin-left: 8px;
+  margin-inline-start: 8px;
 }
 td > .vd + p,
 td > .vd + small {
@@ -1081,7 +1078,8 @@ td > .vd + small {
 .tree li::before {
   content: '';
   position: absolute;
-  inset: 21px auto auto -10px;
+  inset-block: 21px auto;
+  inset-inline: -10px auto;
   width: 18px;
   border-top: 1px solid var(--line);
 }
@@ -1148,7 +1146,8 @@ blockquote {
 .help li::before {
   content: counter(step);
   position: absolute;
-  inset: 14px auto auto 14px;
+  inset-block: 14px auto;
+  inset-inline: 14px auto;
   display: grid;
   place-items: center;
   width: 30px;
@@ -1189,7 +1188,8 @@ blockquote {
 .steps li::before {
   content: '';
   position: absolute;
-  inset: 14px auto auto -5px;
+  inset-block: 14px auto;
+  inset-inline: -5px auto;
   width: 9px;
   height: 9px;
   border-radius: 50%;
@@ -1208,7 +1208,7 @@ blockquote {
 }
 .verdict.unverified,
 .verdict.disputed {
-  box-shadow: inset 3px 0 #f3d250;
+  box-shadow: inset calc(3px * var(--way, 1)) 0 #f3d250;
 }
 .st.unverified,
 .st.disputed {

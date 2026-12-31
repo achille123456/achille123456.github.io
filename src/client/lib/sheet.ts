@@ -27,7 +27,7 @@ function part(s: Slide, lang: string) {
 }
 export const sheet = (d: Deck, note = '') =>
   `<!doctype html>
-<html lang="${x(d.lang)}">
+<html lang="${x(d.lang)}"${d.lang.startsWith('ar') ? ' dir="rtl"' : ''}>
 <head>
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">

@@ -1,10 +1,11 @@
-import { dict, slugOf, countryPath, type Lang } from '../../i18n';
-export const lang: Lang = document.documentElement.lang === 'fr' ? 'fr' : 'en';
+import { dict, slugOf, countryPath, LANGS, LOCALE } from '../../i18n';
+export const lang = LANGS.find((l) => l === document.documentElement.lang) ?? 'en';
 export const t = dict(lang);
-const loc = lang === 'fr' ? 'fr-FR' : 'en-GB';
+const loc = LOCALE[lang];
 const nf = new Intl.NumberFormat(loc),
   cf = new Intl.NumberFormat(loc, { notation: 'compact', maximumFractionDigits: 1 }),
   names = new Intl.DisplayNames(loc, { type: 'region' }),
+  english = new Intl.DisplayNames('en-GB', { type: 'region' }),
   rel = new Intl.RelativeTimeFormat(loc, { numeric: 'auto', style: 'short' });
 export const num = (n: number) => nf.format(n);
 /** Whole numbers run up to their value. The final text is there from the start: only the display moves. */
@@ -24,17 +25,20 @@ export function roll(el: HTMLElement, calm: boolean) {
 export const short = (n: number) => (n < 10000 ? nf.format(n) : cf.format(n));
 export const pct = (x: number, d = 0) =>
   new Intl.NumberFormat(loc, { style: 'percent', maximumFractionDigits: d }).format(x);
-export const place = (cc: string) => {
+const called = (l: Intl.DisplayNames, cc: string) => {
   try {
-    return names.of(cc) ?? cc;
+    return l.of(cc) ?? cc;
   } catch {
     return cc;
   }
 };
-export const placeUrl = (cc: string) => countryPath(lang, slugOf(place(cc)));
+export const place = (cc: string) => called(names, cc);
+export const placeUrl = (cc: string) => countryPath(lang, slugOf(called(lang === 'fr' ? names : english, cc)));
 /** French puts a space before the colon and says "1er" for the first of the month. */
 export const colon = lang === 'fr' ? '\u00a0:' : ':';
-const first = (s: string) => (lang === 'fr' ? s.replace(/^1 /, '1er ') : s);
+/** In Arabic a mark of direction comes first, or a date written after a Latin word would be cut in two. */
+const mark = lang === 'ar' ? '\u200f' : '';
+const first = (s: string) => (lang === 'fr' ? s.replace(/^1 /, '1er ') : `${mark}${s}`);
 export const day = (d: string | number | Date) =>
   first(
     new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(
@@ -53,7 +57,7 @@ export const month = (m: string, long = false) =>
 export const when = (iso: string, onlyDay = false) =>
   onlyDay || /T(00:00|12:00):00/.test(iso)
     ? day(iso)
-    : `${new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(iso))} UTC`;
+    : `${mark}${new Intl.DateTimeFormat(loc, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone: 'UTC' }).format(new Date(iso))} UTC`;
 export function ago(iso: string, now = Date.now()) {
   const m = (Date.parse(iso) - now) / 6e4,
     a = Math.abs(m);

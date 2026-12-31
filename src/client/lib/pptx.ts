@@ -96,6 +96,8 @@ export const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',
 const fill = (c: string) => `<a:solidFill><a:srgbClr val="${c.replace('#', '').toUpperCase()}"/></a:solidFill>`;
 type Style = { size?: number; color?: string; bold?: boolean; link?: string };
 function draw(lang: string) {
+  /** In Arabic the whole slide is laid out from the right. */
+  const rtl = lang.startsWith('ar');
   let id = 1;
   const links: string[] = [];
   const run = (s: string, { size = 16, color = INK, bold, link }: Style = {}) => {
@@ -107,7 +109,7 @@ function draw(lang: string) {
     return `<a:r><a:rPr lang="${lang}" sz="${size * 100}"${bold ? ' b="1"' : ''} dirty="0">${fill(color)}${click}</a:rPr><a:t>${x(s)}</a:t></a:r>`;
   };
   const box = (X: number, Y: number, w: number, h: number) =>
-    `<a:xfrm><a:off x="${e(X)}" y="${e(Y)}"/><a:ext cx="${e(w)}" cy="${e(h)}"/></a:xfrm>`;
+    `<a:xfrm><a:off x="${e(rtl ? W - X - w : X)}" y="${e(Y)}"/><a:ext cx="${e(w)}" cy="${e(h)}"/></a:xfrm>`;
   const shape = (X: number, Y: number, w: number, h: number, color: string) =>
     `<p:sp><p:nvSpPr><p:cNvPr id="${++id}" name="Shape ${id}"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr>${box(X, Y, w, h)}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>${fill(color)}<a:ln><a:noFill/></a:ln></p:spPr></p:sp>`;
   const text = (
@@ -121,7 +123,7 @@ function draw(lang: string) {
     `<p:sp><p:nvSpPr><p:cNvPr id="${++id}" name="${place ? 'Title' : 'Text'} ${id}"/><p:cNvSpPr${place ? '' : ' txBox="1"'}/><p:nvPr>${place}</p:nvPr></p:nvSpPr><p:spPr>${box(X, Y, w, h)}${place ? '' : '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/>'}</p:spPr><p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" anchor="${middle ? 'ctr' : 't'}"><a:normAutofit/></a:bodyPr><a:lstStyle/>${paras
       .map(
         (t) =>
-          `<a:p><a:pPr${right ? ' algn="r"' : ''}><a:spcAft><a:spcPts val="${gap * 100}"/></a:spcAft></a:pPr>${t}</a:p>`,
+          `<a:p><a:pPr${right !== rtl ? ' algn="r"' : ''}${rtl ? ' rtl="1"' : ''}><a:spcAft><a:spcPts val="${gap * 100}"/></a:spcAft></a:pPr>${t}</a:p>`,
       )
       .join('')}</p:txBody></p:sp>`;
   const grid = (head: string[], wide: number[], rows: { cells: string[]; url?: string | null }[]) => {
@@ -129,17 +131,17 @@ function draw(lang: string) {
       ws = wide.map((w) => (w / all) * 864),
       h = 27;
     const td = (t: string, back: string) =>
-      `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${t}</a:p></a:txBody><a:tcPr marL="72000" marR="72000" marT="36000" marB="36000" anchor="ctr">${['L', 'R', 'T', 'B'].map((k) => `<a:ln${k} w="6350">${fill('17432F')}</a:ln${k}>`).join('')}${fill(back)}</a:tcPr></a:tc>`;
+      `<a:tc><a:txBody><a:bodyPr/><a:lstStyle/><a:p>${rtl ? '<a:pPr algn="r" rtl="1"/>' : ''}${t}</a:p></a:txBody><a:tcPr marL="72000" marR="72000" marT="36000" marB="36000" anchor="ctr">${['L', 'R', 'T', 'B'].map((k) => `<a:ln${k} w="6350">${fill('17432F')}</a:ln${k}>`).join('')}${fill(back)}</a:tcPr></a:tc>`;
     // About five points and a half per letter at this size: a longer text would push the table off the slide.
     const fit = (s: string, i: number) => cut(s, Math.floor((ws[i] - 11) / 5.6));
-    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${++id}" name="Table ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${e(48)}" y="${e(118)}"/><a:ext cx="${e(864)}" cy="${e(h * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr firstRow="1"/><a:tblGrid>${ws.map((w) => `<a:gridCol w="${e(w)}"/>`).join('')}</a:tblGrid><a:tr h="${e(h)}">${head.map((t, i) => td(run(fit(t, i), { size: 11, bold: true }), '0A3323')).join('')}</a:tr>${rows
+    return `<p:graphicFrame><p:nvGraphicFramePr><p:cNvPr id="${++id}" name="Table ${id}"/><p:cNvGraphicFramePr><a:graphicFrameLocks noGrp="1"/></p:cNvGraphicFramePr><p:nvPr/></p:nvGraphicFramePr><p:xfrm><a:off x="${e(48)}" y="${e(118)}"/><a:ext cx="${e(864)}" cy="${e(h * (rows.length + 1))}"/></p:xfrm><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/table"><a:tbl><a:tblPr${rtl ? ' rtl="1"' : ''} firstRow="1"/><a:tblGrid>${ws.map((w) => `<a:gridCol w="${e(w)}"/>`).join('')}</a:tblGrid><a:tr h="${e(h)}">${head.map((t, i) => td(run(fit(t, i), { size: 11, bold: true }), '0A3323')).join('')}</a:tr>${rows
       .map(
         (r, n) =>
           `<a:tr h="${e(h)}">${r.cells.map((t, i) => td(run(fit(t, i), { size: 11, link: i === 0 ? (r.url ?? undefined) : undefined }), n % 2 ? '04130C' : '051A11')).join('')}</a:tr>`,
       )
       .join('')}</a:tbl></a:graphicData></a:graphic></p:graphicFrame>`;
   };
-  return { run, shape, text, grid, links };
+  return { run, shape, text, grid, links, rtl };
 }
 const TITLE = '<p:ph type="title"/>',
   ROWS = 13;
@@ -190,7 +192,7 @@ function page(s: Slide, d: Deck, n: number, of: number) {
     links: g.links,
     xml: wrap(
       g.text(48, 34, 864, 40, [g.run(s.title, { size: 26, bold: true })], { middle: true, place: TITLE }) +
-        flag(g.shape, 48, 80) +
+        flag(g, 48, 80) +
         (s.note ? g.text(48, 91, 864, 22, [g.run(s.note, { size: 11, color: SOFT })]) : '') +
         body +
         g.text(48, 508, 700, 16, [g.run(d.foot, { size: 10, color: SOFT })]) +
@@ -198,8 +200,11 @@ function page(s: Slide, d: Deck, n: number, of: number) {
     ),
   };
 }
-const flag = (shape: ReturnType<typeof draw>['shape'], X: number, Y: number) =>
-  shape(X, Y, 30, 3, '#0A8A50') + shape(X + 30, Y, 30, 3, '#FFFFFF') + shape(X + 60, Y, 30, 3, '#D21034');
+/** Green stays on the left, as on the flag, whatever the direction of the text. */
+const flag = ({ shape, rtl }: ReturnType<typeof draw>, X: number, Y: number) =>
+  (rtl ? ['#D21034', '#FFFFFF', '#0A8A50'] : ['#0A8A50', '#FFFFFF', '#D21034'])
+    .map((c, i) => shape(X + i * 30, Y, 30, 3, c))
+    .join('');
 const wrap = (l: string) =>
   `${HEAD}<p:sld ${NS}><p:cSld><p:spTree>${EMPTY}${l}</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>`;
 export const rels = (l: [type: string, target: string, out?: boolean][]) =>
@@ -227,7 +232,7 @@ export function pptx(d: Deck) {
       g.shape(0, 0, W, 6, '#0A8A50') +
         g.text(72, 150, 800, 26, [g.run('TELLURION', { size: 16, bold: true, color: GREEN })]) +
         g.text(72, 184, 816, 120, [g.run(d.title, { size: 36, bold: true })], { place: TITLE }) +
-        flag(g.shape, 72, 318) +
+        flag(g, 72, 318) +
         g.text(72, 336, 816, 60, [g.run(d.sub, { size: 15, color: SOFT })]) +
         g.text(72, 490, 816, 18, [g.run(d.foot, { size: 11, color: SOFT })]),
     ),

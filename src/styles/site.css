@@ -173,7 +173,8 @@ svg {
 }
 .nogl-t {
   position: absolute;
-  inset: 40% 400px auto 360px;
+  inset-block: 40% auto;
+  inset-inline: 360px 400px;
   text-align: center;
   color: var(--soft);
 }
@@ -376,7 +377,7 @@ svg {
   flex-direction: column;
   justify-content: space-between;
   gap: 5px;
-  box-shadow: inset 2px 0 var(--c);
+  box-shadow: inset calc(2px * var(--way, 1)) 0 var(--c);
 }
 .stats dt {
   font-size: 12.5px;
@@ -792,7 +793,8 @@ svg {
   height: 100%;
   width: max(2px, var(--w));
   background: var(--c);
-  border-radius: 0 4px 4px 0;
+  border-start-end-radius: 4px;
+  border-end-end-radius: 4px;
 }
 .bars .vl {
   font-variant-numeric: tabular-nums;
@@ -929,20 +931,20 @@ svg {
   padding: 10px 14px;
   background: var(--lift);
   font-weight: 550;
-  box-shadow: inset 3px 0 var(--dim);
+  box-shadow: inset calc(3px * var(--way, 1)) 0 var(--dim);
 }
 .verdict.claimed {
-  box-shadow: inset 3px 0 #f3d250;
+  box-shadow: inset calc(3px * var(--way, 1)) 0 #f3d250;
 }
 .verdict.official,
 .verdict.confirmed {
-  box-shadow: inset 3px 0 var(--cyan);
+  box-shadow: inset calc(3px * var(--way, 1)) 0 var(--cyan);
 }
 .verdict.reported {
-  box-shadow: inset 3px 0 var(--press);
+  box-shadow: inset calc(3px * var(--way, 1)) 0 var(--press);
 }
 .verdict.bad {
-  box-shadow: inset 3px 0 #ff6b6f;
+  box-shadow: inset calc(3px * var(--way, 1)) 0 #ff6b6f;
 }
 .facts {
   display: grid;
@@ -1069,7 +1071,7 @@ svg {
 }
 .pick [aria-current] {
   background: #49a9752e;
-  box-shadow: inset 3px 0 var(--cyan);
+  box-shadow: inset calc(3px * var(--way, 1)) 0 var(--cyan);
 }
 .pick b {
   font-weight: 600;
@@ -1350,7 +1352,8 @@ svg {
 }
 .under3 {
   position: absolute;
-  inset: auto var(--gut) 0 auto;
+  inset-block: auto 0;
+  inset-inline: auto var(--gut);
   width: 52%;
   display: grid;
   justify-items: center;

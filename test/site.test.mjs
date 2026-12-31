@@ -35,7 +35,7 @@ it('every page carries the strict policy, before anything else it loads', () => 
 it('no inline script, no inline style, no event attribute, nothing from elsewhere', () => {
   for (const [f, s] of html) {
     for (const m of s.matchAll(/<script\b([^>]*)>/gi))
-      assert.ok(/src="\/a\//.test(m[1]) || /application\/(ld\+)?json/.test(m[1]), `${f}: ${m[0]}`);
+      assert.ok(/src="\/(?:a\/|i18n\/ar\.js\?v=)/.test(m[1]) || /application\/(ld\+)?json/.test(m[1]), `${f}: ${m[0]}`);
     assert.doesNotMatch(s, /<style\b|\sstyle="|\son[a-z]+="|<iframe|<object|<embed/i, f);
     assert.doesNotMatch(
       world(s) ? s.replace(/<img src="https:\/\/i\.ytimg\.com\/vi\/[\w-]+\/hqdefault_live\.jpg"/g, '') : s,
@@ -85,7 +85,7 @@ it('titles, descriptions, canonical links and languages are in order', () => {
     seen.add(t);
     assert.equal((s.match(/<h1\b/g) ?? []).length, 1, f);
     assert.equal(new URL(c).pathname, f.replace(/^dist/, '').replace('index.html', ''), f);
-    for (const m of s.matchAll(/hreflang="(?:en|fr)" href="([^"]+)/g))
+    for (const m of s.matchAll(/hreflang="(?:en|fr|ar)" href="([^"]+)/g))
       assert.ok(existsSync(`dist${new URL(m[1], 'http://x').pathname}index.html`), `${f}: ${m[1]}`);
   }
 });

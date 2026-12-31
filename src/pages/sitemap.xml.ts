@@ -4,10 +4,11 @@ import { TOPICS, path as world } from '../world/i18n';
 import { known, summary, urlOf } from '../lib/site';
 export function GET({ site }: APIContext) {
   const abs = (p: string) => new URL(p, site).href,
+    all = (f: (l: Lang) => string) => Object.fromEntries(LANGS.map((l) => [l, f(l)])) as Record<Lang, string>,
     pages: Record<Lang, string>[] = [
-      ...MODULES.map((m) => ({ en: path('en', m), fr: path('fr', m) })),
-      ...[undefined, ...TOPICS].map((t) => ({ en: world('en', t), fr: world('fr', t) })),
-      ...known.map((cc) => ({ en: urlOf('en', cc), fr: urlOf('fr', cc) })),
+      ...MODULES.map((m) => all((l) => path(l, m))),
+      ...[undefined, ...TOPICS].map((t) => all((l) => world(l, t))),
+      ...known.map((cc) => all((l) => urlOf(l, cc))),
     ],
     at = summary?.at.slice(0, 10);
   const one = (p: Record<Lang, string>, l: Lang) =>

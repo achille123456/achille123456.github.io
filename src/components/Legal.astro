@@ -1,12 +1,13 @@
 ---
 import Base from '../layouts/Base.astro';
 import { dict, type Lang } from '../i18n';
+import { arabic } from '../i18n/ar';
 import Tabs from './Tabs.astro';
 import { COUNTER } from '../lib/visits';
 const { lang } = Astro.props as { lang: Lang };
 const t = dict(lang), fr = lang === 'fr';
 const LIVE = (import.meta.env.PUBLIC_LIVE as string | undefined) ?? '', [, SLUG = ''] = LIVE.match(/githubusercontent\.com\/([^/]+\/[^/]+)/) ?? [], REPO = SLUG ? `https://github.com/${SLUG}/issues` : '';
-const L = (en: string, f: string) => (fr ? f : en);
+const L = (en: string, f: string) => (fr ? f : lang === 'ar' ? arabic('L', en) : en);
 ---
 <Base lang={lang} title={`${t('t_legal')} | Tellurion`} desc={t('d_legal')} at="legal">
   <main id="main" class="wrap">

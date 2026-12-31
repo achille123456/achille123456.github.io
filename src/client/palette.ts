@@ -98,7 +98,6 @@ export interface Act {
 /** Actions that fit what is typed; with nothing typed, all of them. */
 export function acts(q: string): Act[] {
   const f = fold(q.replace(/^>\s*/, '')),
-    other = LANGS.find((l) => l !== lang)!,
     all: Act[] = [
       { name: w('alerts'), go: () => void import('./bell').then((m) => m.open()) },
       { name: w('watch'), go: path(lang, 'watch') },
@@ -108,10 +107,10 @@ export function acts(q: string): Act[] {
       { name: w(calm ? 'move' : 'still'), go: () => (prefer('calm', calm ? '0' : '1'), location.reload()) },
       { name: w('set'), go: () => void import('./settings').then((m) => m.open()) },
       { name: w('keys'), go: help },
-      {
-        name: w('lang', { l: NAMES[other] }),
-        go: document.querySelector<HTMLAnchorElement>('.top .lang')?.getAttribute('href') ?? path(other),
-      },
+      ...LANGS.filter((l) => l !== lang).map((l) => ({
+        name: w('lang', { l: NAMES[l] }),
+        go: document.querySelector(`.top a[hreflang=${l}]`)?.getAttribute('href') ?? path(l),
+      })),
     ];
   const l = all.filter((a) => fold(a.name).includes(f));
   if (f.length > 2 && !q.startsWith('>')) {

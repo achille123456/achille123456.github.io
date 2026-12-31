@@ -13,16 +13,20 @@ const NS =
   SOFT = '52635A',
   /** The whole list is in the CSV file. */
   ROWS = 60;
+/** Letters written from right to left: the word processor must be told so. */
+const ARABIC = /[\u0600-\u06ff]/;
+const size = (n: number) => `<w:sz w:val="${n}"/><w:szCs w:val="${n}"/>`;
 const shade = (c: string) =>
   `<w:shd w:val="clear" w:color="auto" w:fill="${/^#?[\da-f]{6}$/i.test(c) ? c.replace('#', '').toUpperCase() : '2FD08A'}"/>`;
 const run = (s: string, o: { bold?: boolean; color?: string; size?: number } = {}) =>
-  `<w:r><w:rPr>${o.bold ? '<w:b/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.size ? `<w:sz w:val="${o.size * 2}"/>` : ''}</w:rPr><w:t xml:space="preserve">${x(s)}</w:t></w:r>`;
+  `<w:r><w:rPr>${o.bold ? '<w:b/><w:bCs/>' : ''}${o.color ? `<w:color w:val="${o.color}"/>` : ''}${o.size ? size(o.size * 2) : ''}${ARABIC.test(s) ? '<w:rtl/>' : ''}</w:rPr><w:t xml:space="preserve">${x(s)}</w:t></w:r>`;
 const para = (inner: string, style = '', more = '') =>
   `<w:p><w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ''}${more}</w:pPr>${inner}</w:p>`;
 const line = (c: string) => `w:val="single" w:sz="4" w:space="0" w:color="${c}"`;
 
 export function docx(d: Deck) {
-  const links: string[] = [];
+  const links: string[] = [],
+    rtl = d.lang.startsWith('ar');
   const link = (s: string, url?: string | null) => {
     if (!url || !/^https?:\/\//.test(url)) return run(s, { size: 9 });
     links.push(url);
@@ -31,7 +35,7 @@ export function docx(d: Deck) {
   const table = (wide: number[], rows: string[][], head: boolean, back?: (r: number, c: number) => string) => {
     const all = wide.reduce((a, b) => a + b, 0),
       ws = wide.map((n) => Math.round((n / all) * WIDE));
-    return `<w:tbl><w:tblPr><w:tblW w:w="${WIDE}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((k) => `<w:${k} ${line('C9D6CE')}/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map((n) => `<w:gridCol w:w="${n}"/>`).join('')}</w:tblGrid>${rows
+    return `<w:tbl><w:tblPr>${rtl ? '<w:bidiVisual/>' : ''}<w:tblW w:w="${WIDE}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map((k) => `<w:${k} ${line('C9D6CE')}/>`).join('')}</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="90" w:type="dxa"/><w:right w:w="90" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${ws.map((n) => `<w:gridCol w:w="${n}"/>`).join('')}</w:tblGrid>${rows
       .map(
         (r, i) =>
           `<w:tr><w:trPr><w:cantSplit/>${head && !i ? '<w:tblHeader/>' : ''}</w:trPr>${r.map((c, j) => `<w:tc><w:tcPr><w:tcW w:w="${ws[j]}" w:type="dxa"/>${back?.(i, j) ?? ''}</w:tcPr>${c}</w:tc>`).join('')}</w:tr>`,
@@ -115,7 +119,7 @@ export function docx(d: Deck) {
       `<Override PartName="/${part}" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.${t}+xml"/>`,
     style = (id: string, name: string, p: string, r: string, next = '') =>
       `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${name}"/><w:basedOn w:val="Normal"/>${next ? `<w:next w:val="${next}"/>` : ''}<w:qFormat/><w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`,
-    lang = d.lang === 'fr' ? 'fr-FR' : 'en-GB';
+    lang = { fr: 'fr-FR', en: 'en-GB' }[d.lang] ?? d.lang;
   return zip(
     [
       [
@@ -148,7 +152,7 @@ export function docx(d: Deck) {
       ],
       [
         'word/styles.xml',
-        `${HEAD}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="${lang}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>${style('Title', 'Title', '<w:spacing w:before="60" w:after="80"/>', '<w:b/><w:sz w:val="44"/>', 'Normal')}${style('Heading1', 'heading 1', '<w:keepNext/><w:spacing w:before="320" w:after="100"/><w:outlineLvl w:val="0"/>', `<w:b/><w:color w:val="${GREEN}"/><w:sz w:val="28"/>`, 'Normal')}${style('Cell', 'Cell', '<w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/>', '')}</w:styles>`,
+        `${HEAD}<w:styles ${NS}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/>${size(22)}<w:lang w:val="${lang}"${rtl ? ` w:bidi="${lang}"` : ''}/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/>${rtl ? '<w:pPr><w:bidi/></w:pPr>' : ''}</w:style>${style('Title', 'Title', '<w:spacing w:before="60" w:after="80"/>', `<w:b/><w:bCs/>${size(44)}`, 'Normal')}${style('Heading1', 'heading 1', '<w:keepNext/><w:spacing w:before="320" w:after="100"/><w:outlineLvl w:val="0"/>', `<w:b/><w:bCs/><w:color w:val="${GREEN}"/>${size(28)}`, 'Normal')}${style('Cell', 'Cell', '<w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/>', '')}</w:styles>`,
       ],
       [
         'word/numbering.xml',

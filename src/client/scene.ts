@@ -124,7 +124,9 @@ class Sky {
   private r = 200;
   private top = 0;
   private tall = 600;
-  private textRight = 0;
+  private wide = false;
+  /** What the text leaves to the labels, from left to right. */
+  private free = [0, 0];
   private k = 1;
   private slow = 0;
   private last = 0;
@@ -241,11 +243,18 @@ class Sky {
     this.hgt = H;
     this.top = b ? b.top + scrollY : 56;
     this.tall = b?.height || H * 0.6;
-    const wide = w > 900;
-    this.cx = wide ? w * 0.71 : w * 0.5;
+    const wide = w > 900,
+      rtl = document.documentElement.dir === 'rtl';
+    // The scene stands opposite the text: on the left of an Arabic page.
+    this.cx = wide ? w * (rtl ? 0.29 : 0.71) : w * 0.5;
     this.cy = wide ? this.top + this.tall * 0.455 : this.top + this.tall - 330;
     this.r = wide ? Math.min(this.tall * 0.53, w * 0.265) : Math.min(170, w * 0.42);
-    this.textRight = wide ? (b?.left ?? 0) + Math.min(540, w * 0.4) : 0;
+    this.wide = wide;
+    this.free = !wide
+      ? [0, w]
+      : rtl
+        ? [0, (b?.right ?? w) - Math.min(540, w * 0.4)]
+        : [(b?.left ?? 0) + Math.min(540, w * 0.4), w];
     const q = Math.min(devicePixelRatio, 1.75) * this.k,
       W = Math.round(w * q),
       Y = Math.round(H * q);
@@ -579,9 +588,10 @@ class Sky {
         age > 0.8 &&
         gone < 0.5 &&
         z < D + 0.55 &&
-        l > this.textRight &&
-        y > (this.textRight ? 14 : 0) &&
-        y < this.tall - (this.textRight ? 96 : 170) &&
+        l > this.free[0] &&
+        l + t.w <= this.free[1] &&
+        y > (this.wide ? 14 : 0) &&
+        y < this.tall - (this.wide ? 96 : 170) &&
         !put.some(([p, q, w]) => l < p + w + 8 && l + t.w + 8 > p && Math.abs(q - y) < 34);
       if (on) {
         put.push([l, y, t.w]);

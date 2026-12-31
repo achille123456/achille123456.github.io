@@ -122,7 +122,7 @@ export default async function (app: HTMLElement) {
           'ransom',
           num(n30),
           t('n_ransom'),
-          in_ || move === null ? t('p_30') : `${t('p_30')} · ${move > 0 ? '+' : ''}${num(move)} %`,
+          in_ || move === null ? t('p_30') : `${t('p_30')} · \u200e${move > 0 ? '+' : ''}${num(move)} %`,
         ],
         ['ransom', num(total(x)), t('n_ransom'), t('p_365')],
         ['incident', num(z ? z[4] : in_ ? press.length : x.inc), t('l_press'), t('p_365')],

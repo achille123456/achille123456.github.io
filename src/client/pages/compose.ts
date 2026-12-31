@@ -1,6 +1,6 @@
 /** A report made to measure: a period, an angle, and only facts that lead back to a source. */
 import { INDUSTRY } from '../../../pipeline/sectors.mjs';
-import { path, sector, type Key } from '../../i18n';
+import { LOCALE, path, sector, type Key } from '../../i18n';
 import { product, why } from '../desk';
 import { bars, columns, figure } from '../lib/charts';
 import {
@@ -536,7 +536,7 @@ export async function composer() {
                 c: ago(S.at),
               }),
               foot: `Tellurion · ${location.origin}/`,
-              lang,
+              lang: LOCALE[lang],
               slides: deck(),
             },
             stix: async () => {

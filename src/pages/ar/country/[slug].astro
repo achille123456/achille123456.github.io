@@ -1,0 +1,7 @@
+---
+import Country from '../../../components/Country.astro';
+import { slugOf } from '../../../i18n';
+import { known, nameOf } from '../../../lib/site';
+export const getStaticPaths = () => known.map((cc) => ({ params: { slug: slugOf(nameOf('en', cc)) }, props: { cc } }));
+---
+<Country lang="ar" cc={Astro.props.cc} />

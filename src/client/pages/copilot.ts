@@ -28,6 +28,7 @@ import {
   type Vuln,
   moment,
 } from '../lib/data';
+import { fromArabic } from '../lib/ask-ar';
 import { flat, index, read, understood, type Asked, type Index, type Row, type Subject, type Thing } from '../lib/ask';
 import { $, fill, h, out } from '../lib/dom';
 import { groupName, headline } from '../lib/events';
@@ -1315,7 +1316,9 @@ async function history(a: Asked): Promise<Answer> {
   };
 }
 let rows: Row[] = [],
-  book: Index;
+  book: Index,
+  /** Countries in Arabic, with the name the reading of questions knows. */
+  lands: [string, string][] = [];
 async function reply(q: string): Promise<Answer> {
   const ioc = indicator(q.trim());
   if (ioc && ioc.kind !== 'cve')
@@ -1326,7 +1329,15 @@ async function reply(q: string): Promise<Answer> {
     };
   if (!book) {
     const names = new Intl.DisplayNames('en', { type: 'region' }),
-      noms = new Intl.DisplayNames('fr', { type: 'region' });
+      noms = new Intl.DisplayNames('fr', { type: 'region' }),
+      asma = new Intl.DisplayNames('ar-DZ', { type: 'region' });
+    lands = [
+      ...COUNTRIES.map(([c]) => [asma.of(c) ?? c, names.of(c) ?? c] as [string, string]),
+      ['بريطانيا', 'uk'],
+      ['امريكا', 'usa'],
+      ['الامارات', 'emirats'],
+      ['فلسطين', names.of('PS') ?? 'PS'],
+    ];
     rows = (await load<{ rows: Row[] }>('find.json')).rows;
     book = index(rows, [
       ...COUNTRIES.flatMap(
@@ -1344,7 +1355,7 @@ async function reply(q: string): Promise<Answer> {
       ['RU', 'russia'],
     ]);
   }
-  const a = read(q, book);
+  const a = read(lang === 'ar' ? fromArabic(q, lands) : q, book);
   if (a.rest.length && !a.things.length) {
     const V = await vulns();
     if (!vendors.length) {

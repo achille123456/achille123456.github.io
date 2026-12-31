@@ -60,7 +60,7 @@ Ce qui n'existe pas ne peut pas être attaqué : ni compte, ni mot de passe, ni 
 | Test | Où | Résultat |
 | --- | --- | --- |
 | Unitaires, intégration, injections, redirections, clés, pannes, charge (10 fois le volume réel) | `npm test` | voir § 7 |
-| Chaque page, deux langues, deux tailles, axe, clavier, données hostiles, données absentes, sans WebGL | `npm run e2e` | voir § 7 |
+| Chaque page, trois langues, deux tailles, axe, clavier, données hostiles, données absentes, sans WebGL | `npm run e2e` | voir § 7 |
 | Attaque du site dans un navigateur : textes remplacés par du code, mauvais types, clés et adresses piégées, avec et sans CSP | `npm run attack` | voir § 7 |
 | Tâches GitHub | zizmor, à la main | voir § 7 |
 | Analyse du code | CodeQL (`security-extended`), Semgrep | voir § 7 |

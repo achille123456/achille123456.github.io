@@ -34,7 +34,11 @@ const DAY = 864e5,
   FOLLOW = ['confirmed', 'maghreb', 'health', 'vital', 'surge', 'newgroup'] as const;
 /** Bytes in words. Announced by criminals: never more digits than they give. */
 export function size(b: number) {
-  const u = lang === 'fr' ? ['Ko', 'Mo', 'Go', 'To', 'Po'] : ['KB', 'MB', 'GB', 'TB', 'PB'],
+  const u = {
+      en: ['KB', 'MB', 'GB', 'TB', 'PB'],
+      fr: ['Ko', 'Mo', 'Go', 'To', 'Po'],
+      ar: ['كيلوبايت', 'ميغابايت', 'غيغابايت', 'تيرابايت', 'بيتابايت'],
+    }[lang],
     i = Math.min(4, Math.max(0, Math.floor(Math.log10(b) / 3) - 1)),
     v = b / 1000 ** (i + 1);
   return `${new Intl.NumberFormat(lang, { maximumFractionDigits: v < 10 ? 1 : 0 }).format(v)} ${u[i]}`;
@@ -212,7 +216,7 @@ export default async function (app: HTMLElement) {
         [
           t('dk_pace'),
           t('dk_pace_v', {
-            n: known < 10 ? known.toFixed(1).replace('.', lang === 'fr' ? ',' : '.') : num(Math.round(known)),
+            n: known < 10 ? known.toFixed(1).replace('.', lang === 'en' ? '.' : ',') : num(Math.round(known)),
           }),
         ],
         [t('dk_since1'), day(g.first)],

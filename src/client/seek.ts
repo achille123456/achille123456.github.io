@@ -3,7 +3,7 @@
  * what is typed is compared here and goes nowhere.
  */
 import { indicator } from '../../pipeline/indicator.mjs';
-import { GROUPS, nameKey, path, type Key, type Module, type Spot } from '../i18n';
+import { GROUPS, nameKey, path, worldHome, type Key, type Module, type Spot } from '../i18n';
 import { load } from './lib/data';
 import { fill, h } from './lib/dom';
 import { groupName } from './lib/events';
@@ -25,7 +25,7 @@ const HEADS = { g: 'q_g', a: 'q_a', m: 'q_m', v: 'q_v', t: 'q_t', k: 'q_k', o: '
     k: 'campaigns',
     o: 'ransomware',
   };
-const pageUrl = (m: Spot) => (m === 'world' ? (lang === 'fr' ? '/fr/monde/' : '/world/') : path(lang, m));
+const pageUrl = (m: Spot) => (m === 'world' ? worldHome(lang) : path(lang, m));
 const link = ([k, key, name]: Row) =>
   k === 'o'
     ? `${path(lang, 'ransomware')}?p=60&q=${encodeURIComponent(name)}`

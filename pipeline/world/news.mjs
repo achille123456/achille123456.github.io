@@ -21,6 +21,12 @@ export const FEEDS = {
     ['franceinfo', 'https://www.francetvinfo.fr/monde.rss', ['francetvinfo.fr', 'franceinfo.fr']],
     UN('fr'),
   ],
+  ar: [
+    F24('ar'),
+    ['BBC', 'https://feeds.bbci.co.uk/arabic/rss.xml', ['bbc.co.uk', 'bbc.com']],
+    ['DW', 'https://rss.dw.com/rdf/rss-ar-all', ['dw.com']],
+    UN('ar'),
+  ],
 };
 
 const ENT = {
@@ -177,10 +183,38 @@ const ALIAS = {
   MM: 'burma|birmanie|birmania',
   BD: 'bangladeshi|dhaka',
 };
+/** What Arabic headlines write for these countries. */
+const ARABIC = {
+  US: 'امريكا|ترامب|واشنطن|البيت الابيض|الامريكي\\p{L}*|الاميركي\\p{L}*',
+  GB: 'بريطانيا|لندن|البريطاني\\p{L}*',
+  RU: 'موسكو|الكرملين|بوتين|الروسي\\p{L}*',
+  UA: 'كييف|زيلينسكي|الاوكراني\\p{L}*',
+  IL: 'نتانياهو|نتنياهو|تل ابيب|الاسرائيلي\\p{L}*',
+  PS: 'غزة|فلسطين|الفلسطيني\\p{L}*|الضفة الغربية|حماس',
+  IR: 'طهران|الايراني\\p{L}*',
+  CN: 'بكين|الصيني\\p{L}*',
+  FR: 'باريس|ماكرون|الفرنسي\\p{L}*',
+  DE: 'برلين|الالماني\\p{L}*',
+  TR: 'انقرة|اردوغان|التركي\\p{L}*',
+  LB: 'بيروت|حزب الله|اللبناني\\p{L}*',
+  SY: 'دمشق|السوري\\p{L}*',
+  IQ: 'بغداد|العراقي\\p{L}*',
+  YE: 'صنعاء|الحوثي\\p{L}*|اليمني\\p{L}*',
+  EG: 'القاهرة|المصري\\p{L}*',
+  SD: 'الخرطوم|الفاشر|السوداني\\p{L}*',
+  DZ: 'الجزائري\\p{L}*',
+  MA: 'الرباط|المغربي\\p{L}*',
+  TN: 'التونسي\\p{L}*',
+  LY: 'طرابلس|بنغازي|الليبي\\p{L}*',
+  SA: 'السعودية|الرياض|السعودي\\p{L}*',
+  AE: 'الامارات|دبي|ابوظبي',
+  // The name of the country is also the word "financial".
+  ML: 'باماكو',
+};
 const plain = (s) =>
   s
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u0300-\u036f\u064b-\u0655]/g, '')
     .toLowerCase();
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const cache = {};
@@ -190,8 +224,15 @@ function matchers(lang) {
     list = [];
   for (const cc of Object.keys(capitals)) {
     const name = names.of(cc) ?? cc;
-    const alt = [ALIAS[cc], esc(plain(name.replace(/\s*\(.*\)/, '')))].filter(Boolean).join('|');
-    list.push([cc, new RegExp(`(?<![\\p{L}\\d])(?:${alt})(?![\\p{L}\\d])`, 'u')]);
+    const alt = [
+      lang === 'ar' ? ARABIC[cc] : ALIAS[cc],
+      lang !== 'ar' || cc !== 'ML' ? esc(plain(name.replace(/\s*\(.*\)/, ''))) : '',
+    ]
+      .filter(Boolean)
+      .join('|');
+    // In Arabic, "and", "in" and "to" are written in one piece with the name that follows.
+    const stuck = lang === 'ar' ? '[وفبكل]{0,2}' : '';
+    list.push([cc, new RegExp(`(?<![\\p{L}\\d])${stuck}(?:${alt})(?![\\p{L}\\d])`, 'u')]);
   }
   return (cache[lang] = list);
 }

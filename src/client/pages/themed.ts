@@ -495,7 +495,13 @@ async function leak(p: number, at: string): Promise<Sheet> {
       ['ransom', w('claims'), num(rows.length), t('n_vs', { n: num(was) }), HUE.ransom],
       ['incident', w('backed'), num(solid.length), w('backed_s'), HUE.incident],
       ['incident', t('dk_st_confirmed'), num(sure.length), null, HUE.incident],
-      ['c2', w('vol'), `${tb} ${lang === 'fr' ? 'To' : 'TB'}`, w('vol_s', { n: num(sized.length) }), HUE.c2],
+      [
+        'c2',
+        w('vol'),
+        `${tb} ${{ en: 'TB', fr: 'To', ar: 'تيرابايت' }[lang]}`,
+        w('vol_s', { n: num(sized.length) }),
+        HUE.c2,
+      ],
     ],
     sum: some([
       w('x6', { n: num(rows.length), b: num(solid.length), c: num(sure.length) }),

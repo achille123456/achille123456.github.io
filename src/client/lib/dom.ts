@@ -10,6 +10,16 @@ export const safeUrl = (u: unknown) => {
   const s = String(u ?? '');
   return /^(https?:\/\/|\/(?!\/)|#)/.test(s) ? s : '#';
 };
+/** On an Arabic page, a text without any Arabic is marked: the style sheet keeps its order (addresses, names, article titles). */
+const RTL = document.documentElement.dir === 'rtl';
+/** Lists are joined with the comma of the page. */
+const comma = (s: string) =>
+  /[\u0600-\u06ff]/.test(s) ? s.replace(/(?<=[\u0600-\u06ff)]), |, (?=[\u0600-\u06ff])/g, '، ') : s;
+const latin = (el: Element) =>
+  el.firstChild &&
+  !el.firstElementChild &&
+  /[\da-z]/i.test(el.textContent ?? '') &&
+  !/[\u0600-\u06ff]/.test(el.textContent ?? '');
 function put(el: Element, props: Props | null, kids: Child[]) {
   for (const [k, v] of Object.entries(props ?? {})) {
     if (v === null || v === undefined || v === false) continue;
@@ -22,9 +32,11 @@ function put(el: Element, props: Props | null, kids: Child[]) {
   }
   const add = (c: Child): void => {
     if (Array.isArray(c)) c.forEach(add);
-    else if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
+    else if (c !== null && c !== undefined && c !== false)
+      el.append(c instanceof Node ? c : RTL ? comma(String(c)) : String(c));
   };
   kids.forEach(add);
+  if (RTL) el.classList.toggle('lt', !!latin(el));
   return el;
 }
 export const h = <K extends keyof HTMLElementTagNameMap>(tag: K, props?: Props | null, ...kids: Child[]) =>

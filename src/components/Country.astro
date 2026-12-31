@@ -1,11 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
 import { dict, path, sector, type Lang } from '../i18n';
-import { events, known, nameOf, num, summary as S, urlOf } from '../lib/site';
+import { dated, events, known, nameOf, num, summary as S, urlOf } from '../lib/site';
 const { lang, cc } = Astro.props as { lang: Lang; cc: string };
-const t = dict(lang), name = nameOf(lang, cc), p = S!.countries[cc] ?? {}, title = t('c_title', { c: name }), desc = t('c_desc', { c: name }), alt = { en: urlOf('en', cc), fr: urlOf('fr', cc) }, url = new URL(alt[lang], Astro.site).href;
+const t = dict(lang), name = nameOf(lang, cc), p = S!.countries[cc] ?? {}, title = t('c_title', { c: name }), desc = t('c_desc', { c: name }), alt = { en: urlOf('en', cc), fr: urlOf('fr', cc), ar: urlOf('ar', cc) }, url = new URL(alt[lang], Astro.site).href;
 const F = [['c_rw30', p.rw30], ['c_rw365', p.rw365], ['c_inc', p.inc365], ['c_a', p.a], ['c_c2', p.c2], ['c_ph', p.ph], ['c_apt', p.apt]] as const;
-const ev = events.filter((e) => e.cc === cc).slice(0, 15), day = (s: string) => new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(new Date(s));
+const ev = events.filter((e) => e.cc === cc).slice(0, 15), day = (s: string) => dated(lang, s);
 ---
 <Base lang={lang} title={`${title} | Tellurion`} desc={desc} alt={alt} data={[
   { '@type': 'WebPage', '@id': url, url, name: title, description: desc, inLanguage: lang, isPartOf: { '@id': new URL('/#site', Astro.site).href }, dateModified: S?.at, about: { '@type': 'Country', name } },

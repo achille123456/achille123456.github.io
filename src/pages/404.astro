@@ -4,6 +4,6 @@ import { dict, home, LANGS } from '../i18n';
 ---
 <Base lang="en" title="404 | Tellurion" desc={dict('en')('nf')} lost>
   <main id="main" class="wrap">
-    {LANGS.map((l) => <div class="intro" lang={l}><h1>{dict(l)('nf')}</h1><p>{dict(l)('nf_s')}</p><p><a class="btn" href={home(l)}>Tellurion</a></p></div>)}
+    {LANGS.map((l) => <div class="intro" lang={l} dir={l === 'ar' ? 'rtl' : undefined}><h1>{dict(l)('nf')}</h1><p>{dict(l)('nf_s')}</p><p><a class="btn" href={home(l)}>Tellurion</a></p></div>)}
   </main>
 </Base>

@@ -1,0 +1,81 @@
+/*
+ * Arabic pages only: letters, and what the other sheets cannot say with "start" and "end".
+ * Cairo (SIL OFL 1.1) is declared under the names of the two fonts of the site: it only brings the Arabic letters.
+ */
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url(@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFF;
+}
+@font-face {
+  font-family: 'JetBrains Mono Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 200 1000;
+  src: url(@fontsource-variable/cairo/files/cairo-arabic-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0600-06FF, U+0750-077F, U+08A0-08FF, U+200C-200E, U+FB50-FDFF, U+FE70-FEFF;
+}
+/* Arabic letters are joined: spacing them breaks the words. */
+[dir='rtl'] :not(#name, #name *, [lang='en']) {
+  letter-spacing: 0 !important;
+}
+/* What is drawn on the side where a line begins. */
+:root {
+  --way: -1;
+}
+body {
+  text-align: right;
+}
+/* Drawings, maps, axes of time and code are read from left to right in Arabic too. */
+[dir='rtl'] :is(svg, canvas, #name, .track, .wind, .tags3, pre, code) {
+  direction: ltr;
+}
+/* A text with no Arabic in it (a name, an address, the title of an article) keeps its own order, on the side of the page. */
+:where([dir='rtl'] .lt) {
+  unicode-bidi: plaintext;
+}
+/* A sign stays before its number. */
+[dir='rtl'] .total {
+  direction: ltr;
+  justify-content: flex-end;
+}
+[dir='rtl'] .total small {
+  order: -1;
+}
+[dir='rtl'] :is(.fg em, .val) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+[dir='rtl'] :where(small, b, em, strong) {
+  unicode-bidi: isolate;
+}
+[dir='rtl'] :is(.mono, bdi, input[type='url'], .ioc) {
+  unicode-bidi: plaintext;
+}
+/* Addresses, names and code are typed from left to right, and stay on the right of the box. */
+[dir='rtl'] :is(input, textarea) {
+  unicode-bidi: plaintext;
+}
+[dir='rtl'] :is(input, textarea)::placeholder {
+  unicode-bidi: plaintext;
+}
+/* The arrows of links point to where the text goes. */
+:is(.pane, .alerts) > :is(header, .head) > a::after {
+  content: ' ←';
+}
+:is(.pane, .alerts) > :is(header, .head) > a:hover::after {
+  translate: -4px;
+}
+[dir='rtl'] :is(.bars .tr i, .hero0 .bar, h1::after) {
+  transform-origin: 100% 50%;
+}
+[dir='rtl'] :is(p, blockquote, div)[lang='en'] {
+  direction: ltr;
+  text-align: left;
+}
+[dir='rtl'] :is(th, .k, .fields button, .lines button, .models button).lt {
+  text-align: right;
+}

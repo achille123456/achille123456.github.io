@@ -71,6 +71,7 @@ export function words(lang: Lang, d: Voice) {
         month: 'short',
         hour: '2-digit',
         minute: '2-digit',
+        hourCycle: 'h23',
       },
     ) => new Intl.DateTimeFormat(loc, o).format(t),
     brief(s: Pick<Snapshot, 'quakes' | 'events' | 'kp'>, cities: City[], t: number, top?: string, topic = '') {

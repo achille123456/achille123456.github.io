@@ -104,17 +104,17 @@ const w = words({
   site: ['Official website', 'Site officiel'],
   // Short summaries of the original English notes, for the two groups the open catalogue links to Algeria.
   SNOWGLOBE: [
-    '',
+    'Also known as Animal Farm. In 2014, Kaspersky researchers reported three flaws unknown until then, used in real attacks: two of them are associated with this group.',
     'Aussi appelé Animal Farm. En 2014, des chercheurs de Kaspersky ont signalé trois failles encore inconnues, utilisées dans de vraies attaques : deux d’entre elles sont associées à ce groupe.',
   ],
   'Equation Group': [
-    '',
+    'Described by Kaspersky as one of the most sophisticated attack groups in the world, active alongside the creators of Stuxnet, but always from a position of superiority.',
     'Décrit par Kaspersky comme l’un des groupes d’attaque les plus sophistiqués au monde, actif aux côtés des créateurs de Stuxnet, mais toujours en position de supériorité.',
   ],
 });
 /** The note of a group in the language of the page, when one was written. */
 export const noteOf = (name: string) =>
-  lang === 'fr' && (name === 'SNOWGLOBE' || name === 'Equation Group') ? w(name) : null;
+  lang !== 'en' && (name === 'SNOWGLOBE' || name === 'Equation Group') ? w(name) : null;
 
 const JO = (year: number, issue: string) => `https://www.joradp.dz/FTP/JO-FRANCAIS/${year}/F${year}${issue}.pdf`,
   LAWS = [

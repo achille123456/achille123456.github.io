@@ -1,10 +1,10 @@
 import { stateOf } from '../../pipeline/state.mjs';
-import { path } from '../i18n';
+import { LOCALE, path } from '../i18n';
 import { countVisit } from '../lib/visits';
 import { load, watch, type Summary } from './lib/data';
 import { likes } from './lib/prefs';
 import { $, calm } from './lib/dom';
-import { ago, lang, pct, t, when } from './lib/fmt';
+import { ago, colon, lang, pct, t, when } from './lib/fmt';
 import { music } from './music';
 
 document.documentElement.classList.toggle('still', calm);
@@ -13,7 +13,7 @@ document.documentElement.classList.toggle('still', calm);
 const clocks = [...document.querySelectorAll<HTMLElement>('.clock')].map(
     (el) => [el, new Intl.DateTimeFormat('fr-FR', { timeStyle: 'medium', timeZone: el.dataset.z })] as const,
   ),
-  today = new Intl.DateTimeFormat(lang === 'fr' ? 'fr-FR' : 'en-GB', { dateStyle: 'medium', timeZone: 'UTC' }),
+  today = new Intl.DateTimeFormat(LOCALE[lang], { dateStyle: 'medium', timeZone: 'UTC' }),
   tick = () => {
     const now = new Date();
     clocks.forEach(([el, f]) => (el.textContent = f.format(now)));
@@ -44,7 +44,7 @@ function health() {
   // The colour follows the age of the data first: a perfect score three hours ago says nothing about now.
   badge.dataset.s =
     age > 864e5 || good < l.length / 2 ? 'stale' : age > 75 * 6e4 || good < l.length * 0.8 ? 'late' : 'on';
-  $('[data-h="n"]', badge)!.textContent = `${t('h_coll')} : ${pct(good / (l.length || 1))}`;
+  $('[data-h="n"]', badge)!.textContent = `${t('h_coll')}${colon} ${pct(good / (l.length || 1))}`;
   $('[data-h="t"]', badge)!.textContent = ago(last.at);
   const bar = $('#status')!,
     say = (k: string, v: string) => ($(`[data-f="${k}"]`, bar)!.textContent = v),

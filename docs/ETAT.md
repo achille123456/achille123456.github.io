@@ -40,7 +40,7 @@ Rien n'est en mode DÉMO, sauf l'exemple de la page SBOM, présenté comme tel.
 | 29 API | OPÉRATIONNEL | fichiers publics documentés ; webhooks EN ATTENTE d'un serveur |
 | 30 Sécurité | OPÉRATIONNEL | voir `docs/SECURITY.md` ; aucun site n'est inviolable |
 | 32 Performance | OPÉRATIONNEL | voir `docs/SECURITY.md` § 7 ; mesurée sans carte graphique, où la 3D pèse le plus |
-| 33 Français et anglais | OPÉRATIONNEL | l'arabe n'est pas prêt |
+| 33 Arabe, français et anglais | OPÉRATIONNEL | l'arabe aussi, écrit de droite à gauche. Les titres d'articles et les descriptions des sources restent dans leur langue |
 
 ## 2. Ransomwares : ce qui est compté
 
@@ -72,7 +72,7 @@ Aucun trait ne relie deux pays, faute de source gratuite qui le publie. Le conne
 
 ## 4. Règles de calcul communes
 
-- Une seule horloge : les périodes de 24 h, 7, 30 et 365 jours glissent à partir de la dernière collecte, dans les deux langues et sur toutes les pages. Les rapports hebdomadaires et mensuels suivent le calendrier.
+- Une seule horloge : les périodes de 24 h, 7, 30 et 365 jours glissent à partir de la dernière collecte, dans les trois langues et sur toutes les pages. Les rapports hebdomadaires et mensuels suivent le calendrier.
 - Incidents : comptés à la date de publication de l'article, si l'attaque est récente. Revendications : à la date de leur découverte.
 - Gravité d'une revendication : la même partout. « Critique » seulement si une source autre que les criminels en parle.
 - Un second suivi de revendications est lu depuis octobre 2026. Les pages le disent, car il explique une partie de la hausse.

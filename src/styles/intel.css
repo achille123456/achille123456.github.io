@@ -182,7 +182,8 @@
 }
 .zoom {
   position: absolute;
-  inset: 12px 12px auto auto;
+  inset-block: 12px auto;
+  inset-inline: auto 12px;
   display: grid;
   gap: 6px;
 }
@@ -357,7 +358,8 @@
 .route li::before {
   content: counter(step);
   position: absolute;
-  inset: 0 auto auto 0;
+  inset-block: 0 auto;
+  inset-inline: 0 auto;
   width: 26px;
   height: 26px;
   display: grid;
@@ -477,7 +479,7 @@ h2.sec[id] {
 .leakmap .zoom {
   position: absolute;
   top: 12px;
-  left: 12px;
+  inset-inline-start: 12px;
   display: grid;
   gap: 6px;
 }
@@ -491,7 +493,7 @@ h2.sec[id] {
 }
 .leakmap .scale {
   position: absolute;
-  left: 12px;
+  inset-inline-start: 12px;
   bottom: 10px;
   display: flex;
   align-items: center;
@@ -753,7 +755,8 @@ h2.sec[id] {
 .story li::before {
   content: '';
   position: absolute;
-  inset: 7px auto auto -4px;
+  inset-block: 7px auto;
+  inset-inline: -4px auto;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -930,7 +933,7 @@ h2.sec[id] {
   line-height: 1.1;
 }
 .scale .total small {
-  margin-left: 10px;
+  margin-inline-start: 10px;
 }
 .scale dl {
   display: grid;
@@ -979,7 +982,7 @@ h2.sec[id] {
 }
 .proofs td,
 .proofs th {
-  text-align: left;
+  text-align: start;
   vertical-align: top;
   padding: 8px 14px 8px 0;
   border-bottom: 1px solid var(--line);
@@ -1077,17 +1080,17 @@ small.of {
   padding: 15px 17px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-left: 3px solid var(--edge);
+  border-inline-start: 3px solid var(--edge);
   border-radius: var(--r2);
 }
 .warns .warn.critical {
-  border-left-color: var(--crit);
+  border-inline-start-color: var(--crit);
 }
 .warns .warn.high {
-  border-left-color: #f08a2c;
+  border-inline-start-color: #f08a2c;
 }
 .warns .warn.medium {
-  border-left-color: #e8b33c;
+  border-inline-start-color: #e8b33c;
 }
 .warn .l1,
 .warn .l3 {
@@ -1099,10 +1102,10 @@ small.of {
   color: var(--soft);
 }
 .warn .l1 time {
-  margin-left: auto;
+  margin-inline-start: auto;
 }
 .warn .k {
-  text-align: left;
+  text-align: start;
   font-size: 15.5px;
   font-weight: 600;
   line-height: 1.35;
@@ -1119,7 +1122,7 @@ small.of {
   padding: 1px 7px;
 }
 .reasons {
-  padding-left: 18px;
+  padding-inline-start: 18px;
   list-style: disc;
 }
 .reasons li::first-letter {
@@ -1153,7 +1156,7 @@ small.of {
   gap: 3px 12px;
   min-height: 74px;
   padding: 12px 15px;
-  text-align: left;
+  text-align: start;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r2);
@@ -1197,14 +1200,14 @@ small.of {
   border-bottom: 1px solid var(--line);
 }
 .lines button {
-  text-align: left;
+  text-align: start;
   font-weight: 550;
 }
 .lines small {
   color: var(--soft);
 }
 .lines time {
-  margin-left: auto;
+  margin-inline-start: auto;
   color: var(--soft);
   font-size: 13px;
 }
@@ -1233,7 +1236,7 @@ small.of {
   height: 100%;
   min-height: 82px;
   padding: 13px 16px;
-  text-align: left;
+  text-align: start;
   background: var(--panel);
   border: 1px solid var(--line);
   border-radius: var(--r2);
@@ -1319,7 +1322,7 @@ small.of {
   color: var(--soft);
 }
 .steps {
-  padding-left: 22px;
+  padding-inline-start: 22px;
   list-style: decimal;
 }
 .steps li {
@@ -1337,14 +1340,14 @@ small.of {
 .proof .yes {
   color: var(--ink);
   padding: 8px 14px;
-  border-left: 3px solid var(--edge);
+  border-inline-start: 3px solid var(--edge);
   font-size: 14.5px;
 }
 .proof .yes {
-  border-left-color: #33d17f;
+  border-inline-start-color: #33d17f;
 }
 .proof .no {
-  border-left-color: #e8b33c;
+  border-inline-start-color: #e8b33c;
 }
 .peek {
   max-height: 420px;

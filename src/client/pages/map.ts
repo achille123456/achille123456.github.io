@@ -1,4 +1,4 @@
-import { path, sector, type Key } from '../../i18n';
+import { LOCALE, path, sector, type Key } from '../../i18n';
 import {
   load,
   watch,
@@ -606,7 +606,7 @@ function tell(i: number) {
   const next = () => (timer = window.setTimeout(() => tell(at + 1), 500));
   if (voice) {
     const u = new SpeechSynthesisUtterance(s.text);
-    u.lang = lang === 'fr' ? 'fr-FR' : 'en-GB';
+    u.lang = LOCALE[lang];
     u.onend = next;
     speechSynthesis.speak(u);
   } else timer = window.setTimeout(() => tell(at + 1), hold(s));

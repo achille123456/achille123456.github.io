@@ -1,7 +1,13 @@
-/** All the texts of the site, English and French side by side. */
-export type Lang = 'en' | 'fr';
-export const LANGS: Lang[] = ['en', 'fr'];
-export const NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' };
+import { agree } from '../client/lib/agree';
+import { arabic } from './ar';
+/** All the texts of the site, English and French side by side. Their Arabic is in ar.json. */
+export type Lang = 'en' | 'fr' | 'ar';
+export const LANGS: Lang[] = ['en', 'fr', 'ar'];
+export const NAMES: Record<Lang, string> = { en: 'English', fr: 'Français', ar: 'العربية' };
+export const LOCALE: Record<Lang, string> = { en: 'en-GB', fr: 'fr-FR', ar: 'ar-DZ' };
+/** For the previews of shared links. */
+export const OG: Record<Lang, string> = { en: 'en_GB', fr: 'fr_FR', ar: 'ar_DZ' };
+export const FLAG: Record<Lang, string> = { en: '/flag-gb.svg', fr: '/flag-fr.svg', ar: '/flag-dz.svg' };
 type P = readonly [en: string, fr: string];
 
 const ALL = [
@@ -65,8 +71,10 @@ const MENU: [id: 'global' | 'threats' | 'tech' | 'infra' | 'center' | 'beyond', 
 export const SECTIONS = MENU.map(([id, l]) => [id, l.map(([g, pages]) => [g, pages.filter(open)] as [Group, Spot[]]).filter(([, x]) => x.length)] as const);
 export const GROUPS = SECTIONS.flatMap(([, l]) => l);
 export const COUNTRY: P = ['country', 'pays'];
-const i = (l: Lang) => (l === 'en' ? 0 : 1);
-export const home = (l: Lang) => (l === 'en' ? '/' : '/fr/');
+/** Arabic addresses keep the English words: they stay readable when copied. */
+const i = (l: Lang) => (l === 'fr' ? 1 : 0);
+export const home = (l: Lang) => (l === 'en' ? '/' : `/${l}/`);
+export const worldHome = (l: Lang) => `${home(l)}${l === 'fr' ? 'monde' : 'world'}/`;
 export const path = (l: Lang, m: Module = 'map') => home(l) + (SLUG[m][i(l)] ? `${SLUG[m][i(l)]}/` : '');
 export const countryPath = (l: Lang, slug: string) => `${home(l)}${COUNTRY[i(l)]}/${slug}/`;
 export const slugOf = (name: string) =>
@@ -1740,8 +1748,13 @@ export const dict = (l: Lang) => {
   const k = i(l);
   return (key: Key, v?: Record<string, string | number>) => {
     // French puts a space before these signs, and it must never end a line.
-    const s: string = k ? T[key][k].replace(/ ([:;!?»%])/g, '\u00a0$1') : T[key][k];
-    return v ? s.replace(/\{(\w+)\}/g, (m, n) => String(v[n] ?? m)) : s;
+    const s: string = k
+      ? T[key][k].replace(/ ([:;!?»%])/g, '\u00a0$1')
+      : l === 'ar'
+        ? arabic(key, T[key][0])
+        : T[key][0];
+    const said = v ? s.replace(/\{(\w+)\}/g, (m, n) => String(v[n] ?? m)) : s;
+    return v && l === 'ar' ? agree(said, l) : said;
   };
 };
 export type Dict = ReturnType<typeof dict>;
@@ -1750,4 +1763,7 @@ export const nameKey = (m: Module | 'world') => m as Key;
 const SECTOR: Record<string, string> = {
   'Professional Services': 'Services professionnels', Healthcare: 'Santé', Manufacturing: 'Industrie', 'Retail & E-Commerce': 'Commerce', Technology: 'Technologie', 'Financial Services': 'Finance', 'Government & Defense': 'État et défense', Transportation: 'Transport', Education: 'Éducation', Hospitality: 'Hôtellerie et restauration', 'Energy & Utilities': 'Énergie', 'Agriculture and Food Production': 'Agroalimentaire', Construction: 'Construction', 'Real Estate': 'Immobilier', Telecommunication: 'Télécoms', 'Media & Entertainment': 'Médias et loisirs',
 };
-export const sector = (l: Lang, s: string) => (l === 'fr' ? (SECTOR[s] ?? s) : s);
+const SECTOR_AR: Record<string, string> = {
+  'Professional Services': 'الخدمات المهنية', Healthcare: 'الصحة', Manufacturing: 'الصناعة', 'Retail & E-Commerce': 'التجارة', Technology: 'التكنولوجيا', 'Financial Services': 'المالية', 'Government & Defense': 'الدولة والدفاع', Transportation: 'النقل', Education: 'التعليم', Hospitality: 'الفندقة والإطعام', 'Energy & Utilities': 'الطاقة', 'Agriculture and Food Production': 'الزراعة والصناعات الغذائية', Construction: 'البناء', 'Real Estate': 'العقار', Telecommunication: 'الاتصالات', 'Media & Entertainment': 'الإعلام والترفيه',
+};
+export const sector = (l: Lang, s: string) => (l === 'en' ? s : ((l === 'fr' ? SECTOR : SECTOR_AR)[s] ?? s));

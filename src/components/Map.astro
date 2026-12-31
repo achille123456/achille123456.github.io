@@ -55,7 +55,7 @@ const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
         <header>
           <svg class="hi" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS.world} /></svg><h2 id="h1">{t('h_map')}</h2>
           <button type="button" id="brief" class="cta"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.500v11l9-5.500z" /></svg><span>{t('brief')}</span></button>
-          <div class="seg" id="where" role="group" aria-label={t('f_country')}><button type="button" data-go="world" aria-pressed="true">{t('v_world')}</button><button type="button" data-go="maghreb" aria-pressed="false">Maghreb</button><button type="button" data-go="dz" aria-pressed="false"><img src="/flag-dz.svg" width="21" height="14" alt="" />{t('algeria')}</button></div>
+          <div class="seg" id="where" role="group" aria-label={t('f_country')}><button type="button" data-go="world" aria-pressed="true">{t('v_world')}</button><button type="button" data-go="maghreb" aria-pressed="false">{t('af_mg')}</button><button type="button" data-go="dz" aria-pressed="false"><img src="/flag-dz.svg" width="21" height="14" alt="" />{t('algeria')}</button></div>
           <div class="seg" id="win" role="group" aria-label={t('w_title')}>{WIN.map(([id, k]) => <button type="button" data-win={id} aria-pressed={id === 'd30' ? 'true' : 'false'} title={t(k)}>{t(`w_${id}`)}</button>)}</div>
         </header>
         <div class="stage">

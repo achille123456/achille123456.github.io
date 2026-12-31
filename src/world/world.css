@@ -1604,3 +1604,13 @@ td time {
     overflow-x: auto;
   }
 }
+/* An Arabic page is read from the right: the shadows under the panels turn over. */
+[dir='rtl'] .intro {
+  background: linear-gradient(to left, var(--void) 86%, transparent);
+}
+[dir='rtl'] .side {
+  background: linear-gradient(to right, var(--void) 92%, transparent);
+}
+[dir='rtl'] .row:hover {
+  background: linear-gradient(to left, #ffffff0f, transparent);
+}

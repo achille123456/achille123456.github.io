@@ -1,6 +1,6 @@
 # Tellurion · Global Cyber Intelligence Center
 
-Projet algérien 🇩🇿. Plateforme publique de renseignement sur les menaces cyber : ransomwares, IP malveillantes, vulnérabilités exploitées, groupes APT, recherche d'IOC, presse spécialisée. Une rubrique Monde suit aussi l'actualité, les caméras, les avions, les séismes, les incendies, les tempêtes, les volcans, les aurores et la station spatiale. Données réelles et sourcées, en français et en anglais, sans compte ni traceur.
+Projet algérien 🇩🇿. Plateforme publique de renseignement sur les menaces cyber : ransomwares, IP malveillantes, vulnérabilités exploitées, groupes APT, recherche d'IOC, presse spécialisée. Une rubrique Monde suit aussi l'actualité, les caméras, les avions, les séismes, les incendies, les tempêtes, les volcans, les aurores et la station spatiale. Données réelles et sourcées, en arabe, en français et en anglais, sans compte ni traceur.
 
 **https://tellurion-dz.github.io**
 
