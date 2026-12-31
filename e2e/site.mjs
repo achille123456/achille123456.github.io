@@ -877,17 +877,18 @@ test('a group is found by its category, and the category says what it rests on',
   assert.deepEqual(log, []);
   await c.close();
 });
-test('the poster is signed, and the page of Algeria no longer gives emergency numbers', async () => {
-  const { p, c, log } = await open('/fr/', { wait: 1500 });
+test('the poster is signed, the footer bears the name alone, and Algeria no longer gives emergency numbers', async () => {
+  const { p, c, log } = await open('/fr/', { wait: 2500 });
   assert.match(await p.locator('.hero0 .maker').innerText(), /créé par AIT BENAMAR IBRAHIM/);
-  await p.goto(new URL('/fr/algerie/', p.url()).href);
-  await p.locator('main .hero, main .fig').first().waitFor({ timeout: 15000 });
-  assert.doesNotMatch(await p.locator('main').innerText(), /1548|1055|ppgn|Après une attaque/);
-  assert.deepEqual(
-    log.filter((l) => /page error/.test(l)),
-    [],
-  );
+  assert.equal((await p.locator('.ver').first().textContent()).trim(), 'Tellurion');
+  assert.deepEqual(log, []);
   await c.close();
+  // A page of its own: leaving the poster while it loads is told as an error by Safari.
+  const dz = await open('/fr/algerie/', { wait: 2500 });
+  await dz.p.locator('main .fig').first().waitFor({ timeout: 15000 });
+  assert.doesNotMatch(await dz.p.locator('main').innerText(), /1548|1055|ppgn|Après une attaque/);
+  assert.deepEqual(dz.log, []);
+  await dz.c.close();
 });
 test('the four panels show the figures of the data file, and the settings are kept', async () => {
   const { p, c, log } = await open('/fr/', { wait: 2500 }),
