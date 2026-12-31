@@ -154,6 +154,32 @@ precision highp float; in vec2 q; in vec3 col; in float age, v; out vec4 o;
 void main(){ float r = length(q), R = sqrt(age), w = max(fwidth(r)*1.6,.03); float ring = smoothstep(w,0.,abs(r-R*.96))*(1.-age), in2 = smoothstep(w,0.,abs(r-R*.55))*(1.-age)*.5, dot_ = smoothstep(.13,.05,r)*(1.-age*.6), a = (ring+in2+dot_)*v*step(r,1.);
   o = vec4((col+dot_*.4)*a, a*.4); }`;
 
+// Missiles. One end only is on the ground, because one end only is known: the other fades into the sky.
+const SHOT = 40;
+const SVERT = `#version 300 es
+${PLACE} layout(location=0) in vec4 a; layout(location=1) in vec4 b; layout(location=2) in vec4 c; out float t, side, v; out vec3 col; flat out float h, up;
+vec2 way(float k){ float n = 1.-k, l = c.x; if (flat_()){ vec2 B = scr(a.xyz); float H = uV.y*c.y; return n*n*(B+vec2(l*H*1.15,H*.92)) + 2.*n*k*(B+vec2(l*H*.30,H*.98)) + k*k*B; }
+  vec3 e = normalize(cross(vec3(0.,0.,1.), a.xyz)+vec3(1e-5,0.,0.)), P = n*n*(a.xyz*(1.+c.y*1.5)+e*l*.7) + 2.*n*k*(a.xyz*(1.+c.y*1.1)+e*l*.12) + k*k*a.xyz; return scr(P); }
+void main(){ t = float(gl_VertexID>>1)/${SHOT.toFixed(1)}; side = float(gl_VertexID&1)*2.-1.; float g = (uT-a.w)/c.z; up = b.w; h = up > .5 ? 1.-g*1.3 : g*1.3;
+  vec2 s = way(t), d = way(min(1.,t+.02))-way(max(0.,t-.02)); d /= max(length(d),1e-3); float back = up > .5 ? t-h : h-t, near_ = exp(-pow(back*26.,2.));
+  s += vec2(-d.y,d.x)*side*uPx*(1.5+2.2*exp(-max(back,0.)*3.)+2.2*near_)*c.w; v = uA*step(0.,g)*step(g,1.)*(flat_() ? 1. : smoothstep(.0,.22,dot(a.xyz,uZ))); col = b.rgb; gl_Position = vec4(s/uV*2.-1.,0.,1.); }`;
+const SFRAG = `#version 300 es
+precision highp float; in float t, side, v; in vec3 col; flat in float h, up; out vec4 o;
+void main(){ float x = abs(side), core = smoothstep(.55,.10,x), halo = exp(-x*x*4.5), d = up > .5 ? t-h : h-t;
+  float trail = d >= 0. ? exp(-d*2.7) : exp(d*170.), head = exp(-pow(d*34.,2.)), sky = smoothstep(.0,.30,t);
+  float a = (trail*(core*.95+halo*.42)+head*(core*1.2+halo))*sky*v; o = vec4((col+core*(head*.9+trail*.22))*a, a*.45); }`;
+
+/** A missile: where it touches the ground, when it leaves, how long it flies, which way it leans, and whether it goes up. */
+export interface Shot {
+  p: V3;
+  c: V3;
+  at: number;
+  d: number;
+  lean: number;
+  high: number;
+  w: number;
+  up: boolean;
+}
 /** Where, how high (0 to 1), which colour. */
 export interface Column {
   p: V3;
@@ -210,7 +236,7 @@ export class Globe {
   private u: U = {};
   private lu: U = {};
   private rise: Record<
-    'col' | 'arc' | 'ring',
+    'col' | 'arc' | 'ring' | 'shot',
     { p: WebGLProgram; u: U; vao: WebGLVertexArrayObject; buf: WebGLBuffer; n: number; a: number; on: boolean }
   > = {} as never;
   private heat = 0;
@@ -236,6 +262,7 @@ export class Globe {
         ['col', CVERT, CFRAG, [4, 4]],
         ['arc', AVERT, AFRAG, [4, 4, 4]],
         ['ring', RVERT, RFRAG, [4, 4]],
+        ['shot', SVERT, SFRAG, [4, 4, 4]],
       ] as const) {
         const p = this.link(v, f),
           vao = gl.createVertexArray()!,
@@ -381,7 +408,7 @@ export class Globe {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 256, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
   }
-  private fill(k: 'col' | 'arc' | 'ring', d: number[], n: number) {
+  private fill(k: 'col' | 'arc' | 'ring' | 'shot', d: number[], n: number) {
     if (!this.ok) return;
     const gl = this.gl,
       r = this.rise[k];
@@ -410,6 +437,14 @@ export class Globe {
       l.flatMap((x) => [...x.p, x.at, ...x.c, x.r]),
       l.length,
     );
+  }
+  setShots(l: Shot[]) {
+    this.fill(
+      'shot',
+      l.flatMap((x) => [...x.p, x.at, ...x.c, x.up ? 1 : 0, x.lean, x.high, x.d, x.w]),
+      l.length,
+    );
+    if (this.ok) this.rise.shot.a = 1;
   }
   /** Earth radius on the screen for the view in use, in pixels. */
   get R() {
@@ -527,7 +562,7 @@ export class Globe {
       gl.drawArrays(gl.POINTS, 0, this.nCity);
     }
     if (this.open > 0.98)
-      for (const k of ['ring', 'arc', 'col'] as const) {
+      for (const k of ['ring', 'arc', 'col', 'shot'] as const) {
         const r = this.rise[k];
         r.a = ease(r.a, r.on && r.n ? 1 : 0, 0.07);
         if (!r.n || r.a <= 0) continue;
@@ -535,7 +570,12 @@ export class Globe {
         gl.bindVertexArray(r.vao);
         view(r.u);
         gl.uniform1f(r.u.uA, r.a * veil);
-        gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, k === 'arc' ? (ARC + 1) * 2 : 4, r.n);
+        gl.drawArraysInstanced(
+          gl.TRIANGLE_STRIP,
+          0,
+          k === 'arc' ? (ARC + 1) * 2 : k === 'shot' ? (SHOT + 1) * 2 : 4,
+          r.n,
+        );
       }
     return busy;
   }

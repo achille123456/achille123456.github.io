@@ -22,6 +22,7 @@ import { file } from '../country';
 import { desk } from '../desk';
 import { sift } from '../sift';
 import { hideTip, showTip } from '../lib/charts';
+import { Volley } from '../volley';
 
 const hit = $('#hit')!,
   st = new Stage($<HTMLCanvasElement>('#gl')!, hit, likes('view') !== 'globe'),
@@ -139,6 +140,8 @@ function figures(s: Summary) {
   const flow = $<HTMLInputElement>('[value="flow"]')!;
   if (s.flows.web?.length || s.flows.ddos?.length) {
     flow.disabled = false;
+    flow.checked = st.on.flow = true;
+    flow.closest('li')!.hidden = false;
     $('[data-sub="flow"]')!.textContent = t('l_flow_s');
   }
 }
@@ -204,17 +207,12 @@ function tag(e: Ev) {
   clearTimeout(gone);
   gone = window.setTimeout(() => flash.classList.remove('on'), 3400);
 }
-// ── recent events ping their country one after the other ──
-let echo = 0;
-setInterval(() => {
-  if (document.hidden || playing || st.picked || calm) return;
-  const l = E.filter((e) => e.cc && (e.type === 'ransom' || e.type === 'incident')).slice(0, 60);
-  if (l.length) {
-    const e = l[echo++ % l.length];
-    st.ping(e.cc!, e.type === 'incident' ? 'incident' : 'ransom');
-    if (e.who) tag(e);
-  }
-}, 4200);
+// ── the missiles: each one is a fact of the chosen period ──
+const volley = new Volley(
+  st,
+  () => ({ S, E, since: Date.now() - HOURS[st.win] * 36e5 }),
+  ({ e }) => !st.picked && !playing && tag(e),
+);
 
 // ── country ──
 function pick(cc: string | null, move = true) {
@@ -274,6 +272,7 @@ function period(w: Win) {
     'attack',
     `${t('l_attack_w', { p: t(w === 'h1' ? 'p_h1' : 'p_1') })}${w === 'd7' || w === 'd30' ? ` (${t('l_keep')})` : ''}`,
   );
+  volley.reset();
   if (S && !st.picked) list();
 }
 document
@@ -294,7 +293,10 @@ document.querySelectorAll<HTMLElement>('[data-go]').forEach((b) =>
 );
 document.querySelectorAll<HTMLInputElement>('.layers input').forEach((i) => {
   if (!i.disabled) st.on[i.value as LayerId] = i.checked;
-  i.addEventListener('change', () => st.toggle(i.value as LayerId, i.checked));
+  i.addEventListener('change', () => {
+    st.toggle(i.value as LayerId, i.checked);
+    volley.reset();
+  });
 });
 document.querySelectorAll<HTMLElement>('[data-info]').forEach((b) =>
   b.addEventListener('click', () => {
@@ -411,6 +413,7 @@ $('#snd')!.addEventListener('click', (e) => {
   if (sound) note(0.5);
 });
 st.onframe = (now) => {
+  volley.step(now);
   if (!playing || now - lastStep < (calm ? 260 : 105)) return;
   lastStep = now;
   const i = Number(scrub.value) + 1;
@@ -591,6 +594,7 @@ watch<Summary>('summary.json', async (s) => {
   E = (await load<{ events: Ev[] }>('events.json', { fresh: true })).events;
   figures(S);
   st.data(S);
+  volley.reset();
   if (!st.picked) list();
   void desk($('#desk')!, S, E, detail);
   if (R) board(S, R, papers);

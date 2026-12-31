@@ -2,10 +2,10 @@
 import { RAD, subsolar, vec, wrap, type City, type V3 } from '../lib/geo';
 import type { Place, Series, Summary, Win } from './lib/data';
 import { calm, resized } from './lib/dom';
-import { fall, Globe, rise, type Column } from './globe';
+import { fall, Globe, rise, type Column, type Shot } from './globe';
 import { COUNTRIES, spot } from './spots';
 
-export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'scan' | 'press' | 'flow' | 'vuln' | 'ot';
+export type LayerId = 'ransom' | 'attack' | 'c2' | 'phish' | 'scan' | 'press' | 'flow' | 'vuln' | 'ot' | 'strike';
 export { COUNTRIES, spot };
 const rgb = (hex: string): V3 => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as V3;
 const CYAN = rgb('#34d68a'),
@@ -34,6 +34,7 @@ export class Stage {
     flow: false,
     vuln: false,
     ot: false,
+    strike: false,
   };
   spin = !calm;
   picked: string | null = null;
@@ -65,6 +66,7 @@ export class Stage {
   private turn: { from: number; to: number; t: number } | null = null;
   /** Height left for the map, in pixels: it must always be covered. */
   private tall = 400;
+  private shots: Shot[] = [];
   private sinks: { p: V3; c: V3; r: number; at: number }[] = [];
 
   constructor(
@@ -218,7 +220,8 @@ export class Stage {
         if (at && n)
           cols.push({
             p: vec(at.lat, at.lon + (row.length > 1 ? off * Math.min(2.2, 0.35 + at.size * 0.16) : 0)),
-            h: 0.02 + 0.36 * Math.sqrt(n / top),
+            // Six kinds of light at once would burn the map: each gets smaller.
+            h: (0.02 + 0.36 * Math.sqrt(n / top)) * (row.length > 3 ? 0.5 : 1),
             c,
           });
       }
@@ -299,6 +302,46 @@ export class Stage {
       { p: at.p, c: kind === 'ransom' ? RED : ORANGE, r: 0.11, at: now },
     ].slice(-40);
     this.rings();
+  }
+  /**
+   * One missile on this country, coming down on it or leaving it. Returns the seconds left before it lands, or 0 when
+   * nothing was drawn.
+   */
+  shoot(cc: string, id: 'ransom' | 'press' | 'attack' | 'scan' | 'phish' | 'c2') {
+    const at = spot.get(cc),
+      g = this.globe;
+    if (!at || calm || this.past || this.opening || this.turn || document.hidden) return 0;
+    const up = id !== 'ransom' && id !== 'press',
+      now = g.time,
+      d = up ? 1.7 + Math.random() * 0.5 : 1.35 + Math.random() * 0.5,
+      // Large countries are not hit at one single point, and that point says nothing: a little spread, around the centre.
+      r = Math.min(5, at.size * 0.16),
+      turn = Math.random() * 2 * Math.PI,
+      k = r * Math.sqrt(Math.random()),
+      p = vec(at.lat + k * Math.sin(turn), at.lon + (k * Math.cos(turn)) / Math.max(0.4, Math.cos(at.lat * RAD)));
+    this.shots = [
+      ...this.shots.filter((x) => now - x.at < x.d),
+      {
+        p,
+        c: { ransom: RED, press: ORANGE, attack: CYAN, scan: SLATE, phish: PINK, c2: VIOLET }[id],
+        at: now,
+        d,
+        lean: (Math.random() < 0.5 ? -1 : 1) * (0.25 + Math.random() * 0.75),
+        high: (up ? 0.26 : 0.36) + Math.random() * 0.24,
+        w: up ? 0.9 : 1.15,
+        up,
+      },
+    ].slice(-60);
+    g.setShots(this.shots);
+    const lands = d / 1.3;
+    if (!up) {
+      this.sinks = [
+        ...this.sinks.filter((x) => now - x.at < 2.7),
+        { p, c: id === 'ransom' ? RED : ORANGE, r: 0.075, at: now + lands },
+      ].slice(-40);
+      this.rings();
+    }
+    return lands;
   }
   /** Shows one day of the past (a week of claims, fading), or null for the present. */
   replay(se: Series, i: number | null) {

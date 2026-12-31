@@ -1,7 +1,7 @@
 /** ransomware.live: what criminal groups claim, and what the press reports. Two different things, never added together. */
 import { readFileSync } from 'node:fs';
 import { country, date, id, link, list, sha, text } from '../clean.mjs';
-import { named, ofDomain } from '../countries.mjs';
+import { named, ofDomain, seat } from '../countries.mjs';
 import { nature, volume } from '../leaks.mjs';
 import { guess } from '../sectors.mjs';
 
@@ -66,9 +66,11 @@ export function claim(v, now) {
     pub,
     at: at && Date.parse(at) <= Date.parse(pub) + 864e5 ? at : pub,
     // The national domain of the victim is firmer than the country typed in the list.
-    cc: ofDomain(d) ?? country(v.country),
+    // When the list gives none, a sentence that says where the head office is settles it.
+    cc: ofDomain(d) ?? country(v.country) ?? seat(v.description),
     sector: sector(v.activity),
-    url: link(v.url),
+    // The address of the page holds the name: it goes when the name goes.
+    url: who ? link(v.url) : null,
     press: link(press?.source ?? press?.link) || null,
     v: who,
     d: who ? d : null,
@@ -95,7 +97,7 @@ export function withdrawn(before, after, now) {
   return l.map(({ id, g, pub, cc, sector }) => ({ id, g, pub, cc, sector, gone: now }));
 }
 /** Version of what is kept of a claim: when it changes, the closed months are read once more. */
-const FORM = 2;
+const FORM = 3;
 export const claims = {
   ...base,
   id: 'rlive',
@@ -145,6 +147,69 @@ export const claims = {
       data: { full: full ? now : old.full, months, form, read, gone },
       n: Object.values(months).reduce((a, m) => a + m.length, 0),
     };
+  },
+};
+/** One line of the yearly files, in the words of the rest of the site. The page of a claim is named after it. */
+export function filed(v, now) {
+  const name = String(v.post_title ?? ''),
+    g = String(v.group_name ?? '');
+  if (!name || !g) return null;
+  const c = claim(
+    {
+      victim: name,
+      group: g,
+      discovered: v.discovered,
+      attackdate: v.published,
+      // Old lines often have no website field, and the name is the website.
+      domain: v.website || name.split(' ')[0],
+      country: v.country,
+      activity: v.activity,
+      description: v.description,
+      url: `https://www.ransomware.live/id/${Buffer.from(`${name}@${g}`).toString('base64')}`,
+    },
+    now,
+  );
+  return c && { id: c.id, g: c.g, pub: c.pub, at: c.at, cc: c.cc, sector: c.sector, url: c.url, v: c.v, d: c.d };
+}
+const FIRST = 2013;
+/**
+ * Every claim older than the last twelve months, year by year since 2013. The files of past years are read again once
+ * a month, so that a name taken down there also goes away here.
+ */
+export const archive = {
+  ...base,
+  hosts: ['data.ransomware.live'],
+  id: 'rpast',
+  name: 'ransomware.live (yearly files)',
+  parent: 'rlive',
+  kind: 'ransom',
+  every: 24 * 60,
+  async run({ get, now, state, wait }) {
+    const old = state.rpast?.data,
+      years = { ...(old?.years ?? {}) },
+      read = { ...(old?.read ?? {}) },
+      y = new Date(now).getUTCFullYear(),
+      // The monthly files hold twelve months. The oldest of them is kept here too, so that nothing falls between the two.
+      edge = new Date(Date.UTC(y, new Date(now).getUTCMonth() - 10, 1)).toISOString();
+    let err;
+    for (let i = FIRST; i <= y; i++) {
+      if (years[i] && now - (read[i] ?? 0) < (i >= y - 1 ? 1 : 30) * 864e5 - 36e5) continue;
+      try {
+        const rows = list(await get(`https://data.ransomware.live/${i}-victims.json`, { max: 40e6, ms: 60e3 }), 40000)
+          .map((v) => filed(v, now))
+          .filter((c) => c && c.pub < edge && c.pub.startsWith(String(i)));
+        // A file that suddenly holds almost nothing is a broken file.
+        if (years[i]?.length > 50 && rows.length < years[i].length * 0.5 && i < y - 1) throw new Error('short file');
+        years[i] = [...new Map(rows.map((c) => [c.id, c])).values()];
+        read[i] = now;
+      } catch (e) {
+        err = e;
+      }
+      await wait(700);
+    }
+    const n = Object.values(years).reduce((a, l) => a + l.length, 0);
+    if (!n) throw err ?? new Error('empty files');
+    return { data: { years, read }, n };
   },
 };
 /** This list uses home-made country codes (PO for Poland, PR for Portugal…): the victim's national domain is checked first. */

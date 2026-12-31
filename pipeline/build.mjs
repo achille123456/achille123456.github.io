@@ -133,6 +133,8 @@ export function build(
       // Months read long ago get today's rule: the national domain wins over the country typed in the list.
       .map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? ofDomain(c.d ?? '') ?? c.cc }))
       .sort((a, b) => (a.pub < b.pub ? 1 : -1)),
+    // Older than the monthly files: kept apart, so that no figure of the last twelve months ever includes them.
+    past = older(data('rpast')?.years, claims, Object.keys(data('rlive')?.months ?? {})),
     // Some archived headlines are those of an error page, or only the address of the newspaper: the name of the victim says more.
     press = (data('rpress')?.items ?? [])
       // Kept before the rule changed: the front page of a website is not a statement about an attack.
@@ -766,31 +768,41 @@ export function build(
     noSector30: l30.filter((c) => !c.sector).length,
   };
 
-  const victims = Object.fromEntries(
-    months.map((m) => [
+  // Year by year since the first known claims.
+  const perYear = tally([...claims, ...past].map((c) => c.pub.slice(0, 4))),
+    years = [...new Set(past.map((c) => c.pub.slice(0, 4)))].sort();
+  Object.assign(ransomware, {
+    all: claims.length + past.length,
+    years: [...perYear].sort((a, b) => (a[0] < b[0] ? -1 : 1)),
+    files: years,
+    ccAll: top(tally([...claims, ...past].map((c) => c.cc)), 200),
+    old: [...new Set(past.map((c) => c.g))].filter((g) => !byG.has(g)).sort(),
+  });
+  const row = (c) => {
+    const p = c.k && inPress.get(c.k);
+    return [
+      c.id,
+      c.pub,
+      c.at,
+      c.g,
+      c.v ?? null,
+      c.d ?? null,
+      c.cc,
+      c.sector,
+      c.url || null,
+      c.press ?? (p && Math.abs(Date.parse(p.at) - Date.parse(c.at)) < 45 * DAY ? p.url : null),
+    ];
+  };
+  const victims = Object.fromEntries([
+    ...months.map((m) => [
       `victims/${m}.json`,
-      {
-        at: new Date(now).toISOString(),
-        rows: claims
-          .filter((c) => c.pub.startsWith(m))
-          .map((c) => {
-            const p = c.k && inPress.get(c.k);
-            return [
-              c.id,
-              c.pub,
-              c.at,
-              c.g,
-              c.v ?? null,
-              c.d ?? null,
-              c.cc,
-              c.sector,
-              c.url || null,
-              c.press ?? (p && Math.abs(Date.parse(p.at) - Date.parse(c.at)) < 45 * DAY ? p.url : null),
-            ];
-          }),
-      },
+      { at: new Date(now).toISOString(), rows: claims.filter((c) => c.pub.startsWith(m)).map(row) },
     ]),
-  );
+    ...years.map((y) => [
+      `victims/${y}.json`,
+      { at: seenAt('rpast'), rows: past.filter((c) => c.pub.startsWith(y)).map(row) },
+    ]),
+  ]);
 
   // ── leak monitor: both trackers together, with a memory of its own ───────
   const readAt = (k) => (state.health?.[k]?.ok ? iso2(state.health[k].ok) : state[k] ? seenAt(k) : null),
@@ -963,7 +975,21 @@ export function build(
       .sort((a, b) => ((a.at ?? '') < (b.at ?? '') ? 1 : -1)),
   };
 
-  const national = home('DZ', { claims, press, ips, infraC2, nets, news, misp, windows, cc, where, who, inPress });
+  const national = home('DZ', {
+    claims,
+    past,
+    press,
+    ips,
+    infraC2,
+    nets,
+    news,
+    misp,
+    windows,
+    cc,
+    where,
+    who,
+    inPress,
+  });
   const crit7 = vulns.filter((v) => v.s >= 9 && v.pub >= ago(7).slice(0, 10)).length,
     kev30 = kev.filter((v) => v.added >= ago(30).slice(0, 10)).length;
   const told = reports.map((r) => ({ ...r, act: mentioned(r.title) })),
@@ -1237,6 +1263,31 @@ export function build(
   };
 }
 
+/** Claims of the yearly files that the monthly ones do not hold, the latest first. */
+export function older(years, claims, months) {
+  const has = new Set(claims.map((c) => c.id)),
+    held = new Set(months);
+  return Object.values(years ?? {})
+    .flat()
+    .filter((c) => !has.has(c.id) && !held.has(c.pub.slice(0, 7)))
+    .map((c) => ({ ...c, cc: FIXED[c.d]?.cc ?? ofDomain(c.d ?? '') ?? c.cc }))
+    .sort((a, b) => (a.pub < b.pub ? 1 : -1));
+}
+/** The same group naming the same organisation again within two months is one claim, told twice: the first one stays. */
+export function once(l) {
+  const last = new Map();
+  return [...l]
+    .sort((a, b) => (a.pub < b.pub ? -1 : 1))
+    .filter((c) => {
+      const who = c.d ?? c.v?.toLowerCase(),
+        k = `${c.g} ${who}`,
+        t = Date.parse(c.pub);
+      if (who && t - (last.get(k) ?? -Infinity) < 60 * DAY) return false;
+      last.set(k, t);
+      return true;
+    })
+    .reverse();
+}
 /** One country in full. Written for Algeria; works for any code. */
 function home(code, d) {
   const mine = d.ips.filter((r) => r[1] === code),
@@ -1250,21 +1301,21 @@ function home(code, d) {
     if (r[2] & 4) o.c2++;
     if (r[2] & 8) o.ph++;
   }
+  const line = (c) => ({
+    id: c.id,
+    pub: c.pub,
+    at: c.at,
+    g: c.g,
+    v: c.v ?? null,
+    d: c.d ?? null,
+    s: c.sector,
+    url: c.url || null,
+  });
   const around = ['DZ', 'MA', 'TN', 'LY', 'EG', 'MR', 'ML', 'NE'];
   return {
     cc: code,
-    claims: d.claims
-      .filter((c) => c.cc === code)
-      .map((c) => ({
-        id: c.id,
-        pub: c.pub,
-        at: c.at,
-        g: c.g,
-        v: c.v ?? null,
-        d: c.d ?? null,
-        s: c.sector,
-        url: c.url || null,
-      })),
+    claims: d.claims.filter((c) => c.cc === code).map(line),
+    past: once(d.past.filter((c) => c.cc === code)).map(line),
     press: d.press.filter((p) => p.cc === code).map((p) => ({ at: p.at, title: p.title, url: p.url, v: p.victim })),
     news: d.news.filter((n) => n.cc === code).slice(0, 40),
     ips: mine.slice(0, 400).map((r) => [...r, d.who(r[0])?.[1] ?? null]),
@@ -1274,6 +1325,12 @@ function home(code, d) {
     actors: d.misp
       .filter((m) => m.to.includes(code))
       .map((m) => ({ name: m.name, from: m.from, conf: m.conf, what: m.what.slice(0, 260), ref: m.refs[0] ?? null })),
-    around: around.map((c) => [c, d.cc[c]?.rw365 ?? 0, d.cc[c]?.a ?? 0, d.ips.filter((r) => r[1] === c).length]),
+    around: around.map((c) => [
+      c,
+      d.cc[c]?.rw365 ?? 0,
+      d.cc[c]?.a ?? 0,
+      d.ips.filter((r) => r[1] === c).length,
+      once([...d.claims, ...d.past].filter((x) => x.cc === c)).length,
+    ]),
   };
 }

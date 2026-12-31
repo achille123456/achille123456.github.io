@@ -23,7 +23,8 @@ const MORE: [string, Module, string][] = [
   ['camps30', 'campaigns', n(k?.camps30)],
   ['sector', 'analytics', S?.sectors30[0] ? sector(lang, S.sectors30[0][0]) : '–'],
 ];
-const LAYERS = [['ransom', 1], ['attack', 1], ['c2', 1], ['phish', 0], ['press', 0], ['vuln', 0], ['ot', 0], ['scan', 0], ['flow', 0]] as const;
+// Everything is on when the page opens. The traffic between countries only shows once its source answers.
+const LAYERS = ['strike', 'ransom', 'attack', 'c2', 'phish', 'press', 'vuln', 'ot', 'scan', 'flow'] as const;
 const WIN = [['h1', 'p_h1'], ['d1', 'p_1'], ['d7', 'p_7'], ['d30', 'p_30']] as const;
 const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
   ['trend', ICONS.studies, 'b_trend', 'b_trend_s', 'analytics'],
@@ -62,12 +63,13 @@ const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
           <div id="hit" tabindex="0" role="application" aria-label={t('globe')}></div>
           <div class="ctrl"><button type="button" data-z="1.5" aria-label={t('zoomin')}>+</button><button type="button" data-z="0.667" aria-label={t('zoomout')}>−</button><button type="button" id="home" aria-label={t('recenter')} title={t('recenter')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="4.500" /><circle cx="8" cy="8" r="1.200" /><path d="M8 1v2.500M8 12.500V15M1 8h2.500M12.500 8H15" /></svg></button><button type="button" id="shape" aria-pressed="false" aria-label={t('v_globe')} title={t('v_shape')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" /><path d="M2 8h12M8 2c3.500 4 3.500 8 0 12M8 2c-3.500 4-3.500 8 0 12" /></svg></button><button type="button" id="spin" aria-pressed="true" aria-label={t('rotate')} title={t('rotate')} hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.500 8A5.500 5.500 0 1 1 11.500 3.700M11.800 1v3.200H8.600" /></svg></button><button type="button" id="photo" aria-pressed="false" aria-label={t('photo')} title={t('photo')}><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" /><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.500 1.500M11.500 11.500 13 13M13 3l-1.500 1.500M4.500 11.500 3 13" /></svg></button></div>
           <section class="layers" aria-labelledby="lay"><h2 id="lay" class="sr">{t('layers')}</h2>
-            <ul>{LAYERS.map(([id, on]) => (
-              <li class:list={[id]}>
-                <label><input type="checkbox" value={id} checked={!!on} disabled={id === 'flow'} /><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.300 2.700 2.700L12 5.500" /></svg></i><span>{t(`l_${id}`)}<small data-sub={id}>{id === 'flow' ? t('l_off') : t(`l_${id}_s`)}</small></span></label>
+            <ul>{LAYERS.map((id) => (
+              <li class:list={[id]} hidden={id === 'flow'}>
+                <label><input type="checkbox" autocomplete="off" value={id} checked={id !== 'flow'} disabled={id === 'flow'} /><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 8.300 2.700 2.700L12 5.500" /></svg></i><span>{t(`l_${id}`)}<small data-sub={id}>{id === 'flow' ? t('l_off') : t(`l_${id}_s`)}</small></span></label>
                 <button type="button" class="info" data-info={id} aria-label={`${t('l_about')}: ${t(`l_${id}`)}`}>i</button>
               </li>))}</ul>
           </section>
+          <p class="aim">{t('aim')}</p>
           <div class="flash" id="flash" aria-hidden="true"></div>
           <div class="talk panel" id="talk" hidden role="region" aria-label={t('brief')} aria-live="polite"></div>
         </div>
@@ -88,7 +90,7 @@ const DECK: [id: string, icon: string, title: Key, sub: Key, to: Module][] = [
         <div><h2>{t('r_sectors')}</h2><ol class="rank">{(S?.sectors30 ?? []).map(([s, v]) => <li><span>{sector(lang, s)}</span><b>{num(lang, v)}</b></li>)}</ol></div>
       </div>
       <h2>{t('how')}</h2>
-      <dl class="legend">{(['ransom', 'attack', 'c2', 'phish', 'press', 'vuln', 'ot', 'scan'] as const).map((id) => <div class={id}><dt><i></i>{t(`l_${id}`)}</dt><dd>{t(`l_${id}_i`)}</dd></div>)}</dl>
+      <dl class="legend">{(['strike', 'ransom', 'attack', 'c2', 'phish', 'press', 'vuln', 'ot', 'scan'] as const).map((id) => <div class={id}><dt><i></i>{t(`l_${id}`)}</dt><dd>{t(`l_${id}_i`)}</dd></div>)}</dl>
     </section>
   </main>
   <script>import '../client/hero'; import '../client/pages/map';</script>

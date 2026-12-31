@@ -407,7 +407,11 @@ export default async function (app: HTMLElement) {
         component: { name: lang === 'fr' ? 'boutique-exemple' : 'example-shop', version: '1.0' },
       },
       components: [
-        { name: p[1], version: p[6][0], purl: `pkg:npm/${p[1].split('/').map(encodeURIComponent).join('/')}@${p[6][0]}` },
+        {
+          name: p[1],
+          version: p[6][0],
+          purl: `pkg:npm/${p[1].split('/').map(encodeURIComponent).join('/')}@${p[6][0]}`,
+        },
         {
           name: 'log4j-core',
           group: 'org.apache.logging.log4j',

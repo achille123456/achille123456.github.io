@@ -1038,3 +1038,16 @@ td > .vd + small {
   display: block;
   margin-top: 8px;
 }
+
+/* What a group is known for, each with what grounds it. */
+.known dl {
+  margin: 8px 0 0;
+}
+.known dt {
+  font-weight: 600;
+}
+.known dd {
+  margin: 2px 0 12px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}

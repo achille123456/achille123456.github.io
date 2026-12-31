@@ -65,3 +65,38 @@ export function ofDomain(d) {
   const c = t === 'uk' ? 'GB' : t.toUpperCase();
   return ISO.has(c) ? c : null;
 }
+
+/**
+ * The country of a head office, when a sentence states it: "headquartered in Algiers, Algeria". Only a full country
+ * name closing the place counts, only when every such sentence agrees, and never when the text itself doubts.
+ * Georgia is left out: it is more often the American state.
+ */
+const DOUBT = /\b(cannot (confirm|verify)|(may|could|commonly) refers? to|not (certain|sure)|insufficient)\b/i;
+export function seat(s) {
+  const t = String(s ?? '')
+    .slice(0, 1500)
+    .replace(/\s+/g, ' ');
+  if (DOUBT.test(t)) return null;
+  const read = (re) => {
+    const found = new Set();
+    for (const m of t.matchAll(re)) {
+      if (/\b(clients?|customers?|partners?|subsidiar(y|ies)|offices?|branch(es)?)\W*$/i.test(t.slice(0, m.index)))
+        continue;
+      const l = t
+        .slice(m.index + m[0].length, m.index + m[0].length + 120)
+        .split(/[.;:()]|,? (?:and|with|that|which|who|is|was|has|since|founded|offering|providing|special)/)[0]
+        .split(',')
+        .map((x) => x.trim().replace(/^the /i, ''))
+        .slice(0, 4);
+      const k = l.findIndex((x) => named(x)),
+        next = l[k + 1];
+      // "Jordan, Minnesota": a place that merely shares the name of a country.
+      if (k < 0 || named(l[k]) === 'GE' || (next && /^\p{Lu}[\p{L}'’-]*( \p{Lu}[\p{L}'’-]*)?$/u.test(next))) continue;
+      found.add(named(l[k]));
+    }
+    return found;
+  };
+  const head = read(/\bheadquarter(?:ed|s)(?: (?:is|are))?(?: located)? (?:in|at) /gi),
+    all = head.size ? head : read(/(?<!-)\b(?:based|located) in /gi);
+  return all.size === 1 ? [...all][0] : null;
+}

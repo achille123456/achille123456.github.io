@@ -2,7 +2,9 @@ import { follow, keep } from '../lib/shelf';
 import { load, type Actor, type Infra, type Knowledge, type News, type Ransom } from '../lib/data';
 import { $, fill, h, out, s } from '../lib/dom';
 import { facts } from '../lib/events';
-import { bars } from '../lib/charts';
+import { bars, figure } from '../lib/charts';
+import { KINDS, kinds, type Reason, type Sort } from '../lib/kinds';
+import { words } from '../lib/words';
 import { life } from '../lib/life';
 import { gather, links, type Tie } from '../lib/links';
 import { saver } from '../lib/save';
@@ -10,13 +12,59 @@ import { ties as asStix } from '../lib/stix';
 import { relations } from '../lib/ties';
 import { day, HUE, lang, num, place, SOURCE, t } from '../lib/fmt';
 import { web } from '../scenes';
-import { filters, fold } from '../lib/table';
+import { filters, fold, grow, table } from '../lib/table';
 import { path, type Key } from '../../i18n';
+const w = words({
+  apt: ['APT (advanced persistent threat)', 'APT (menace persistante avancée)'],
+  spy: ['Espionage', 'Espionnage'],
+  ransom: ['Ransomware', 'Rançongiciels'],
+  hack: ['Hacktivism', 'Hacktivisme'],
+  crime: ['Cybercrime for money', 'Cybercriminalité financière'],
+  botnet: ['Botnet operators', 'Opérateurs de botnets'],
+  phish: ['Phishing', 'Phishing'],
+  fraud: ['Online fraud', 'Fraude en ligne'],
+  service: ['Criminal services and access sales', 'Services criminels et vente d’accès'],
+  supply: ['Supply chain attacks', 'Attaques par la chaîne d’approvisionnement'],
+  cat: ['Category', 'Catégorie'],
+  cats: ['Groups by category', 'Groupes par catégorie'],
+  cats_s: [
+    'Read in the sheet of each group: a group can bear several categories, and {n} [group|groups] say nothing of theirs. Choose one to list its groups.',
+    'Lues dans la fiche de chaque groupe : un groupe peut en porter plusieurs, et {n} [groupe ne dit rien|groupes ne disent rien] de la leur. Choisissez-en une pour voir ses groupes.',
+  ],
+  why: ['Known for', 'Connu pour'],
+  y_field: ['stated by the source in a dedicated field', 'indiqué par la source dans un champ dédié'],
+  y_name: ['its name in the sources: {n}', 'son nom dans les sources : {n}'],
+  y_claims: [
+    'publishes victims under exactly the same name. The victims are claims, not confirmed attacks',
+    'publie des victimes sous exactement le même nom. Ces victimes sont des revendications, pas des attaques confirmées',
+  ],
+  trk: ['Activity tracker', 'Suivi d’activité'],
+  trk_s: [
+    'Latest signs of each group, over 90 days. An investigation, a press article and a claim are not worth the same: they are never added up. No sign here does not mean a group has stopped.',
+    'Derniers signes de chaque groupe, sur 90 jours. Une enquête, un article et une revendication ne se valent pas : ils ne sont jamais additionnés. Aucun signe ici ne veut pas dire qu’un groupe s’est arrêté.',
+  ],
+  grp: ['Group', 'Groupe'],
+  last: ['Latest sign', 'Dernier signe'],
+  inv: ['Investigations', 'Enquêtes'],
+  art: ['Press', 'Presse'],
+  cla: ['Claims', 'Revendications'],
+  by_inv: ['investigation', 'enquête'],
+  by_art: ['press', 'presse'],
+  by_cla: ['claim', 'revendication'],
+});
 /** How sure the attribution is, from the figure MISP gives. */
 const level = (a: Actor) => (!a.from ? null : a.conf === null || a.conf < 50 ? 'low' : a.conf >= 100 ? 'ok' : 'mid');
 const cut = (x: string, n: number) => (x.length > n ? `${x.slice(0, n - 1)}…` : x);
 export default async function (app: HTMLElement) {
-  const K = await load<Knowledge>('actors.json'),
+  const none = () => null,
+    [K, R, N] = await Promise.all([
+      load<Knowledge>('actors.json'),
+      load<Ransom>('ransomware.json').catch(none),
+      load<{ items: News[] }>('news.json').catch(none),
+    ]),
+    // The file of claims says itself which group bears exactly the same name.
+    claims = new Map((R?.groups ?? []).filter((g) => g.att).map((g) => [g.att!, g])),
+    sorts = new Map<Actor, Reason[]>(K.actors.map((a) => [a, kinds(a, claims.has(a.id))])),
     by = new Map(K.actors.map((a) => [a.id, a])),
     soft = new Map(K.soft.map((x) => [x[0], x[1]])),
     camp = new Map(K.camps.map((c) => [c.id, c])),
@@ -130,13 +178,8 @@ export default async function (app: HTMLElement) {
    */
   async function more(a: Actor, room: Record<'life' | 'claims' | 'servers' | 'links', Element>) {
     const me = a.id,
-      gone = () => card.dataset.id !== me,
-      none = () => null;
-    const [W, I, N] = await Promise.all([
-      links().catch(none),
-      load<Infra>('infra.json').catch(none),
-      load<{ items: News[] }>('news.json').catch(none),
-    ]);
+      gone = () => card.dataset.id !== me;
+    const [W, I] = await Promise.all([links().catch(none), load<Infra>('infra.json').catch(none)]);
     if (gone()) return;
     const node = W?.get(`a:${me}`),
       twin = node && W!.of(node).find((e) => e.rel === 'same'),
@@ -271,6 +314,27 @@ export default async function (app: HTMLElement) {
         [t('a_mod'), a.mod && day(a.mod)],
       ]),
       a.from ? h('p', { class: 'note' }, t('a_from_s')) : null,
+      sorts.get(a)!.length
+        ? h(
+            'section',
+            { class: 'known' },
+            h('h3', null, w('why')),
+            h(
+              'dl',
+              null,
+              sorts
+                .get(a)!
+                .flatMap((r) => [
+                  h('dt', null, w(r.k)),
+                  h(
+                    'dd',
+                    null,
+                    r.how === 'text' ? h('q', null, r.say!) : w(`y_${r.how}` as 'y_name', { n: r.say ?? '' }),
+                  ),
+                ]),
+            ),
+          )
+        : null,
       room.life,
       room.claims,
       g ? h('section', null, h('h3', null, t('a_graph')), h('p', { class: 'note' }, t('a_graph_s')), g) : null,
@@ -381,6 +445,11 @@ export default async function (app: HTMLElement) {
   const f = filters(
     [
       { id: 'q', label: t('a_find'), wide: true },
+      {
+        id: 'cat',
+        label: w('cat'),
+        options: [['', t('allf')], ...KINDS.map((k) => [k, w(k)] as [string, string])],
+      },
       { id: 'from', label: t('a_from'), options: [['', t('allf')], ...opt(from)] },
       { id: 'to', label: t('a_to'), options: [['', t('allf')], ...opt(to)] },
       {
@@ -429,7 +498,8 @@ export default async function (app: HTMLElement) {
       l = K.actors
         .filter(
           (a) =>
-            (!v.k || q || v.m || v.lv || a.t.length) &&
+            (!v.k || q || v.m || v.lv || v.cat || a.t.length) &&
+            (!v.cat || sorts.get(a)!.some((r) => r.k === v.cat)) &&
             (!v.m || a.mot?.[0] === v.m) &&
             (!v.lv || level(a) === v.lv) &&
             (!v.from || a.from === v.from) &&
@@ -467,17 +537,84 @@ export default async function (app: HTMLElement) {
     const now = by.get(location.hash.slice(1)) ?? l[0];
     if (now) show(now, false);
   }
+  /** Signs of the last 90 days. Each kind keeps its own column. */
+  const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10),
+    signs = K.actors
+      .map((a) => {
+        const inv = K.reports.filter((r) => r.act?.includes(a.id) && r.at && r.at >= since),
+          art = (N?.items ?? []).filter((n) => n.act?.includes(a.id) && n.at.slice(0, 10) >= since),
+          g = claims.get(a.id),
+          said: [string, 'by_inv' | 'by_art' | 'by_cla'][] = [
+            ...inv.map((r) => [r.at!.slice(0, 10), 'by_inv'] as [string, 'by_inv']),
+            ...art.map((n) => [n.at.slice(0, 10), 'by_art'] as [string, 'by_art']),
+          ];
+        if (g?.n90) said.push([g.last.slice(0, 10), 'by_cla']);
+        said.sort((x, y) => y[0].localeCompare(x[0]));
+        return { a, inv: inv.length, art: art.length, cla: g?.n90 ?? 0, last: said[0] };
+      })
+      .filter((x) => x.last)
+      .sort((x, y) => y.last[0].localeCompare(x.last[0]) || y.inv - x.inv || y.cla - x.cla),
+    track = grow<(typeof signs)[number]>(
+      (x) =>
+        h(
+          'tr',
+          null,
+          h('td', null, h('button', { type: 'button', class: 'ln', on: { click: () => go2(x.a) } }, x.a.name)),
+          h(
+            'td',
+            { 'data-l': w('cat') },
+            sorts
+              .get(x.a)!
+              .map((r) => w(r.k).replace(/ \(.+/, ''))
+              .join(', ') || '–',
+          ),
+          h('td', { 'data-l': w('last') }, day(x.last[0]), h('small', null, ` ${w(x.last[1])}`)),
+          h('td', { class: 'n', 'data-l': w('inv') }, num(x.inv)),
+          h('td', { class: 'n', 'data-l': w('art') }, num(x.art)),
+          h('td', { class: 'n', 'data-l': w('cla') }, num(x.cla)),
+        ),
+      table([[w('grp')], [w('cat')], [w('last')], [w('inv'), 'n'], [w('art'), 'n'], [w('cla'), 'n']]),
+      10,
+    ),
+    go2 = (a: Actor) => {
+      show(a);
+      card.scrollIntoView({ block: 'start' });
+    };
+  track.show(signs);
+  const counts = KINDS.map((k) => ({
+      k,
+      n: K.actors.filter((a) => sorts.get(a)!.some((r) => r.k === k)).length,
+    })).sort((x, y) => y.n - x.n),
+    mute = K.actors.filter((a) => !sorts.get(a)!.length).length;
   app.replaceChildren(
+    figure(
+      w('cats'),
+      w('cats_s', { n: num(mute) }),
+      bars({
+        rows: counts.map((x) => ({ name: w(x.k), v: x.n, key: x.k })),
+        color: HUE.apt,
+        val: num,
+        pick: (k: string) => {
+          f.set('cat', k as Sort);
+          f.el.scrollIntoView({ block: 'start' });
+        },
+      }),
+      () => ({ head: [w('cat'), w('grp')], rows: counts.map((x) => [w(x.k), x.n]) }),
+    ),
     f.el,
     h('div', { class: 'split' }, pick, card),
     saver('actors', () => ({
-      head: 'id,name,aliases,attributed_to,attribution_confidence,targets,sectors,motive,techniques,software,cve,url'.split(
+      head: 'id,name,aliases,categories,attributed_to,attribution_confidence,targets,sectors,motive,techniques,software,cve,url'.split(
         ',',
       ),
       rows: shown.map((a) => [
         a.id,
         a.name,
         a.alias.join(' | '),
+        sorts
+          .get(a)!
+          .map((r) => r.k)
+          .join(' | '),
         a.from,
         a.conf,
         a.to.join(' '),
@@ -489,6 +626,15 @@ export default async function (app: HTMLElement) {
         a.url,
       ]),
     })),
+    signs.length
+      ? h(
+          'section',
+          { class: 'sec', id: 'activity' },
+          h('h2', null, w('trk')),
+          h('p', { class: 'note' }, w('trk_s')),
+          track.el,
+        )
+      : '',
     h('p', { class: 'more sec' }, h('a', { class: 'btn', href: path(lang, 'matrix') }, t('a_matrix'))),
   );
   draw();

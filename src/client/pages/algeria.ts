@@ -1,4 +1,4 @@
-import { path, sector, type Key } from '../../i18n';
+import { path, sector } from '../../i18n';
 import { bars, figure } from '../lib/charts';
 import { load, type Dz, type News, type Series, type Summary } from '../lib/data';
 import { $, h, out } from '../lib/dom';
@@ -8,13 +8,6 @@ import { grow, hero, table } from '../lib/table';
 import { algeria } from '../scenes';
 import { weeks } from '../country';
 import { article, show } from './news';
-/** Published numbers and addresses, checked in December 2026. */
-const HELP: [Key, string, string][] = [
-  ['g_police', '1548', 'tel:1548'],
-  ['g_gend', '1055', 'tel:1055'],
-  ['g_ppgn', 'ppgn.mdn.dz', 'https://ppgn.mdn.dz/'],
-  ['g_cert', 'cerist.dz', 'https://www.cerist.dz/'],
-];
 export default async function (app: HTMLElement) {
   const [D, S, SE, N] = await Promise.all([
     load<Dz>('dz.json'),
@@ -25,7 +18,7 @@ export default async function (app: HTMLElement) {
   $('#stamp')!.textContent = t('updated', { t: ago(D.at) });
   const p = S.countries.DZ ?? {},
     none = () => h('p', { class: 'empty' }, t('g_none'));
-  const box = (title: string, sub: string, ...x: (Node | null)[]) =>
+  const box = (title: string, sub: string, ...x: (Node | null | false)[]) =>
     h('section', { class: 'fig in' }, h('h2', { class: 'h3' }, title), sub ? h('p', { class: 'note' }, sub) : null, x);
   const ips = grow<Dz['ips'][number]>(
     (r) =>
@@ -41,28 +34,38 @@ export default async function (app: HTMLElement) {
     12,
   );
   ips.show(D.ips);
+  // Every organisation named, whatever the year: the same line everywhere.
+  const named = (l: Dz['claims']) =>
+    h(
+      'ul',
+      { class: 'rank' },
+      l.map((c) =>
+        h(
+          'li',
+          { class: 'claim' },
+          h(
+            'span',
+            null,
+            h('strong', null, c.v ?? t('r_masked')),
+            c.d && c.d !== c.v ? ` ${c.d}` : '',
+            h('small', { class: 'note' }, [groupName(c.g), c.s && sector(lang, c.s)].filter(Boolean).join(' · ')),
+          ),
+          h('b', null, day(c.pub)),
+        ),
+      ),
+    );
+  const past = D.past ?? [];
   const news = D.news.length ? D.news : N.items.filter((n) => n.lang === 'fr').slice(0, 5),
-    around = D.around.map(([c, n]) => [place(c), n, c] as const).sort((a, b) => b[1] - a[1]);
+    around = D.around.map(([c, n, , , ever]) => [place(c), n, ever ?? n] as const).sort((a, b) => b[1] - a[1]);
   app.replaceChildren(
     hero(
-      ['ransom', num(p.rw365 ?? 0), t('l_ransom'), t('p_365')],
+      past.length
+        ? ['ransom', num(D.claims.length + past.length), t('g_ever'), t('g_year', { n: num(p.rw365 ?? 0) })]
+        : ['ransom', num(p.rw365 ?? 0), t('l_ransom'), t('p_365')],
       ['incident', num(p.inc365 ?? 0), t('l_press'), t('p_365')],
       ['attack', num(D.total), t('g_ips')],
       ['c2', num(p.c2 ?? 0), t('l_c2')],
       ['apt', num(p.apt ?? 0), t('g_actors')],
-    ),
-    h(
-      'section',
-      { class: 'help' },
-      h('h2', null, t('g_help')),
-      h('p', null, t('g_help_s')),
-      h(
-        'ul',
-        null,
-        HELP.map(([k, v, u]) =>
-          h('li', null, h('span', null, t(k)), u.startsWith('tel') ? h('b', null, v) : out(u, v)),
-        ),
-      ),
     ),
     h('p', { class: 'go' }, h('a', { href: `${path(lang, 'sectors')}?zone=dz` }, t('se_go'))),
     h(
@@ -71,37 +74,27 @@ export default async function (app: HTMLElement) {
       box(
         t('g_claims'),
         t('g_claims_s'),
-        D.claims.length
-          ? h(
-              'ul',
-              { class: 'rank' },
-              D.claims.map((c) =>
-                h(
-                  'li',
-                  { class: 'claim' },
-                  h(
-                    'span',
-                    null,
-                    h('strong', null, c.v ?? t('r_masked')),
-                    c.d && c.d !== c.v ? ` ${c.d}` : '',
-                    h(
-                      'small',
-                      { class: 'note' },
-                      [groupName(c.g), c.s && sector(lang, c.s)].filter(Boolean).join(' · '),
-                    ),
-                  ),
-                  h('b', null, day(c.pub)),
-                ),
-              ),
-            )
-          : none(),
+        D.claims.length ? named(D.claims) : none(),
         weeks('DZ', SE),
+        past.length > 0 &&
+          h('div', null, h('h3', null, t('g_past')), h('p', { class: 'note' }, t('g_past_s')), named(past)),
       ),
       figure(
         t('g_around'),
         t('g_around_s'),
-        bars({ rows: around.map(([name, v]) => ({ name, v })), color: HUE.ransom, val: num }),
-        () => ({ head: [t('f_country'), t('l_ransom')], rows: around.map(([a, b]) => [a, b]) }),
+        bars({
+          rows: around.map(([name, v, ever]) => ({
+            name,
+            v,
+            note: past.length ? t('g_all', { n: num(ever) }) : undefined,
+          })),
+          color: HUE.ransom,
+          val: num,
+        }),
+        () => ({
+          head: [t('f_country'), t('p_365'), t('g_ever')],
+          rows: around.map(([a, b, c]) => [a, b, c]),
+        }),
       ),
       h(
         'div',

@@ -1292,3 +1292,36 @@
     grid-template-columns: 1fr;
   }
 }
+.layers li.strike {
+  --c: #eef6f1;
+}
+.layers li[hidden] {
+  display: none;
+}
+/* What a missile says, and what it does not. */
+.aim {
+  position: absolute;
+  z-index: 2;
+  right: 12px;
+  bottom: 8px;
+  margin: 0;
+  padding: 3px 9px;
+  border-radius: 7px;
+  background: #020a06b8;
+  color: var(--soft);
+  font-size: 11.5px;
+  pointer-events: none;
+}
+@media (max-width: 900px) {
+  .aim {
+    position: static;
+    border-radius: 0;
+    padding: 8px 12px 2px;
+    text-align: center;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aim {
+    display: none;
+  }
+}

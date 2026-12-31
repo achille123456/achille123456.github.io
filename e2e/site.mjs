@@ -833,6 +833,61 @@ test('command centre: a layer turns off and on, a figure gives its definition, t
   assert.deepEqual(log, []);
   await c.close();
 });
+test('every layer is on when the map opens, and what a missile says is written next to it', async () => {
+  const { p, c, log } = await open('/fr/', { wait: 2500 });
+  const l = await p.$$eval('.layers input', (x) => x.map((i) => [i.value, i.checked, i.closest('li').hidden]));
+  assert.ok(l.length >= 10);
+  // The traffic between countries stays out of sight as long as no source gives it.
+  for (const [id, on, hidden] of l) assert.ok(id === 'flow' ? on !== hidden : on && !hidden, id);
+  if (await p.evaluate(() => !document.body.classList.contains('nogl')))
+    assert.match(await p.locator('.aim').textContent(), /origine inconnue.*cible inconnue/);
+  await p.locator('[data-info=strike]').dispatchEvent('click');
+  assert.match(await p.locator('dialog[open]').innerText(), /aucun trait ne relie/);
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('the claims of past years open on demand, year by year, and stay out of the figures of the last twelve months', async () => {
+  const { p, c, log } = await open('/fr/ransomware/', { wait: 2500 }),
+    R = JSON.parse(readFileSync('dist/v1/ransomware.json', 'utf8')),
+    period = p.locator('main select').first();
+  if (!R.files?.length) return c.close();
+  const y = R.files.at(-1);
+  await period.selectOption(`y${y}`);
+  await p.waitForFunction(
+    (y) => [...document.querySelectorAll('main .tb time')].every((x) => x.dateTime.startsWith(y)),
+    y,
+    { timeout: 15000 },
+  );
+  assert.ok(await p.locator('main .tb time').count());
+  await period.selectOption('all');
+  await p.locator('main select').nth(2).selectOption('DZ');
+  await p.waitForTimeout(2500);
+  assert.ok((await p.locator('main .tb').first().innerText()).length > 20);
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('a group is found by its category, and the category says what it rests on', async () => {
+  const { p, c, log } = await open('/fr/acteurs-de-menace/', { wait: 2500 });
+  await p.locator('main .fig button.bar, main .fig [role=button], main .fig .bars button').first().click();
+  await p.waitForTimeout(600);
+  const cat = await p.$$eval('main select', (l) => l.map((x) => x.value));
+  assert.ok(cat.includes('spy'), cat.join());
+  assert.ok(await p.locator('.known').first().isVisible());
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('the poster is signed, and the page of Algeria no longer gives emergency numbers', async () => {
+  const { p, c, log } = await open('/fr/', { wait: 1500 });
+  assert.match(await p.locator('.hero0 .maker').innerText(), /créé par AIT BENAMAR IBRAHIM/);
+  await p.goto(new URL('/fr/algerie/', p.url()).href);
+  await p.locator('main .hero, main .fig').first().waitFor({ timeout: 15000 });
+  assert.doesNotMatch(await p.locator('main').innerText(), /1548|1055|ppgn|Après une attaque/);
+  assert.deepEqual(
+    log.filter((l) => /page error/.test(l)),
+    [],
+  );
+  await c.close();
+});
 test('the four panels show the figures of the data file, and the settings are kept', async () => {
   const { p, c, log } = await open('/fr/', { wait: 2500 }),
     { kpi } = JSON.parse(readFileSync('dist/v1/summary.json', 'utf8')),

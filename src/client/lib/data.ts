@@ -224,6 +224,12 @@ export interface Ransom {
   sec365: [string, number][];
   noCountry30: number;
   noSector30: number;
+  /** Since the first known claims. Absent until the yearly files have been read once. */
+  all?: number;
+  years?: [string, number][];
+  files?: string[];
+  ccAll?: [CC, number][];
+  old?: string[];
 }
 export interface Vuln {
   c: string;
@@ -477,8 +483,9 @@ export interface Dz {
     v: string | null;
     d: string | null;
     s: string | null;
-    url: string;
+    url: string | null;
   }[];
+  past?: Dz['claims'];
   press: { title: string; url: string; at: string }[];
   news: News[];
   ips: [...Ip, string | null][];
@@ -486,7 +493,7 @@ export interface Dz {
   ops: Net[];
   c2: Infra['c2'];
   actors: { name: string; from: CC | null; conf: number | null; what: string; ref: string | null }[];
-  around: [CC, number, number, number][];
+  around: [CC, number, number, number, number?][];
 }
 
 /** name, kind, aliases, ATT&CK number, first year, servers seen, claims 30 d, reports, number of groups, ransomware group, 1 described + 2 industrial */

@@ -200,6 +200,10 @@ const w = words({
     '{n} reported [address is|addresses are] hosted there. A machine hosted somewhere says nothing of who uses it.',
     '{n} [adresse signalée y est hébergée|adresses signalées y sont hébergées]. Une machine hébergée quelque part ne dit rien de qui l’utilise.',
   ],
+  c7: [
+    '{n} [organisation|organisations] claimed since {y}, all years together.',
+    '{n} [organisation revendiquée|organisations revendiquées] depuis {y}, toutes années confondues.',
+  ],
   c0: [
     'Few or no records do not mean few attacks: many are never made public.',
     'Peu ou pas de données ne veut pas dire peu d’attaques : beaucoup ne sont jamais rendues publiques.',
@@ -604,11 +608,13 @@ async function campaign(id: string): Promise<Answer> {
   };
 }
 async function land(cc: string): Promise<Answer> {
-  const [S, P, E] = await Promise.all([
+  const [S, P, E, R] = await Promise.all([
       sum(),
       load<{ places: Record<string, { g?: [string, number][] }> }>('places.json').catch(() => null),
       events(),
+      ransom(),
     ]),
+    ever = R.files?.length ? R.ccAll?.find(([c]) => c === cc)?.[1] : undefined,
     x = S.countries[cc] ?? {},
     name = place(cc),
     to: Fact['to'] = [name, placeUrl(cc)],
@@ -618,6 +624,7 @@ async function land(cc: string): Promise<Answer> {
     title: name,
     facts: [
       { by: 'claim', s: w('c1', { n: num(x.rw30 ?? 0), m: num(x.rw365 ?? 0) }), to },
+      ...(ever ? [{ by: 'claim', s: w('c7', { n: num(ever), y: R.files![0] }) } as Fact] : []),
       { by: 'press', s: w('c2', { n: num(x.inc30 ?? 0), m: num(x.inc365 ?? 0) }), to },
       ...(g.length
         ? [{ by: 'claim', s: w('c3', { l: few(g.map(([k, n]) => `${groupName(k)} (${num(n)})`)) }) } as Fact]

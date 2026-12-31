@@ -87,29 +87,26 @@ export default async function (app: HTMLElement) {
           ['30', t('p_30')],
           ['90', t('p_90')],
           ['365', t('p_365')],
+          ...(R.files?.length
+            ? [
+                ...[...new Set([...months.map((m) => m.slice(0, 4)), ...R.files])]
+                  .sort()
+                  .reverse()
+                  .map((y) => [`y${y}`, y] as [string, string]),
+                ['all', t('r_since', { y: R.files[0] })] as [string, string],
+              ]
+            : []),
         ],
       },
       {
         id: 'g',
         label: t('k_group'),
-        options: [
-          ['', t('all')],
-          ...opt(
-            R.groups.map((g) => g.g),
-            groupName,
-          ),
-        ],
+        options: [['', t('all')], ...opt([...new Set([...R.groups.map((g) => g.g), ...(R.old ?? [])])], groupName)],
       },
       {
         id: 'c',
         label: t('f_country'),
-        options: [
-          ['', t('all')],
-          ...opt(
-            R.cc365.map((c) => c[0]),
-            place,
-          ),
-        ],
+        options: [['', t('all')], ...opt([...new Set([...R.cc365, ...(R.ccAll ?? [])].map((c) => c[0]))], place)],
       },
       {
         id: 's',
@@ -127,19 +124,31 @@ export default async function (app: HTMLElement) {
   );
   let shown: Claim[] = [];
   async function draw(v = f.read()) {
-    const need = Number(v.p) > 90 ? 12 : Number(v.p) > 30 ? 4 : 2,
-      miss = months.slice(0, need).filter((m) => !kept.has(m));
+    const year = /^y\d{4}$/.test(v.p) ? v.p.slice(1) : '',
+      whole = v.p === 'all',
+      days = Number(v.p) || 0,
+      need = year
+        ? [...months, ...(R.files ?? [])].filter((m) => m.startsWith(year))
+        : whole
+          ? [...months, ...(R.files ?? []).slice().reverse()]
+          : months.slice(0, days > 90 ? 12 : days > 30 ? 4 : 2),
+      miss = need.filter((m) => !kept.has(m));
     if (miss.length) {
       f.say(t('r_deep'));
-      await Promise.all(miss.map(async (m) => kept.set(m, await read(m).catch(() => []))));
+      // A year that did not come is not remembered as an empty one: the next try asks again.
+      await Promise.all(
+        miss.map((m) =>
+          read(m).then(
+            (x) => void kept.set(m, x),
+            () => {},
+          ),
+        ),
+      );
       if (JSON.stringify(f.read()) !== JSON.stringify(v)) return;
     }
-    const since = Date.now() - Number(v.p) * 864e5,
+    const since = Date.now() - days * 864e5,
       q = fold(v.q),
-      all = months
-        .slice(0, need)
-        .flatMap((m) => kept.get(m) ?? [])
-        .filter((c) => Date.parse(c[1]) >= since);
+      all = need.flatMap((m) => kept.get(m) ?? []).filter((c) => !days || Date.parse(c[1]) >= since);
     const l = all.filter(
       (c) =>
         (!v.g || c[3] === v.g) &&
@@ -369,7 +378,12 @@ export default async function (app: HTMLElement) {
       ['ransom', num(R.d1), `${t('n_ransom')}, ${t('p_1')}`],
       ['ransom', num(R.d7), t('p_7')],
       ['ransom', num(R.d30), t('p_30'), t('r_vs', { n: num(R.p30) })],
-      ['ransom', num(R.total), t('p_365')],
+      [
+        'ransom',
+        num(R.total),
+        t('p_365'),
+        R.all && R.files?.length ? `${num(R.all)} ${t('r_since', { y: R.files[0] })}` : null,
+      ],
       ['incident', pct(R.press / Math.max(1, R.d30), 1), t('r_press'), t('r_press_s')],
     ),
     h('h2', { class: 'sec' }, t('r_victims')),
@@ -404,6 +418,26 @@ export default async function (app: HTMLElement) {
           }),
         ),
       ),
+      R.years && R.files?.length
+        ? h(
+            'div',
+            { class: 'full' },
+            figure(
+              t('r_years'),
+              t('r_years_s'),
+              columns({
+                label: t('n_ransom'),
+                color: HUE.ransom,
+                x: R.years.map((y) => y[0]),
+                y: R.years.map((y) => y[1]),
+                name: (i) => R.years![i][0],
+                tick: (i) => R.years![i][0],
+                val: num,
+              }),
+              () => ({ head: [t('r_year'), t('n_ransom')], rows: [...R.years!].reverse().map(([y, n]) => [y, n]) }),
+            ),
+          )
+        : null,
       figure(
         t('r_countries'),
         `${t('p_30')} · ${t('r_missing', { n: num(R.noCountry30) })}`,
