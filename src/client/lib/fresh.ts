@@ -76,6 +76,7 @@ const PAGE: Record<string, Kind[]> = {
   warning: ['claims', 'kev', 'flaws', 'notices', 'packs', 'news'],
   ransomware: ['claims', 'press', 'gangs'],
   leaks: ['claims', 'press'],
+  breaches: ['leaked'],
   vulns: FLAWS,
   zeroday: [...FLAWS, 'notices', 'news'],
   actors: ['mitre', 'origin', 'studies'],

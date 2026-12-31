@@ -11,7 +11,7 @@ export const FLAG: Record<Lang, string> = { en: '/flag-gb.svg', fr: '/flag-fr.sv
 type P = readonly [en: string, fr: string];
 
 const ALL = [
-  'map', 'situation', 'copilot', 'watch', 'warning', 'sectors', 'region', 'algeria', 'incidents', 'ot', 'supply', 'ransomware', 'leaks', 'vulns', 'zeroday', 'ioc', 'ips', 'servers', 'phishing', 'exposure', 'cloud', 'mobile', 'sbom', 'actors', 'campaigns', 'graph', 'matrix', 'malware', 'evolution',
+  'map', 'situation', 'copilot', 'watch', 'warning', 'sectors', 'region', 'algeria', 'incidents', 'ot', 'supply', 'ransomware', 'leaks', 'breaches', 'vulns', 'zeroday', 'ioc', 'ips', 'servers', 'phishing', 'exposure', 'cloud', 'mobile', 'sbom', 'actors', 'campaigns', 'graph', 'matrix', 'malware', 'evolution',
   'analytics', 'reports', 'news', 'data', 'legal',
 ] as const;
 export type Module = (typeof ALL)[number];
@@ -44,6 +44,7 @@ const SLUG: Record<Module, P> = {
   incidents: ['incidents', 'incidents'],
   ransomware: ['ransomware', 'ransomware'],
   leaks: ['dark-web-leaks', 'fuites-dark-web'],
+  breaches: ['verified-breaches', 'fuites-verifiees'],
   vulns: ['vulnerabilities', 'vulnerabilites'],
   ips: ['malicious-ips', 'ip-malveillantes'],
   actors: ['threat-actors', 'acteurs-de-menace'],
@@ -62,7 +63,7 @@ type Group =
 /** The menu: five families of questions, the headings of each, and their pages. The world observatory comes last: it is not threat intelligence. */
 const MENU: [id: 'global' | 'threats' | 'tech' | 'infra' | 'center' | 'beyond', groups: [id: Group, pages: Spot[]][]][] = [
   ['global', [['home', ['map', 'situation']], ['warning', ['warning']], ['africa', ['region', 'algeria']]]],
-  ['threats', [['attacks', ['incidents']], ['ransomware', ['ransomware']], ['leaks', ['leaks']], ['vulns', ['vulns', 'zeroday']], ['lures', ['phishing']]]],
+  ['threats', [['attacks', ['incidents']], ['ransomware', ['ransomware']], ['leaks', ['leaks', 'breaches']], ['vulns', ['vulns', 'zeroday']], ['lures', ['phishing']]]],
   ['tech', [['indicators', ['ioc', 'ips', 'servers', 'exposure']], ['malware', ['malware', 'evolution']], ['groups', ['actors', 'campaigns']], ['graph', ['graph']], ['attck', ['matrix']]]],
   ['infra', [['ot', ['ot']], ['cloud', ['cloud', 'mobile']], ['supply', ['supply', 'sbom']], ['sectors', ['sectors']]]],
   ['center', [['copilot', ['copilot']], ['desk', ['watch']], ['studies', ['analytics', 'reports', 'news', 'data']]]],
@@ -114,6 +115,10 @@ const T = {
   t_evolution: ['Malware evolution: gangs since 2013 and family ties', 'Évolution des malwares : gangs depuis 2013 et liens de famille'],
   d_evolution: ['The life of each ransomware gang year by year since 2013, the newest ones, those gone silent, and which malware family comes from which.', 'La vie de chaque gang de ransomware année par année depuis 2013, les nouveaux, ceux qui se taisent, et quelle famille de malware vient de quelle autre.'],
   ev_lead: ['Gangs are born, fade and come back under another name, and malware is copied from malware. Here is what is recorded of it.', 'Les gangs naissent, s’éteignent et reviennent sous un autre nom, et les malwares se copient entre eux. Voici ce qui en est enregistré.'],
+  breaches: ['Verified breaches', 'Fuites vérifiées'],
+  t_breaches: ['Verified data breaches: services, dates and data exposed', 'Fuites de données vérifiées : services, dates et données exposées'],
+  d_breaches: ['Data breaches examined and catalogued: which service, when, how many accounts and which kinds of data. No stolen data, no personal address.', 'Les fuites de données examinées et cataloguées : quel service, quand, combien de comptes et quels types de données. Aucune donnée volée, aucune adresse personnelle.'],
+  br_lead: ['Which services really lost the data of their users, when, and what got out. Without a single piece of stolen data.', 'Quels services ont vraiment perdu les données de leurs utilisateurs, quand, et ce qui est sorti. Sans une seule donnée volée.'],
   servers: ['Command servers', 'Serveurs de commande'],
   t_servers: ['Command servers and botnets: the observatory', 'Serveurs de commande et botnets : l’observatoire'],
   d_servers: ['Servers that steer malware, as open lists report them: tools, hosts, networks, first and last sighting, and those that left the lists.', 'Les serveurs qui pilotent des malwares, d’après des listes ouvertes : outils, hébergeurs, réseaux, première et dernière observation, et ceux sortis des listes.'],
@@ -1379,6 +1384,7 @@ const T = {
   ap_f_evolution: ['Life of each ransomware gang since 2013, and ties between malware families with the sentence that proves each one.', 'Vie de chaque gang de ransomware depuis 2013, et liens entre familles de malwares avec la phrase qui prouve chacun.'],
   ap_f_infra: ['Command and control servers, most active addresses.', 'Serveurs de commande, adresses les plus actives.'],
   ap_f_leaks: ['Claims of leaks. Names only, never what was stolen.', 'Revendications de fuites. Les noms seulement, jamais ce qui a été volé.'],
+  ap_f_breaches: ['Verified breaches: service, dates, number of accounts, kinds of data. Credit Have I Been Pwned (CC BY 4.0).', 'Fuites vérifiées : service, dates, nombre de comptes, types de données. Créditer Have I Been Pwned (CC BY 4.0).'],
   ap_f_sectors: ['Twelve sectors, for the world, Africa and the Maghreb.', 'Douze secteurs, pour le monde, l’Afrique et le Maghreb.'],
   ap_f_news: ['Titles and links of cyber security news.', 'Titres et liens de l’actualité cyber.'],
   ap_try: ['Try a file', 'Essayer un fichier'],

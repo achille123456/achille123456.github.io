@@ -1,6 +1,6 @@
 /** Figures written into the pages when they are published, for search engines and for readers without JavaScript. */
 import { existsSync, readFileSync } from 'node:fs';
-import type { Ev, News, Ransom, Series, Summary } from '../client/lib/data';
+import type { Breaches, Ev, News, Ransom, Series, Summary } from '../client/lib/data';
 import LIST from '../data/countries.json';
 import { countryPath, LOCALE, slugOf, type Lang } from '../i18n';
 import './arabic';
@@ -14,6 +14,7 @@ export const summary = read<Summary>('summary.json');
 export const events = read<{ events: Ev[] }>('events.json')?.events ?? [];
 export const ransom = read<Ransom>('ransomware.json');
 export const news = read<{ items: News[] }>('news.json')?.items ?? [];
+export const breaches = read<Breaches>('breaches.json')?.rows ?? [];
 export const series = read<Series>('series.json');
 export const num = (l: Lang, n: number) => new Intl.NumberFormat(LOCALE[l]).format(n);
 export const nameOf = (l: Lang, cc: string) => new Intl.DisplayNames(LOCALE[l], { type: 'region' }).of(cc) ?? cc;

@@ -35,6 +35,7 @@ const PAGES = [
   '/industrial-ot-ics/',
   '/supply-chain/',
   '/dark-web-leaks/',
+  '/verified-breaches/',
   '/early-warning/',
   '/global-situation/',
   '/copilot/',

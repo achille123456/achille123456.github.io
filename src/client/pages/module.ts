@@ -8,6 +8,7 @@ const pages = {
   warning: () => import('./warning'),
   ransomware: () => import('./ransomware'),
   leaks: () => import('./leaks'),
+  breaches: () => import('./breaches'),
   vulns: () => import('./vulns'),
   actors: () => import('./actors'),
   ioc: () => import('./ioc'),

@@ -14,6 +14,8 @@ const NAME = process.env.BROWSER ?? 'chromium',
   PORT = 4400 + ['chromium', 'firefox', 'webkit', 'msedge'].indexOf(NAME) + 10 * Number(process.env.SHIFT ?? 0),
   URL0 = `http://localhost:${PORT}`;
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8');
+// PART=1/2 takes every other page.
+const PART = process.env.PART?.split('/').map(Number);
 const under = (d) =>
   readdirSync(`dist${d}`, { withFileTypes: true })
     .filter((f) => f.isDirectory() && existsSync(`dist${d}${f.name}/index.html`))
@@ -31,7 +33,7 @@ const PAGES = [
   '/ar/',
   ...under('/ar/').filter((p) => p !== '/ar/country/'),
   '/ar/country/france/',
-];
+].filter((_, i) => !PART || i % PART[1] === PART[0] - 1);
 const DESK = { width: 1440, height: 900 },
   PHONE = { width: 390, height: 844 };
 let web, server;
@@ -134,6 +136,7 @@ test('hostile text from a source stays text', () =>
       '/vulnerabilities/',
       '/reports/?p=7&a=all',
       '/dark-web-leaks/',
+      '/verified-breaches/',
       '/early-warning/',
       '/sectors/',
       '/correlation/',
@@ -160,7 +163,18 @@ test('hostile text from a source stays text', () =>
         ),
       });
       const { p, c, log } = await open(path, {
-        data: { 'events.json': evil, 'actors.json': evil, 'vulns.json': evil, 'leaks.json': leak, 'links.json': evil },
+        data: {
+          'events.json': evil,
+          'actors.json': evil,
+          'vulns.json': evil,
+          'leaks.json': leak,
+          'links.json': evil,
+          'breaches.json': (o) => ({
+            ...o,
+            kinds: o.kinds.map(() => X),
+            rows: o.rows.map((r) => r.with(1, X).with(2, X)),
+          }),
+        },
       });
       assert.deepEqual(log, []);
       assert.equal(await p.locator('img[src="x"], main script, [href^="javascript"]').count(), 0);
@@ -191,12 +205,53 @@ test('leak monitor: map and list follow the same filters, a sheet says claimed, 
   assert.deepEqual(log, []);
   await c.close();
 });
+test('verified breaches: figures, filters and sheets come from the catalogue, credited, without any stolen data', async () => {
+  const D = JSON.parse(readFileSync(new URL('../dist/v1/breaches.json', import.meta.url))),
+    { p, c, log } = await open('/verified-breaches/'),
+    count = async () =>
+      Number((await p.locator('.filters .count').textContent()).match(/^[\d,]+/)[0].replace(/,/g, ''));
+  assert.equal(await count(), D.rows.length);
+  const k = D.kinds.indexOf('Passwords');
+  await p.locator('.filters select').first().selectOption('Passwords');
+  assert.equal(await count(), D.rows.filter((r) => r[7].includes(k)).length);
+  await p.locator('.filters select').first().selectOption('');
+  await p.locator('.filters input').first().fill(D.rows[0][1]);
+  await p.waitForTimeout(400);
+  await p.locator('td button.k').first().click();
+  const sheet = p.locator('dialog[open]');
+  assert.match(await sheet.textContent(), /Have I Been Pwned/);
+  assert.match(await sheet.locator('a[target]').getAttribute('href'), /^https:\/\/haveibeenpwned\.com\/Breach\//);
+  await p.keyboard.press('Escape');
+  // The credit the licence asks for is on the page itself, and no field here asks for an address.
+  assert.match(await p.locator('#app').textContent(), /Have I Been Pwned, licence CC BY 4\.0/);
+  assert.equal(await p.locator('input[type="email"], input[type="password"]').count(), 0);
+  // On a phone no date nor figure of the list is cut by its edge, in any language.
+  for (const path of ['/verified-breaches/', '/fr/fuites-verifiees/', '/ar/verified-breaches/']) {
+    const phone = await open(path, { size: { width: 360, height: 780 } });
+    const cut = await phone.p.locator('.rows td, tbody td').evaluateAll((l) =>
+      l
+        .filter((td) => {
+          const r = document.createRange();
+          r.selectNodeContents(td);
+          const a = r.getBoundingClientRect(),
+            b = td.closest('tr').getBoundingClientRect();
+          return a.left < b.left - 1 || a.right > b.right + 1;
+        })
+        .map((td) => td.textContent),
+    );
+    assert.deepEqual(cut, [], path);
+    await phone.c.close();
+  }
+  assert.deepEqual(log, []);
+  await c.close();
+});
 test('no data: the page says so and offers to try again', () =>
   each(
     [
       '/incidents/',
       '/ransomware/',
       '/dark-web-leaks/',
+      '/verified-breaches/',
       '/early-warning/',
       '/sectors/',
       '/correlation/',

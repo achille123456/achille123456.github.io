@@ -71,5 +71,6 @@ Défaut trouvé par le validateur et corrigé : les relations STIX portaient une
 | Alerte précoce | `/fr/alerte-precoce/` | `pipeline/warning.mjs` |
 | Secteurs et régions | `/fr/secteurs/` | `pipeline/fields.mjs` |
 | Fuites et dark web | `/fr/fuites-dark-web/` | `pipeline/leaks.mjs` |
+| Fuites vérifiées (Have I Been Pwned, crédit obligatoire) | `/fr/fuites-verifiees/` | `pipeline/connectors/breach.mjs` |
 | Rapports | `/fr/rapports/` | `src/client/pages/compose.ts`, `brief.ts`, `src/client/lib/pptx.ts` |
 | Interopérabilité | `/fr/api/` | `pipeline/stix.mjs`, `interop.mjs`, `tools/taxii.mjs` |

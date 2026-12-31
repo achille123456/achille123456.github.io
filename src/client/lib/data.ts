@@ -770,6 +770,30 @@ export type LeakAlert = [
   n?: number,
   usual?: number,
 ];
+/** A verified breach. */
+export type Breach = [
+  id: string,
+  title: string,
+  domain: string | null,
+  cc: CC | null,
+  day: string | null,
+  added: string,
+  accounts: number,
+  kinds: number[],
+  verified: 0 | 1,
+  log: 0 | 1,
+];
+export interface Breaches {
+  at: string;
+  n30: number;
+  n365: number;
+  a365: number;
+  all: number;
+  apart: number;
+  kinds: string[];
+  top: [string, number][];
+  rows: Breach[];
+}
 export interface Leaks {
   at: string;
   /** The day a second tracker of claims begins. */

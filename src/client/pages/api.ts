@@ -20,6 +20,7 @@ const JSONS: Row[] = [
     ['servers.json', 'ap_f_servers'],
     ['evolution.json', 'ap_f_evolution'],
     ['leaks.json', 'ap_f_leaks'],
+    ['breaches.json', 'ap_f_breaches'],
     ['sectors.json', 'ap_f_sectors'],
     ['news.json', 'ap_f_news'],
   ],
