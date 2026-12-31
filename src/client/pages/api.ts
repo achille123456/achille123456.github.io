@@ -201,15 +201,19 @@ export default async function (app: HTMLElement) {
     ),
     said,
   );
-  const S = await load<{ at: string; kpi: { indicators: number } }>('summary.json');
-  fill(
-    top,
-    hero(
-      ['c2', num(S.kpi.indicators), t('ap_h1'), ''],
-      ['kev', num(JSONS.length + STIX.length + SIEM.length + FEEDS.length), t('ap_h2'), ''],
-      ['attack', ago(S.at), t('ap_h3'), ''],
-      ['incident', t('ap_h4v'), t('ap_h4'), ''],
-    ),
-  );
+  const figures = (known: string, last: string) =>
+    fill(
+      top,
+      hero(
+        ['c2', known, t('ap_h1')],
+        ['kev', num(JSONS.length + STIX.length + SIEM.length + FEEDS.length), t('ap_h2')],
+        ['attack', last, t('ap_h3')],
+        ['incident', t('ap_h4v'), t('ap_h4')],
+      ),
+    );
+  // Drawn at once with dashes, so that nothing moves when the figures arrive. The page is useful without them.
+  figures('–', '–');
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  const S = await load<{ at: string; kpi: { indicators: number } }>('summary.json').catch(() => null);
+  if (S) figures(num(S.kpi.indicators), ago(S.at));
 }

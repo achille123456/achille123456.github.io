@@ -1148,7 +1148,8 @@ small.of {
 .fields button {
   display: grid;
   grid-template-columns: 1fr auto;
-  align-items: center;
+  align-content: center;
+  align-items: baseline;
   gap: 3px 12px;
   min-height: 74px;
   padding: 12px 15px;
@@ -1370,4 +1371,13 @@ small.of {
 }
 .part .dots a {
   text-decoration: underline;
+}
+@media (width < 640px) {
+  .fields button {
+    grid-template-columns: 1fr;
+    align-content: start;
+  }
+}
+.feeds + .hero {
+  margin-top: 18px;
 }

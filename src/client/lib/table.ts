@@ -1,6 +1,6 @@
 /** Filters and a list that grows on demand: the same behaviour in every module. The filters live in the address, so a view can be shared. */
 import { calm, h } from './dom';
-import { num, roll, t } from './fmt';
+import { cap, num, roll, t } from './fmt';
 export interface Field {
   id: string;
   label: string;
@@ -122,7 +122,7 @@ export const hero = (...x: [cls: string, value: string, label: string, sub?: Nod
     'div',
     { class: 'hero' },
     x.map(([c, v, l, s]) =>
-      h('div', { class: c }, h('span', null, l), roll(h('b', null, v), calm), s ? h('small', null, s) : null),
+      h('div', { class: c }, h('span', null, cap(l)), roll(h('b', null, v), calm), s ? h('small', null, s) : null),
     ),
   );
 export const fold = (s: string) =>

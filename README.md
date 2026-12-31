@@ -39,7 +39,7 @@ Navigateur  ←  CDN  ←  API en lecture seule (branche live, v1/*.json)  ←�
 | `pipeline/net.mjs`, `clean.mjs`, `indicator.mjs` | Porte réseau, nettoyage des textes, reconnaissance des IOC |
 | `pipeline/build.mjs`, `modules.mjs` | Fusion, corrélation, fichiers publics |
 | `pipeline/score.mjs`, `priority.mjs`, `state.mjs` | Confiance, priorité, état des sources |
-| `pipeline/warning.mjs`, `fields.mjs`, `links.mjs` | Alertes précoces, secteurs, graphe de corrélation |
+| `pipeline/warning.mjs`, `fields.mjs`, `graph.mjs` | Alertes précoces, secteurs, graphe de corrélation |
 | `pipeline/stix.mjs`, `interop.mjs` | STIX 2.1, flux MISP, fichiers pour un SIEM |
 | `tools/taxii.mjs` | Serveur TAXII 2.1 en lecture seule, sans dépendance |
 | `src/client/lib/save.ts`, `stix.ts`, `pptx.ts` | Exports CSV, JSON, STIX 2.1 et PowerPoint |
