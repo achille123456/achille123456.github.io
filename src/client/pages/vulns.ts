@@ -8,8 +8,8 @@ import { likes, prefer } from '../lib/prefs';
 import { saver } from '../lib/save';
 import { relations } from '../lib/ties';
 import { fixedIn, rank, type Mine } from '../../../pipeline/priority.mjs';
-import { path, type Key } from '../../i18n';
-import { ago, day, HUE, lang, month, num, pct, SOURCE, t } from '../lib/fmt';
+import { flawPath, path, type Key } from '../../i18n';
+import { ago, day, HUE, lang, month, num, pct, settled, SOURCE, t } from '../lib/fmt';
 import { flaws } from '../scenes';
 import { filters, fold, grow, hero, table } from '../lib/table';
 const sev = (x: number | null) =>
@@ -150,6 +150,8 @@ export default async function (app: HTMLElement) {
         { class: 'acts' },
         follow('cve', v.c, v.c),
         keep(v.c, `${v.c} · ${product(v)}`, `${path(lang, 'vulns')}#${v.c}`),
+        // Pages are written every three hours: a flaw of the day may not have its own yet.
+        v.k && v.a && settled(v.a) ? h('a', { class: 'mini', href: flawPath(lang, v.c) }, t('flp_page')) : null,
       ),
       used(v) ? h('p', { class: 'verdict bad' }, t('v_used')) : null,
       measures(sev(v.s) ?? 'low', null, v.pr),

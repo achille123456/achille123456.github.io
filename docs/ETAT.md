@@ -77,6 +77,7 @@ Aucun trait ne relie deux pays, faute de source gratuite qui le publie. Le conne
 - Gravité d'une revendication : la même partout. « Critique » seulement si une source autre que les criminels en parle.
 - Un second suivi de revendications est lu depuis octobre 2026. Les pages le disent, car il explique une partie de la hausse.
 - Un service partagé (hébergement gratuit, dépôt de fichiers, DNS public), un nom de fichier ou une ligne de code cités dans un rapport ne deviennent jamais un indicateur.
+- Chaque faille exploitée et chaque groupe de ransomware a sa page fixe, en trois langues, faite à la construction du site. La page d'un groupe donne des chiffres et ne nomme aucune victime : une description qui en cite une n'est pas affichée. La fiche interactive renvoie vers cette page au bout de deux jours, le temps que le site soit reconstruit.
 
 ## 5. Architecture
 

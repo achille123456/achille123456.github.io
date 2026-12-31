@@ -1,5 +1,5 @@
 import { follow, keep } from '../lib/shelf';
-import { path, sector } from '../../i18n';
+import { gangPath, path, sector, slugOf } from '../../i18n';
 import { bars, columns, figure, spark } from '../lib/charts';
 import {
   load,
@@ -16,7 +16,23 @@ import {
 import { saver } from '../lib/save';
 import { $, h, out } from '../lib/dom';
 import { dialog, facts, groupName } from '../lib/events';
-import { colon, ago, day, dayShort, HUE, lang, month, num, pct, place, placeUrl, t, when, widened } from '../lib/fmt';
+import {
+  colon,
+  ago,
+  day,
+  dayShort,
+  HUE,
+  lang,
+  month,
+  num,
+  pct,
+  place,
+  placeUrl,
+  settled,
+  t,
+  when,
+  widened,
+} from '../lib/fmt';
 import { victims } from '../scenes';
 import { filters, fold, grow, hero, table } from '../lib/table';
 
@@ -191,6 +207,7 @@ export default async function (app: HTMLElement) {
         { class: 'acts' },
         follow('g', g.g, groupName(g.g)),
         keep(`g:${g.g}`, groupName(g.g), `${path(lang, 'ransomware')}#${encodeURIComponent(g.g)}`),
+        settled(g.first) && slugOf(g.g) ? h('a', { class: 'mini', href: gangPath(lang, g.g) }, t('flp_page')) : null,
       ),
       h('p', { class: 'verdict claimed' }, t('st_claimed')),
       g.what ? h('p', { lang: 'en' }, g.what) : null,

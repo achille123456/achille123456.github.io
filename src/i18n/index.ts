@@ -85,7 +85,47 @@ export const slugOf = (name: string) =>
     .replace(/[^a-z\d]+/g, '-')
     .replace(/^-|-$/g, '');
 
+/** A page of its own for each exploited flaw and each ransomware group: that is what a search engine can show. */
+export const flawPath = (l: Lang, cve: string) => `${path(l, 'vulns')}${cve.toLowerCase()}/`;
+export const gangPath = (l: Lang, g: string) => `${path(l, 'ransomware')}${slugOf(g)}/`;
+
 const T = {
+  // ── one page for each exploited flaw and each ransomware group
+  flp_t: ['{c}: exploited flaw in {p}', '{c} : faille exploitée dans {p}'],
+  flp_d: ['{c} in {p}: severity, chance of exploitation, versions affected, patch and what to do. Exploitation confirmed by CISA.', '{c} dans {p} : gravité, probabilité d’exploitation, versions touchées, correctif et marche à suivre. Exploitation confirmée par la CISA.'],
+  flp_lead: ['Attackers have already used this flaw in {p}. CISA, the US cyber agency, confirmed it on {d}.', 'Des attaquants se sont déjà servis de cette faille de {p}. La CISA, l’agence cyber américaine, l’a confirmé le {d}.'],
+  flp_ransom: ['Ransomware groups have used it too.', 'Des groupes de ransomware l’ont utilisée aussi.'],
+  flp_sev: ['Severity (CVSS, out of 10)', 'Gravité (CVSS, sur 10)'],
+  flp_sure: ['over {n}', 'plus de {n}'],
+  flp_what: ['What it is', 'De quoi il s’agit'],
+  flp_src: ['Text of the official record, in English.', 'Texte de la fiche officielle, en anglais.'],
+  flp_todo: ['What to do', 'Que faire'],
+  flp_1: ['Check whether you use {p}, and in which version.', 'Vérifiez si vous utilisez {p}, et dans quelle version.'],
+  flp_2v: ['Install the patch. First version not listed as affected: {v}. This is deduced from the official range: confirm it with the vendor.', 'Installez le correctif. Première version non touchée : {v}. C’est déduit de l’intervalle officiel : confirmez-le chez l’éditeur.'],
+  flp_2: ['Install the latest version published by the vendor.', 'Installez la dernière version publiée par l’éditeur.'],
+  flp_3: ['If there is no patch, or it cannot be installed now, cut the product off from the Internet or stop using it.', 'S’il n’y a pas de correctif, ou si vous ne pouvez pas l’installer maintenant, coupez le produit d’Internet ou cessez de l’utiliser.'],
+  flp_4: ['Look for signs of intrusion that predate the patch: patching does not remove an attacker who is already inside.', 'Cherchez des traces d’intrusion antérieures au correctif : corriger ne chasse pas un attaquant déjà entré.'],
+  flp_same: ['Other exploited flaws: {v}', 'Autres failles exploitées : {v}'],
+  flp_open: ['Full interactive sheet', 'Fiche interactive complète'],
+  flp_page: ['Page to share', 'Page à partager'],
+  flp_index: ['Latest exploited flaws', 'Dernières failles exploitées'],
+  ggp_t: ['{g}: ransomware or extortion group, figures and targets', '{g} : groupe de ransomware ou d’extorsion, chiffres et cibles'],
+  ggp_d: ['What the {g} group claims: how many organisations, in which countries and sectors, month by month, and its known techniques.', 'Ce que revendique le groupe {g} : combien d’organisations, dans quels pays et secteurs, mois par mois, et ses techniques connues.'],
+  ggp_lead: ['These figures are what the group says on its own site. Some claims are false, old or exaggerated, and nobody has verified them all.', 'Ces chiffres sont ce que le groupe affirme sur son propre site. Certaines revendications sont fausses, anciennes ou exagérées, et personne ne les a toutes vérifiées.'],
+  ggp_n: ['Claims in 12 months', 'Revendications en 12 mois'],
+  ggp_30: ['Claims in 30 days', 'Revendications en 30 jours'],
+  ggp_who: ['The group in a few words', 'Le groupe en quelques mots'],
+  ggp_src: ['Text from the source, in English.', 'Texte de la source, en anglais.'],
+  ggp_mon: ['Claims month by month', 'Revendications mois par mois'],
+  ggp_hide: ['The organisations named are victims: they are not listed on this page.', 'Les organisations citées sont des victimes : elles ne sont pas listées sur cette page.'],
+  ggp_hit: ['If this group has attacked you', 'Si ce groupe vous a attaqué'],
+  ggp_h1: ['Unplug the affected machines from the network, but leave them on: their memory may hold evidence.', 'Débranchez du réseau les machines touchées, mais laissez-les allumées : leur mémoire peut contenir des preuves.'],
+  ggp_h2: ['Protect your backups and check that they are intact.', 'Mettez vos sauvegardes à l’abri et vérifiez qu’elles sont intactes.'],
+  ggp_h3: ['Keep the ransom note and an encrypted file, and call your national cyber agency and the police.', 'Gardez la demande de rançon et un fichier chiffré, et prévenez l’agence cyber de votre pays et la police.'],
+  ggp_h4: ['Paying does not guarantee that you get your data back, nor that it is not published.', 'Payer ne garantit ni de récupérer vos données, ni qu’elles ne seront pas publiées.'],
+  ggp_more: ['Other groups', 'Autres groupes'],
+  ggp_all: ['All the groups of the last 12 months', 'Tous les groupes des 12 derniers mois'],
+  ggp_at: ['Data collected on {d}', 'Données collectées le {d}'],
   // ── version 4: names, titles and descriptions of the pages; their own words are with their code
   situation: ['Global situation', 'Situation mondiale'],
   t_situation: ['Global cyber situation: thirteen figures, five axes, nine regions', 'Situation cyber mondiale : treize indicateurs, cinq axes, neuf régions'],

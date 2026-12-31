@@ -1,0 +1,13 @@
+---
+import Flaw from '../components/Flaw.astro';
+import Gang from '../components/Gang.astro';
+import { LANGS, flawPath, gangPath, type Lang } from '../i18n';
+import { flaws, gangs } from '../lib/site';
+import type { Group, Vuln } from '../client/lib/data';
+export const getStaticPaths = () => {
+  const bare = (p: string) => p.replace(/^\/|\/$/g, '');
+  return LANGS.flatMap((lang) => [...flaws.map((v) => ({ params: { sheet: bare(flawPath(lang, v.c)) }, props: { lang, v } })), ...gangs.map((g) => ({ params: { sheet: bare(gangPath(lang, g.g)) }, props: { lang, g } }))]);
+};
+const { lang, v, g } = Astro.props as { lang: Lang; v?: Vuln; g?: Group };
+---
+{v ? <Flaw lang={lang} v={v} /> : <Gang lang={lang} g={g!} />}

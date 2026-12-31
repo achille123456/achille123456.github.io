@@ -1,0 +1,36 @@
+---
+import Base from '../layouts/Base.astro';
+import { fixedIn } from '../../pipeline/priority.mjs';
+import type { Vuln } from '../client/lib/data';
+import { dict, flawPath, path, type Lang } from '../i18n';
+import { flaws, full, num, summary as S } from '../lib/site';
+interface Props { lang: Lang; v: Vuln }
+const { lang, v } = Astro.props, t = dict(lang), day = (s: string) => full(lang, s);
+const name = (x: Vuln) => (x.p.toLowerCase().startsWith(x.ve.toLowerCase()) ? x.p : `${x.ve} ${x.p}`), p = name(v);
+const title = t('flp_t', { c: v.c, p }), desc = t('flp_d', { c: v.c, p }), alt = { en: flawPath('en', v.c), fr: flawPath('fr', v.c), ar: flawPath('ar', v.c) }, url = new URL(alt[lang], Astro.site).href;
+const safe = fixedIn(v.ver), pct = (x: number) => new Intl.NumberFormat(lang === 'ar' ? 'ar-DZ' : lang, { style: 'percent', maximumFractionDigits: 1 }).format(x);
+const same = flaws.filter((x) => x.ve === v.ve && x.c !== v.c).slice(0, 12);
+---
+<Base lang={lang} title={`${title} | Tellurion`} desc={desc} alt={alt} data={[
+  { '@type': 'WebPage', '@id': url, url, name: title, description: desc, inLanguage: lang, isPartOf: { '@id': new URL('/#site', Astro.site).href }, datePublished: v.a, dateModified: [v.m, v.a].filter(Boolean).sort().at(-1) },
+  { '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Tellurion', item: new URL(path(lang), Astro.site).href }, { '@type': 'ListItem', position: 2, name: t('vulns'), item: new URL(path(lang, 'vulns'), Astro.site).href }, { '@type': 'ListItem', position: 3, name: v.c, item: url }] },
+]}>
+  <main id="main" class="wrap paper">
+    <div class="intro"><p class="crumbs"><a href={path(lang)}>Tellurion</a> / <a href={path(lang, 'vulns')}>{t('vulns')}</a></p><h1>{title}</h1><p>{t('flp_lead', { p, d: day(v.a!) })} {v.r && <strong>{t('flp_ransom')}</strong>}</p></div>
+    <dl class="stats">
+      <div><dt>{t('flp_sev')}</dt><dd>{v.s === null ? '–' : num(lang, v.s)}</dd></div>
+      <div><dt>{t('v_epss_l')}</dt><dd>{v.e === null ? '–' : v.e >= 0.9995 ? t('flp_sure', { n: pct(0.999) }) : pct(v.e)}</dd></div>
+      {v.pub && <div><dt>{t('v_pubd')}</dt><dd class="d">{day(v.pub)}</dd></div>}
+      {v.d && <div><dt>{t('v_due')}</dt><dd class="d">{day(v.d)}</dd></div>}
+    </dl>
+    <h2 class="sec">{t('flp_todo')}</h2>
+    <ol class="todo"><li>{t('flp_1', { p })}</li><li>{safe.length ? t('flp_2v', { v: safe.join(', ') }) : t('flp_2')}</li><li>{t('flp_3')}</li><li>{t('flp_4')}</li></ol>
+    <h2 class="sec">{t('flp_what')}</h2>
+    <p lang="en" dir="ltr">{v.w}</p>{lang !== 'en' && <p class="note">{t('flp_src')}</p>}
+    <h2 class="sec">{t('v_ver')}</h2>
+    {v.ver?.length ? <ul class="mono" dir="ltr">{v.ver.map((x) => <li>{x}</li>)}</ul> : <p>{t('v_verno')}</p>}
+    <p class="go"><a class="btn" href={`${path(lang, 'vulns')}#${v.c}`}>{t('flp_open')}</a> <a class="out" href={`https://nvd.nist.gov/vuln/detail/${v.c}`} target="_blank" rel="noopener noreferrer">{t('v_official')} (NVD)</a></p>
+    {same.length > 0 && <section class="below"><h2>{t('flp_same', { v: v.ve })}</h2><ul class="rank">{same.map((x) => <li><span><a href={flawPath(lang, x.c)}>{x.c}</a> · {name(x)}</span><b>{day(x.a!)}</b></li>)}</ul></section>}
+    {S && <p class="note">{t('ggp_at', { d: day(S.at) })}</p>}
+  </main>
+</Base>

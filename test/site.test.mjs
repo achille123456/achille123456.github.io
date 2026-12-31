@@ -89,6 +89,37 @@ it('titles, descriptions, canonical links and languages are in order', () => {
       assert.ok(existsSync(`dist${new URL(m[1], 'http://x').pathname}index.html`), `${f}: ${m[1]}`);
   }
 });
+it('each exploited flaw and each group has its page in every language, and the site map lists it', () => {
+  const read = (f) => JSON.parse(readFileSync(`dist/v1/${f}`, 'utf8')),
+    map = readFileSync('dist/sitemap.xml', 'utf8'),
+    flaws = read('vulns.json').vulns.filter((v) => v.k);
+  assert.ok(flaws.length);
+  for (const v of flaws)
+    for (const d of ['vulnerabilities', 'fr/vulnerabilites', 'ar/vulnerabilities']) {
+      const u = `/${d}/${v.c.toLowerCase()}/`;
+      assert.ok(existsSync(`dist${u}index.html`), u);
+      assert.ok(map.includes(`${u}</loc>`), u);
+    }
+  // The site map of search engines has its limits: 50,000 addresses, 50 MB.
+  assert.ok(map.match(/<url>/g).length < 50000 && map.length < 50e6);
+});
+it('the page of a group gives figures, and names no victim', () => {
+  const read = (f) => JSON.parse(readFileSync(`dist/v1/${f}`, 'utf8')),
+    dir = readdirSync('dist/ransomware', { withFileTypes: true }).filter((d) => d.isDirectory());
+  assert.ok(dir.length > 1);
+  const names = [
+    ...new Set(readdirSync('dist/v1/victims').flatMap((f) => read(`victims/${f}`).rows.flatMap((c) => [c[4], c[5]]))),
+  ].filter((n) => n?.length > 9);
+  assert.ok(names.length > 20);
+  for (const d of dir) {
+    const s = readFileSync(`dist/ransomware/${d.name}/index.html`, 'utf8').match(/<main[\s\S]*<\/main>/)[0];
+    assert.match(s, /nobody has verified them all/);
+    // The names of groups and countries are also those of a few organisations: only the free text is read.
+    const free = [...s.matchAll(/<p lang="en"[^>]*>([^<]*)/g)].map((m) => m[1]).join(' ');
+    for (const n of names) assert.ok(!free.includes(n), `${d.name}: ${n}`);
+    assert.ok(!/ransomlook|ransomware\.live/i.test(s), d.name);
+  }
+});
 it('no broken internal link', () => {
   for (const [f, s] of html)
     for (const m of s.matchAll(/(?:href|src)="(\/[^"#?]*)/g)) assert.ok(existsSync(`dist${m[1]}`), `${f}: ${m[1]}`);

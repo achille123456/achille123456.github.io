@@ -22,17 +22,25 @@ const under = (d) =>
     // Old addresses only send elsewhere.
     .filter((f) => !readFileSync(`dist${d}${f.name}/index.html`, 'utf8').includes('http-equiv="refresh"'))
     .map((f) => `${d}${f.name}/`);
+/** One page of a flaw and one of a group, whichever they are today. */
+const one = (d) => under(d).slice(0, 1);
 const PAGES = [
   '/',
   ...under('/').filter((p) => p !== '/fr/' && p !== '/ar/'),
   '/country/france/',
+  ...one('/vulnerabilities/'),
+  ...one('/ransomware/'),
   '/fr/',
   ...under('/fr/'),
   '/fr/pays/france/',
+  ...one('/fr/vulnerabilites/'),
+  ...one('/fr/ransomware/'),
   '/embed/fr/',
   '/ar/',
   ...under('/ar/').filter((p) => p !== '/ar/country/'),
   '/ar/country/france/',
+  ...one('/ar/vulnerabilities/'),
+  ...one('/ar/ransomware/'),
 ].filter((_, i) => !PART || i % PART[1] === PART[0] - 1);
 const DESK = { width: 1440, height: 900 },
   PHONE = { width: 390, height: 844 };
@@ -1245,6 +1253,32 @@ test('an unknown address gets our own page, with a way back', async () => {
   assert.equal(r.status(), 404);
   assert.ok(await p.locator('main a[href="/"], main a[href="/fr/"]').count());
   await c.close();
+});
+test('early look at the page of a flaw and of a group: read without a script, reached from the sheet, sent back to it', async () => {
+  const V = JSON.parse(readFileSync('dist/v1/vulns.json', 'utf8')).vulns.find((v) => v.k && v.a < '2026-01-01'),
+    page = `/fr/vulnerabilites/${V.c.toLowerCase()}/`,
+    { p, c, log } = await open(`/fr/vulnerabilites/#${V.c}`, { wait: 1500 });
+  await p.locator(`dialog[open] a[href="${page}"]`).click();
+  await p.waitForURL(`**${page}`);
+  assert.match(await p.locator('h1').innerText(), new RegExp(V.c));
+  assert.equal(await p.locator('.todo li').count(), 4);
+  await p.locator('main .go .btn').click();
+  await p.locator('dialog[open]', { hasText: V.c }).waitFor({ timeout: 15000 });
+  assert.deepEqual(log, []);
+  await c.close();
+  // What is written in the file itself is what a search engine reads.
+  const still = readFileSync(`dist${page}index.html`, 'utf8');
+  assert.match(still, /Que faire/);
+  const G = JSON.parse(readFileSync('dist/v1/ransomware.json', 'utf8')).groups[0];
+  const g = await open(`/fr/ransomware/#${encodeURIComponent(G.g)}`, { wait: 1500 });
+  const go = g.p.locator('dialog[open] .acts a[href^="/fr/ransomware/"]');
+  if (await go.count()) {
+    await go.click();
+    await g.p.locator('main .tall').waitFor({ timeout: 10000 });
+    assert.match(await g.p.locator('main').innerText(), /ne sont pas listées sur cette page/);
+  }
+  assert.deepEqual(g.log, []);
+  await g.c.close();
 });
 test('early look at what the command servers expose: figures, sheet, credit, hostile text, and nothing without the data', async () => {
   const D = JSON.parse(readFileSync(new URL('../dist/v1/servers.json', import.meta.url))),

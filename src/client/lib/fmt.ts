@@ -150,3 +150,5 @@ export const HUE = {
 
 /** Added under the charts of claims over a year: the coverage changed on that day. */
 export const widened = (d: string | undefined) => (d ? ` · ${t('wide', { d: day(d) })}` : '');
+/** Known for two days: the pages, written every three hours, surely have it. */
+export const settled = (d: string) => Date.now() - Date.parse(d) > 2 * 864e5;

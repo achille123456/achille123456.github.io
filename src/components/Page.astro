@@ -1,8 +1,8 @@
 ---
 import Base from '../layouts/Base.astro';
 import Tabs from './Tabs.astro';
-import { dict, nameKey, path, sector, type Key, type Lang, type Module } from '../i18n';
-import { breaches, dated, events, nameOf, news, num, summary as S, urlOf } from '../lib/site';
+import { dict, flawPath, gangPath, nameKey, path, sector, type Key, type Lang, type Module } from '../i18n';
+import { breaches, dated, events, flaws, full, gangs, nameOf, news, num, summary as S, urlOf } from '../lib/site';
 const { lang, m } = Astro.props as { lang: Lang; m: Exclude<Module, 'map'> };
 const t = dict(lang), title = t(`t_${m}` as Key), desc = t(`d_${m}` as Key), url = new URL(path(lang, m), Astro.site).href;
 const lead = ({ incidents: 'd_incidents', ransomware: 'r_lead', vulns: 'v_lead', ips: 'x_lead', actors: 'a_lead', ioc: 'i_lead', analytics: 'n_lead', news: 'w_lead', reports: 'p_lead', algeria: 'g_lead', region: 'af_lead', ot: 'ot_lead', supply: 'su_lead', campaigns: 'ca_lead', matrix: 'mx_lead', malware: 'ma_lead', graph: 'lk_lead', leaks: 'dk_lead', breaches: 'br_lead', warning: 'wr_lead', sectors: 'se_lead', data: 'ap_lead', situation: 'si_lead', copilot: 'co_lead', watch: 'wa_lead', zeroday: 'zd_lead', phishing: 'ph_lead', servers: 'sv_lead', evolution: 'ev_lead', exposure: 'ex_lead', cloud: 'cl_lead', mobile: 'mb_lead', sbom: 'sb_lead' } as const)[m];
@@ -36,6 +36,8 @@ const still = m === 'ransomware' || m === 'leaks' ? events.filter((e) => e.type 
     <div class:list={['intro', { live3: SCENE }]}>{SCENE && <div id="sc" class="sc"></div>}<h1>{title}</h1><p>{t(lead)}</p><p class="stamp"><span id="stamp"></span> <span id="state"></span></p></div>
     <div id="app" data-page={m}><ul class="rank">{still.map(([a, b]) => <li><span>{a}</span><b>{b}</b></li>)}</ul></div>
     {m === 'incidents' && S && <section class="below"><h2>{t('c_all')}</h2><ul class="cols">{Object.keys(S.countries).filter((c) => S!.countries[c].rw365 || S!.countries[c].inc365).sort((a, b) => nameOf(lang, a).localeCompare(nameOf(lang, b), lang)).map((c) => <li><a href={urlOf(lang, c)}>{nameOf(lang, c)}</a></li>)}</ul></section>}
+    {m === 'ransomware' && gangs.length > 0 && <section class="below"><h2>{t('ggp_all')}</h2><ul class="cols">{[...gangs].sort((a, b) => a.g.localeCompare(b.g)).map((g) => <li><a href={gangPath(lang, g.g)}>{g.g === g.g.toLowerCase() ? g.g.charAt(0).toUpperCase() + g.g.slice(1) : g.g}</a></li>)}</ul></section>}
+    {m === 'vulns' && flaws.length > 0 && <section class="below"><h2>{t('flp_index')}</h2><ul class="rank">{flaws.slice(0, 60).map((v) => <li><span><a href={flawPath(lang, v.c)}>{v.c}</a> · {v.p.toLowerCase().startsWith(v.ve.toLowerCase()) ? v.p : `${v.ve} ${v.p}`}</span><b>{full(lang, v.a!)}</b></li>)}</ul></section>}
   </main>
   <script>import '../client/pages/module';</script>
 </Base>
