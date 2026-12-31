@@ -18,12 +18,16 @@ import {
 import { h, out } from '../lib/dom';
 import { groupName, headline } from '../lib/events';
 import { ago, day, dayShort, HUE, lang, num, pct, place, SOURCE, t, when } from '../lib/fmt';
+import type { Slide } from '../lib/pptx';
 import { saver, type Cell } from '../lib/save';
+import { brief } from './brief';
 import { bundle, crew, family, flaw, indicators, report } from '../lib/stix';
 
 const DAY = 864e5;
 type Span = '1' | '7' | '30';
+type Kind = 'full' | 'vulns' | 'apt';
 interface Ask {
+  k: Kind;
   p: Span;
   /** all, maghreb, africa, ot, c:DZ or s:Healthcare */
   a: string;
@@ -69,8 +73,9 @@ export async function composer() {
               : sector(lang, a.slice(2));
   const box = h('div', { class: 'made', 'aria-live': 'polite' });
 
-  async function make({ p, a }: Ask) {
+  async function make({ k, p, a }: Ask) {
     box.replaceChildren(h('p', { class: 'wait' }, t('loading')));
+    if (k !== 'full') return box.replaceChildren(await brief(k, Number(p), S.at));
     const span = Number(p) * DAY,
       now = Date.now(),
       since = now - span,
@@ -133,6 +138,87 @@ export async function composer() {
         : null,
       local && !claims.length && !inc.length ? t('cp_i_empty') : null,
     ].filter((x) => !!x) as string[];
+    // What a hurried reader needs: the counts, each under its own name, then the reading of them.
+    const sum = [
+      t('cp_x1', { a: num(sure.length), b: num(told.length) }),
+      claims.length
+        ? t('cp_x2', { n: num(claims.length), g: groupName(groups[0][0]), m: num(groups[0][1]) })
+        : t('cp_x2n'),
+      !cc && lands[0] ? t('cp_x3', { c: place(lands[0][0]), n: num(lands[0][1]) }) : null,
+      flaws[0] ? t('cp_x4', { n: num(flaws.length), v: `${product(flaws[0])} (${flaws[0].c})` }) : null,
+      ...read.slice(0, 2),
+    ].filter((x) => !!x) as string[];
+    const limits = (['cp_l1', 'cp_l2', 'cp_l3', 'cp_l4'] as const).map((k) => t(k));
+    const deck = (): Slide[] => [
+      { title: t('cp_exec'), points: sum },
+      {
+        title: t('cp_facts'),
+        tiles: [
+          [t('cp_sure'), num(sure.length), null, HUE.incident],
+          [t('cp_told'), num(told.length), null, HUE.incident],
+          [t('cp_claims'), num(claims.length), t('n_vs', { n: num(prev.length) }), HUE.ransom],
+          [t('cp_flaws'), num(flaws.length), local && a !== 'ot' ? t('cp_world') : null, HUE.kev],
+        ],
+      },
+      ...(inc.length
+        ? [
+            {
+              title: t('cp_inc'),
+              note: t('cp_inc_s'),
+              head: [t('k_what'), t('f_country'), t('r_date'), t('f_status')],
+              wide: [9, 3, 2, 2],
+              rows: [...sure, ...told].map((e) => ({
+                cells: [headline(e), e.cc ? place(e.cc) : '–', day(e.pub), t(`ss_${e.status}`)],
+                url: e.url,
+              })),
+            },
+          ]
+        : []),
+      ...(
+        [
+          ['r_groups', groups.map(([g, n]) => [groupName(g), n])],
+          ['r_countries', cc ? [] : lands.map(([c, n]) => [place(c), n])],
+          ['r_sectors', a.startsWith('s:') ? [] : secs.map(([x, n]) => [sector(lang, x), n])],
+        ] as [Key, [string, number][]][]
+      )
+        .filter(([, l]) => l.length)
+        .map(([k, l]) => ({
+          title: `${t('cp_claims')} · ${t(k)}`,
+          note: t('cp_claims_s'),
+          bars: l.slice(0, 10),
+          color: HUE.ransom,
+        })),
+      ...(flaws.length
+        ? [
+            {
+              title: t('cp_flaws'),
+              note: t(local && a !== 'ot' ? 'cp_flaws_w' : 'cp_flaws_s'),
+              head: ['CVE', t('k_product'), 'CVSS', 'EPSS', t('f_pri')],
+              wide: [3, 8, 1, 1, 1],
+              rows: flaws.map((v) => ({
+                cells: [v.c, product(v), v.s?.toFixed(1) ?? '–', v.e === null ? '–' : pct(v.e), `P${v.pr}`],
+                url: `https://nvd.nist.gov/vuln/detail/${v.c}`,
+              })),
+            },
+          ]
+        : []),
+      ...(world && reps.length
+        ? [
+            {
+              title: t('ca_recent'),
+              note: t('cp_reps_s'),
+              head: [t('k_what'), t('source'), t('r_date'), 'IOC'],
+              wide: [10, 2, 2, 1],
+              rows: reps.map((r) => ({
+                cells: [r.title, SOURCE[r.src] ?? r.src, r.at ? day(r.at) : '–', num(r.n)],
+                url: r.url,
+              })),
+            },
+          ]
+        : []),
+      { title: t('cp_read'), note: t('cp_read_s'), points: read.length ? read : [t('cp_i_none')] },
+      { title: t('cp_limits'), points: limits },
+    ];
     const line = (e: Ev) =>
       h(
         'li',
@@ -275,6 +361,12 @@ export async function composer() {
             h('div', { class: c }, h('span', null, t(k)), h('b', null, num(n)), s ? h('small', null, s) : null),
           ),
         ),
+        h('h2', { class: 'h3 big' }, t('cp_exec')),
+        h(
+          'ul',
+          { class: 'dots exec' },
+          sum.map((x) => h('li', null, x)),
+        ),
         h('h2', { class: 'h3 big' }, t('cp_facts')),
         part('cp_sure', 'cp_sure_s', sure.length, h('ul', { class: 'reads' }, sure.map(line))),
         part('cp_told', 'cp_told_s', told.length, h('ul', { class: 'reads' }, told.slice(0, 25).map(line))),
@@ -414,7 +506,7 @@ export async function composer() {
         h(
           'ul',
           { class: 'dots' },
-          (['cp_l1', 'cp_l2', 'cp_l3', 'cp_l4'] as const).map((k) => h('li', null, t(k))),
+          limits.map((x) => h('li', null, x)),
         ),
         saver(
           `report-${a.replace(':', '-').toLowerCase()}-${p}d`,
@@ -433,6 +525,17 @@ export async function composer() {
               'priority',
             ],
             rows: rows(),
+            deck: {
+              title,
+              sub: t('cp_span', {
+                a: when(new Date(since).toISOString()),
+                b: when(new Date(now).toISOString()),
+                c: ago(S.at),
+              }),
+              foot: `Tellurion · ${location.origin}/`,
+              lang,
+              slides: deck(),
+            },
             stix: async () => {
               const at = new Date(now).toISOString(),
                 objs = [
@@ -482,6 +585,7 @@ export async function composer() {
             },
           }),
           true,
+          true,
         ),
         h('p', { class: 'note' }, t('cp_stix')),
       ),
@@ -504,7 +608,15 @@ export async function composer() {
     if (s.selectedIndex < 0) s.selectedIndex = 0;
     return s;
   };
-  const p = pick(
+  const k = pick(
+      [
+        ['full', t('cp_k_full')],
+        ['vulns', t('cp_k_vulns')],
+        ['apt', t('cp_k_apt')],
+      ],
+      q.get('k') ?? 'full',
+    ),
+    p = pick(
       [
         ['1', t('cp_day')],
         ['7', t('cp_week')],
@@ -526,18 +638,69 @@ export async function composer() {
   const keep = a.value;
   a.append(under(t('f_country'), lands), under(t('k_sector'), secs));
   a.value = keep;
+  k.addEventListener('change', () => (a.disabled = k.value !== 'full'));
+  // Seven reports ready to open. The sector and the region can then be changed in the form.
+  const MODELS: [Key, Kind, Span, string][] = [
+    ['cm_daily', 'full', '1', 'all'],
+    ['cm_weekly', 'full', '7', 'all'],
+    ['cm_monthly', 'full', '30', 'all'],
+    ['cm_sector', 'full', '30', 's:Healthcare'],
+    ['cm_region', 'full', '30', 'maghreb'],
+    ['cm_vulns', 'vulns', '7', 'all'],
+    ['cm_apt', 'apt', '30', 'all'],
+  ];
+  const models = h(
+    'ul',
+    { class: 'models' },
+    MODELS.map(([name, x, y, z]) =>
+      h(
+        'li',
+        null,
+        h(
+          'button',
+          {
+            type: 'button',
+            'aria-pressed': 'false',
+            on: {
+              click: () => {
+                k.value = x;
+                p.value = y;
+                a.value = z;
+                go();
+                box.scrollIntoView({ block: 'start' });
+              },
+            },
+          },
+          h('b', null, t(name)),
+          h('span', null, t(`${name}_s` as Key)),
+        ),
+      ),
+    ),
+  );
   const go = () => {
-    history.replaceState(null, '', `${location.pathname}?p=${p.value}&a=${encodeURIComponent(a.value)}`);
-    void make({ p: p.value as Span, a: a.value }).catch(() =>
+    // These two have no country: the choice would change nothing.
+    a.disabled = k.value !== 'full';
+    history.replaceState(
+      null,
+      '',
+      `${location.pathname}?k=${k.value}&p=${p.value}${a.disabled ? '' : `&a=${encodeURIComponent(a.value)}`}`,
+    );
+    for (const [i, m] of MODELS.entries())
+      models.children[i].firstElementChild!.setAttribute(
+        'aria-pressed',
+        String(m[1] === k.value && m[2] === p.value && (a.disabled || m[3] === a.value)),
+      );
+    void make({ k: k.value as Kind, p: p.value as Span, a: a.value }).catch(() =>
       box.replaceChildren(h('p', { class: 'wait' }, t('failed'))),
     );
   };
-  if (q.has('p') || q.has('a')) go();
+  if (q.has('p') || q.has('a') || q.has('k')) go();
   return h(
     'section',
     { class: 'compose' },
     h('h2', null, t('cp_make')),
     h('p', { class: 'note' }, t('cp_make_s')),
+    models,
     h(
       'form',
       {
@@ -549,6 +712,7 @@ export async function composer() {
           },
         },
       },
+      h('label', null, t('cp_kind'), k),
       h('label', null, t('f_period'), p),
       h('label', null, t('cp_angle'), a),
       h('button', { type: 'submit', class: 'btn' }, t('cp_go')),

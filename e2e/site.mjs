@@ -432,11 +432,42 @@ test('a report keeps facts, interpretation and limits apart', async () => {
   const { p, c, log } = await open('/fr/rapports/?p=30&a=maghreb');
   await p.locator('.made .report').waitFor({ timeout: 10000 });
   const heads = await p.locator('.made .big').allTextContents();
-  assert.deepEqual(heads, ['Faits observés', 'Interprétation', 'Limites']);
-  await p.locator('.compose select').nth(1).selectOption('c:DZ');
+  assert.deepEqual(heads, ['Résumé exécutif', 'Faits observés', 'Interprétation', 'Limites']);
+  await p.locator('.compose select').nth(2).selectOption('c:DZ');
   await p.locator('.compose button[type=submit]').click();
   await p.getByRole('heading', { name: /Algérie, 30 derniers jours/ }).waitFor({ timeout: 10000 });
   assert.match(p.url(), /a=c%3ADZ/);
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('early reports: seven models, each with a summary, facts, limits and a presentation that opens', async () => {
+  const { p, c, log } = await open('/fr/rapports/', { acceptDownloads: true });
+  await p.locator('.models button').first().waitFor({ timeout: 10000 });
+  assert.equal(await p.locator('.models button').count(), 7);
+  for (let i = 0; i < 7; i++) {
+    await p.locator('.made').evaluate((x) => x.replaceChildren());
+    await p.locator('.models button').nth(i).click();
+    await p.locator('.made .report').waitFor({ timeout: 15000 });
+    assert.equal(await p.locator('.models [aria-pressed="true"]').count(), 1);
+    assert.deepEqual(await p.locator('.made .big').allTextContents(), [
+      'Résumé exécutif',
+      'Faits observés',
+      'Interprétation',
+      'Limites',
+    ]);
+    assert.ok((await p.locator('.made .exec li').count()) > 0);
+    assert.doesNotMatch(await p.locator('.made').innerText(), /undefined|NaN|\{\w\}/);
+    const [d] = await Promise.all([
+        p.waitForEvent('download'),
+        p.locator('.made .save button', { hasText: 'PowerPoint' }).click(),
+      ]),
+      b = readFileSync(await d.path());
+    assert.match(d.suggestedFilename(), /^tellurion-[\w-]+\.pptx$/);
+    // A ZIP that starts with the list of its parts and ends with its own directory.
+    assert.equal(b.readUInt32LE(0), 0x04034b50);
+    assert.equal(b.readUInt32LE(b.length - 22), 0x06054b50);
+    assert.ok(b.includes('ppt/slides/slide4.xml'));
+  }
   assert.deepEqual(log, []);
   await c.close();
 });

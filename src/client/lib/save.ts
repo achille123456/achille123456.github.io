@@ -1,5 +1,6 @@
 /** Files the visitor keeps: built in the page, from what the page already shows. Nothing is sent anywhere. */
 import { h } from './dom';
+import type { Deck } from './pptx';
 import { t } from './fmt';
 
 export type Cell = string | number | null | undefined;
@@ -11,8 +12,8 @@ const cell = (x: Cell) => {
 };
 export const csv = (head: string[], rows: Cell[][]) =>
   `\ufeff${[head, ...rows].map((r) => r.map(cell).join(',')).join('\r\n')}\r\n`;
-export function save(name: string, type: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type })),
+export function save(name: string, type: string, text: string | Blob) {
+  const url = URL.createObjectURL(typeof text === 'string' ? new Blob([text], { type }) : text),
     a = h('a', { download: name }) as HTMLAnchorElement;
   // The shared helper refuses every address but http(s), and must go on doing so: this one was made two lines above.
   a.href = url;
@@ -29,13 +30,16 @@ export interface Out {
   json?: unknown[];
   /** Builds the STIX objects, when the content lends itself to it. */
   stix?: () => Promise<unknown>;
+  /** What goes on the slides of a presentation. */
+  deck?: Deck;
 }
 /** CSV and JSON buttons, and STIX when it makes sense. The JSON says where the data comes from and when it was made. */
-export function saver(name: string, get: () => Out | Promise<Out>, stix = false) {
-  const go = async (kind: 'csv' | 'json' | 'stix') => {
+export function saver(name: string, get: () => Out | Promise<Out>, stix = false, slides = false) {
+  const go = async (kind: 'csv' | 'json' | 'stix' | 'pptx') => {
     const o = await get(),
       f = `tellurion-${name}-${stamp()}`;
     if (kind === 'csv') return save(`${f}.csv`, 'text/csv;charset=utf-8', csv(o.head, o.rows));
+    if (kind === 'pptx') return save(`${f}.pptx`, '', (await import('./pptx')).pptx(o.deck!));
     if (kind === 'stix') return save(`${f}.stix.json`, 'application/json', JSON.stringify(await o.stix!(), null, 1));
     save(
       `${f}.json`,
@@ -57,11 +61,11 @@ export function saver(name: string, get: () => Out | Promise<Out>, stix = false)
     'p',
     { class: 'save' },
     h('span', null, t('sv_get')),
-    (['csv', 'json', ...(stix ? ['stix' as const] : [])] as const).map((k) =>
+    (['csv', 'json', ...(stix ? ['stix' as const] : []), ...(slides ? ['pptx' as const] : [])] as const).map((k) =>
       h(
         'button',
         { type: 'button', class: 'mini', on: { click: () => void go(k) } },
-        k === 'stix' ? 'STIX 2.1' : k.toUpperCase(),
+        k === 'stix' ? 'STIX 2.1' : k === 'pptx' ? 'PowerPoint' : k.toUpperCase(),
       ),
     ),
   );

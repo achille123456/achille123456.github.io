@@ -1215,3 +1215,44 @@ small.of {
     display: none;
   }
 }
+/* ready-made reports */
+.models {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr));
+  gap: 10px;
+  margin: 16px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.models button {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  min-height: 82px;
+  padding: 13px 16px;
+  text-align: left;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r2);
+}
+.models b {
+  font-weight: 600;
+}
+.models span {
+  color: var(--soft);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.models button:hover {
+  border-color: var(--edge);
+}
+.models [aria-pressed='true'] {
+  background: #0a3323;
+  border-color: var(--ok);
+}
+.exec {
+  font-size: 16.5px;
+  line-height: 1.55;
+}
