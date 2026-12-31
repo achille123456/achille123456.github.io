@@ -1,5 +1,6 @@
 import { certfr, cisa, epss, iscdiary, kev, nvd, nvdkev } from './gov.mjs';
 import { breaches } from './breach.mjs';
+import { internetdb } from './exposed.mjs';
 import { archive, claims, groups, incidents, look } from './crime.mjs';
 import { blocklist, c2, dshield, feodo, ipsum, lure, phishing, radar, tweetfeed } from './network.mjs';
 import { eset, talos, unit42 } from './research.mjs';
@@ -25,6 +26,7 @@ export const CONNECTORS = [
   iscdiary,
   c2,
   feodo,
+  internetdb,
   phishing,
   lure,
   ipsum,

@@ -75,3 +75,43 @@ export function serverFile(book, { at, where, who, softOf }) {
       .sort((a, b) => a[8] - b[8] || ((a[6] ?? '') < (b[6] ?? '') ? 1 : -1) || (a[0] < b[0] ? -1 : 1));
   return { at, since: book.since, days: Object.entries(book.days).map(([d, x]) => [d, ...x]), nets, rows };
 }
+/** What those servers show to the Internet, as Shodan saw it: one line a server, and what comes back most often. */
+export function shownFile({ by, all }, { at, where }) {
+  const known = Object.entries(by).filter(([, x]) => !x.none),
+    count = (f) => {
+      const m = new Map();
+      for (const [, x] of known) for (const k of new Set(f(x))) m.set(k, (m.get(k) ?? 0) + 1);
+      return [...m].sort((a, b) => b[1] - a[1] || (String(a[0]) < String(b[0]) ? -1 : 1));
+    },
+    soft = (x) => x.soft.map(product).filter(Boolean);
+  return {
+    at,
+    all,
+    asked: Object.keys(by).length,
+    known: known.length,
+    flawed: known.filter(([, x]) => x.flaws.length).length,
+    ports: count((x) => x.ports).slice(0, 30),
+    soft: count(soft).slice(0, 30),
+    tags: count((x) => x.tags).slice(0, 30),
+    flaws: count((x) => x.flaws).slice(0, 30),
+    cols: ['ip', 'read', 'ports', 'software', 'names', 'tags', 'flaws'],
+    rows: known.map(([v, x]) => [
+      v,
+      new Date(x.at).toISOString().slice(0, 10),
+      x.ports,
+      [...new Set(x.soft.map(edition).filter(Boolean))],
+      where(v) === 'DZ' ? [] : x.names,
+      x.tags,
+      x.flaws,
+    ]),
+  };
+}
+const parts = (cpe) => cpe.replace(/^cpe:(\/|2\.3:)/, '').split(':'),
+  plain = (s) =>
+    (s ?? '')
+      .replace(/\\|%[\da-f]{2}/g, '')
+      .replaceAll('_', ' ')
+      .trim();
+/** "cpe:/a:f5:nginx:1.18.0" → "nginx", and with its version for a sheet. */
+export const product = (cpe) => plain(parts(cpe)[2]);
+const edition = (cpe) => [product(cpe), plain(parts(cpe)[3]).replace(/^[*-]$/, '')].filter(Boolean).join(' ');

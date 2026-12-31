@@ -16,7 +16,7 @@ Rien n'est en mode DÉMO, sauf l'exemple de la page SBOM, présenté comme tel.
 | Partie | État | Ce qui marche, ce qui manque |
 | --- | --- | --- |
 | 1 Centre de commandement | OPÉRATIONNEL | 13 indicateurs, indice par axes, chronologie filtrable |
-| 2 Carte mondiale | OPÉRATIONNEL | plan et globe, neuf couches, missiles, périodes, année rejouée, liste lisible au clavier sous la carte. La couche « Trafic d'attaque » n'existe pas tant que sa source n'est pas branchée. Pas de trait d'un pays à un autre : voir § 3 |
+| 2 Carte mondiale | OPÉRATIONNEL | plan et globe, neuf couches, signaux d'attaque, périodes, année rejouée, liste lisible au clavier sous la carte. La couche « Trafic d'attaque » n'existe pas tant que sa source n'est pas branchée. Pas de trait d'un pays à un autre : voir § 3 |
 | 3 Acteurs | OPÉRATIONNEL | dix catégories avec leur raison, fiche, activité sur 90 jours, graphe. Les groupes dont la fiche ne dit rien restent sans catégorie |
 | 4 Incidents | PARTIEL | statut, source, chronologie, liens. La fiche complète (vecteur, impact) dépend de ce que l'article publie |
 | 5 Dark Web Leak Monitor | OPÉRATIONNEL | deux suivis croisés ; jamais de fichier volé ni d'adresse criminelle |
@@ -58,7 +58,7 @@ Un incident compte le jour où la presse le raconte, si l'attaque avait alors mo
 
 Lues dans l'édition française du Journal officiel le 31 décembre 2026 : loi 04-15 (n° 71 de 2004), loi 09-04 (n° 47 de 2009), loi 18-07 (n° 34 de 2018), loi 25-11 (n° 48 de 2025, article 45 bis 8 pour les cinq jours), décret 25-321 (n° 87 de 2025), décret 26-07 (n° 4 de 2026). À relire quand un texte change. Aucun montant ni durée de peine n'est donné : ils ont pu être modifiés depuis. Aucun numéro de téléphone, à la demande du propriétaire. Le portail de l'ANPDP ne répondait pas depuis nos outils le jour de la rédaction : son adresse vient des moteurs de recherche.
 
-## 3. Les missiles de la carte
+## 3. Les signaux d'attaque de la carte
 
 Chacun est un fait publié sur la période choisie, rejoué en boucle.
 

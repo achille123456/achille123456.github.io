@@ -2,7 +2,7 @@
 
 Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'état réel de chaque source (dernière réponse, erreurs, disponibilité) est dans `v1/health.json`.
 
-## Connectées, sans clé (53)
+## Connectées, sans clé (54)
 
 | Source | Apporte | Licence ou conditions | Relevée toutes les | Hôtes autorisés |
 | --- | --- | --- | --- | --- |
@@ -23,6 +23,7 @@ Fichier produit par `node scripts/sources.mjs` à partir des connecteurs. L'éta
 | [SANS ISC (diaries)](https://isc.sans.edu/) | advisory | CC BY-NC-SA 4.0 | 2 h | isc.sans.edu |
 | [C2IntelFeeds](https://github.com/drb-ra/C2IntelFeeds) | c2 | CC BY-NC-SA 4.0 | 6 h | raw.githubusercontent.com |
 | [abuse.ch Feodo Tracker](https://feodotracker.abuse.ch/) | c2 | CC0 1.0 | 1 h | feodotracker.abuse.ch |
+| [Shodan InternetDB](https://internetdb.shodan.io/) | exposure | free for non-commercial use, attribution required | 10 min | internetdb.shodan.io |
 | [Phishing.Database](https://github.com/Phishing-Database/Phishing.Database) | phishing | MIT | 12 h | raw.githubusercontent.com |
 | [Phishing.Database (domains)](https://github.com/Phishing-Database/Phishing.Database) | phishing | MIT | 12 h | raw.githubusercontent.com |
 | [IPsum](https://github.com/stamparm/ipsum) | reputation | Unlicense | 24 h | raw.githubusercontent.com |

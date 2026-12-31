@@ -1,8 +1,8 @@
 /** Command servers: what is listed today, what has left the lists, and where it was hosted. Hosting is not identity. */
 import { path } from '../../i18n';
 import { bars, columns, figure } from '../lib/charts';
-import { load, watch, type Campaigns, type Knowledge, type Servers, type Server } from '../lib/data';
-import { $, h } from '../lib/dom';
+import { load, watch, type Campaigns, type Exposed, type Knowledge, type Servers, type Server } from '../lib/data';
+import { $, h, out } from '../lib/dom';
 import { dialog, facts } from '../lib/events';
 import { colon, ago, day, defang, HUE, lang, num, place, SOURCE, t } from '../lib/fmt';
 import { saver } from '../lib/save';
@@ -63,6 +63,52 @@ const w = words({
   camps: ['Campaigns where it was used', 'Campagnes où il a servi'],
   sheet: ['Sheet of the tool', 'Fiche de l’outil'],
   lab: ['Look it up in the IOC lab', 'Le chercher dans le laboratoire d’IOC'],
+  seen: ['What these servers show to the Internet', 'Ce que ces serveurs montrent à Internet'],
+  seen_s: [
+    '{n} of the {m} listed addresses have been looked up so far, and {k} are known to Shodan. Each one is looked up again every week: this is not live. Nothing is sent to the servers themselves.',
+    '{n} des {m} adresses listées ont été cherchées jusqu’ici, et Shodan en connaît {k}. Chacune est recherchée de nouveau chaque semaine : ce n’est pas du direct. Rien n’est envoyé aux serveurs eux-mêmes.',
+  ],
+  ports: ['Open ports', 'Ports ouverts'],
+  ports_s: [
+    'The most frequent. One server counts once for each port.',
+    'Les plus fréquents. Un serveur compte une fois par port.',
+  ],
+  soft: ['Software recognised', 'Logiciels reconnus'],
+  soft_s: [
+    'Most of it is ordinary: using it is no sign of guilt.',
+    'La plupart sont ordinaires : s’en servir ne prouve rien.',
+  ],
+  holes: ['Possible flaws', 'Failles possibles'],
+  holes_s: [
+    'Deduced from the version displayed, never tested: a corrected server can still appear here.',
+    'Déduites de la version affichée, jamais testées : un serveur corrigé peut encore y figurer.',
+  ],
+  n_srv: ['Servers', 'Serveurs'],
+  names: ['Machine names', 'Noms de la machine'],
+  marks: ['Labels', 'Étiquettes'],
+  marks_s: ['Given by Shodan, automatically.', 'Posées par Shodan, automatiquement.'],
+  'tg_self-signed': ['Home-made certificate', 'Certificat fait maison'],
+  'tg_eol-product': ['Software no longer maintained', 'Logiciel plus maintenu'],
+  'tg_eol-os': ['System no longer maintained', 'Système plus maintenu'],
+  tg_cloud: ['Rented in the cloud', 'Loué dans le cloud'],
+  tg_cdn: ['Behind a relay network (CDN)', 'Derrière un réseau de relais (CDN)'],
+  tg_c2: ['Command server', 'Serveur de commande'],
+  'tg_open-dir': ['Folder open to all', 'Dossier ouvert à tous'],
+  tg_pqc: ['Encryption ready for quantum computers', 'Chiffrement post-quantique'],
+  tg_vpn: ['VPN', 'VPN'],
+  tg_proxy: ['Relay (proxy)', 'Relais (proxy)'],
+  tg_tor: ['Tor relay', 'Relais Tor'],
+  tg_database: ['Database', 'Base de données'],
+  tg_honeypot: ['Probable decoy (honeypot)', 'Leurre probable (honeypot)'],
+  tg_starttls: ['Mail encryption', 'Chiffrement du courrier'],
+  tg_ai: ['Artificial intelligence tool', 'Outil d’IA'],
+  tg_compromised: ['Reported as hacked', 'Signalé comme piraté'],
+  tg_malware: ['Malware', 'Malware'],
+  tg_scanner: ['Scans the Internet', 'Explore Internet'],
+  tg_iot: ['Connected object', 'Objet connecté'],
+  tg_devops: ['Development tool', 'Outil de développement'],
+  look: ['Looked up on', 'Recherché le'],
+  credit: ['Data: Shodan InternetDB, © Shodan', 'Données : Shodan InternetDB, © Shodan'],
   list: ['The servers', 'Les serveurs'],
   more: ['Other infrastructure', 'Autres infrastructures'],
   m_ips: ['Addresses that attack, scan or phish', 'Adresses qui attaquent, explorent ou hameçonnent'],
@@ -74,6 +120,9 @@ const w = words({
     'Les listes ouvertes voient presque uniquement Cobalt Strike : les autres outils sont sous-représentés. Les certificats et les sites qui distribuent des malwares ne sont pas affichés, faute de source gratuite qui le permette. Rien ici ne contacte ces machines, et vous ne devriez pas non plus.',
   ],
 });
+/** The label in the reader's language, or as Shodan writes it. */
+const label = (k: string) => (w.has(`tg_${k}`) ? w(`tg_${k}` as 'tg_c2') : k);
+const NVD = 'https://nvd.nist.gov/vuln/detail/';
 const time = (s: string | null) => (s ? s.replace(/^(.{13})Z$/, '$1:00:00Z') : null);
 const count = <T>(l: Server[], f: (r: Server) => T | null | 0 | '') => {
   const m = new Map<T, number>();
@@ -86,9 +135,76 @@ const count = <T>(l: Server[], f: (r: Server) => T | null | 0 | '') => {
 
 export default async function (app: HTMLElement) {
   let D = await load<Servers>('servers.json');
+  // The page stands without it, and says nothing about it when it is missing.
+  let seen = await load<Exposed>('exposed.json').catch(() => null);
   const stamp = () => ($('#stamp')!.textContent = t('updated', { t: ago(D.at) })),
     from = () => day(D.since),
     net = (r: Server) => (r[5] ? (D.nets[r[5]] ?? '') : '');
+  const credit = () => h('p', { class: 'note' }, out('https://internetdb.shodan.io/', w('credit')));
+  /** What one server shows, for its sheet. */
+  function shows(v: string): Node[] {
+    const x = seen?.rows.find((r) => r[0] === v);
+    if (!x) return [];
+    const [, read, ports, soft, names, tags, flaws] = x;
+    return [
+      h('h3', null, w('seen')),
+      facts([
+        [w('ports'), ports.length ? h('code', null, ports.join(', ')) : null],
+        [w('soft'), soft.length ? soft.join(', ') : null],
+        [w('names'), names.length ? h('code', null, names.map(defang).join(', ')) : null],
+        [w('marks'), tags.length ? tags.map(label).join(', ') : null],
+        [w('look'), day(read)],
+      ]),
+      ...(flaws.length
+        ? [
+            h('h3', null, `${w('holes')} (${num(flaws.length)})`),
+            h('p', { class: 'note' }, w('holes_s')),
+            h(
+              'p',
+              { class: 'chips' },
+              flaws.slice(0, 60).map((c) => out(NVD + c, c)),
+            ),
+          ]
+        : []),
+      credit(),
+    ];
+  }
+  const open_ = h('div');
+  function exposed() {
+    const E = seen;
+    if (!E?.known) return open_.replaceChildren();
+    const chart = (title: string, note: string, head: string, l: [string | number, number][], flaw = false) =>
+      l.length
+        ? figure(
+            title,
+            note,
+            bars({
+              rows: l.slice(0, 10).map(([k, v]) => ({ name: flaw ? out(NVD + k, String(k)) : String(k), v })),
+              color: HUE.c2,
+              val: num,
+            }),
+            () => ({ head: [head, w('n_srv')], rows: l.map(([k, n]) => [String(k), n]) }),
+          )
+        : null;
+    open_.replaceChildren(
+      h('h2', { class: 'sec' }, w('seen')),
+      h('p', { class: 'note' }, w('seen_s', { n: num(E.asked), m: num(E.all), k: num(E.known) })),
+      h(
+        'div',
+        { class: 'grid2 sec wraps' },
+        chart(w('ports'), w('ports_s'), w('ports'), E.ports),
+        chart(w('soft'), w('soft_s'), w('soft'), E.soft),
+        chart(
+          w('marks'),
+          w('marks_s'),
+          w('marks'),
+          (E.tags ?? []).map(([k, n]) => [label(k), n] as [string, number]),
+        ),
+        chart(w('holes'), w('holes_s'), w('holes'), E.flaws, true),
+      ),
+      credit(),
+    );
+  }
   async function open(r: Server) {
     const [v, name, tool, port, cc, as, first, last, gone, src, soft] = r;
     const draw = (more: (Node | null)[] = []) =>
@@ -110,6 +226,7 @@ export default async function (app: HTMLElement) {
           [t('source'), SOURCE[src] ?? src],
         ]),
         h('p', { class: 'note' }, t('k_host_n')),
+        ...shows(v),
         ...more,
         h('p', { class: 'go' }, h('a', { href: `${path(lang, 'ioc')}#${encodeURIComponent(v)}` }, w('lab'))),
       );
@@ -300,6 +417,7 @@ export default async function (app: HTMLElement) {
   }
   app.replaceChildren(
     top,
+    open_,
     h('h2', { class: 'sec' }, w('list')),
     f.el,
     saver('command-servers', () => ({
@@ -334,6 +452,11 @@ export default async function (app: HTMLElement) {
   stamp();
   figures();
   draw();
+  exposed();
+  watch<Exposed>('exposed.json', (x) => {
+    seen = x;
+    exposed();
+  });
   watch<Servers>('servers.json', (x) => {
     D = x;
     stamp();

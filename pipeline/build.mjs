@@ -33,7 +33,7 @@ import { ledger, pulse } from './ledger.mjs';
 import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
 import { gangs, kin } from './lineage.mjs';
 import { hits, kinds, standing } from './reading.mjs';
-import { serverFile, servers as watchServers } from './servers.mjs';
+import { serverFile, shownFile, servers as watchServers } from './servers.mjs';
 import { REGIONS, situation, timely } from './situation.mjs';
 
 /** Mistakes found in a source and checked against the organisation's own website: each one is dated and explained. */
@@ -1203,6 +1203,8 @@ export function build(
       'vulns.json': { at: summary.at, epss: data('epss')?.day ?? null, vulns },
       ...victims,
       // Apart from every other count: these are neither claims by criminals nor attacks told by the press.
+      // Always there, since the page of the data names it. Empty until the first reading.
+      'exposed.json': shownFile(data('shodan') ?? { by: {}, all: 0 }, { at: readAt('shodan') ?? summary.at, where }),
       ...(data('hibp') ? { 'breaches.json': breachTable(data('hibp'), readAt('hibp') ?? summary.at, ago) } : {}),
       'ips.json': {
         at: summary.at,

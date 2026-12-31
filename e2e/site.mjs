@@ -699,7 +699,7 @@ test('early warning: every alert says how serious, how sure, when, who and why',
   }
   await p.locator('.filters select[name="by"]').selectOption('claim');
   const claimed = D.rows.filter((w) => w.by === 'claim').length;
-  assert.match(await p.locator('.filters .count').innerText(), new RegExp(`^${claimed}\\s`));
+  await p.locator('.filters .count', { hasText: new RegExp(`^${claimed}\\s`) }).waitFor({ timeout: 5000 });
   if (claimed) {
     await cards.first().locator('button').click();
     assert.match(await p.locator('dialog').innerText(), /Affirmé par des criminels, non vérifié/);
@@ -1022,6 +1022,8 @@ test('the pages say nothing of where the data is gathered, except in the folded 
   await p.waitForURL('**/fr/', { timeout: 10000 });
   assert.equal(await p.locator('a[href*="mentions-legales"], a[href*="legal-notice"]').count(), 0);
   await p.locator('.foot summary').click();
+  await p.locator('#credits', { hasText: /CC BY-NC-SA/ }).waitFor({ timeout: 5000 });
+  await p.locator('.foot details', { hasText: /demande/ }).waitFor({ timeout: 5000 });
   assert.match(await p.locator('.foot details').innerText(), /demande[^]*CC BY-NC-SA/);
   await c.close();
 });
@@ -1063,6 +1065,7 @@ test('every layer is on when the map opens, and what a missile says is written n
   const { p, c, log } = await open('/fr/', { wait: 2500 });
   const l = await p.$$eval('.layers input', (x) => x.map((i) => [i.value, i.checked, i.closest('li').hidden]));
   assert.equal(l.length, 9);
+  assert.doesNotMatch(await p.locator('.layers').innerText(), /missile/i);
   // The traffic between countries is not on the page as long as no source gives it.
   for (const [id, on, hidden] of l) assert.ok(id !== 'flow' && on && !hidden, id);
   if (await p.evaluate(() => !document.body.classList.contains('nogl')))
@@ -1241,6 +1244,75 @@ test('an unknown address gets our own page, with a way back', async () => {
     r = await p.goto(`${URL0}/nothing/here`);
   assert.equal(r.status(), 404);
   assert.ok(await p.locator('main a[href="/"], main a[href="/fr/"]').count());
+  await c.close();
+});
+test('early look at what the command servers expose: figures, sheet, credit, hostile text, and nothing without the data', async () => {
+  const D = JSON.parse(readFileSync(new URL('../dist/v1/servers.json', import.meta.url))),
+    v = D.rows.find((r) => !r[8] && !r[1])[0],
+    bad = '<img src=x onerror=alert(1)>',
+    E = {
+      at: D.at,
+      all: 505,
+      asked: 40,
+      known: 2,
+      flawed: 1,
+      ports: [
+        [443, 2],
+        [50050, 1],
+      ],
+      soft: [
+        ['nginx', 2],
+        [bad, 1],
+      ],
+      tags: [
+        ['cloud', 2],
+        [bad, 1],
+      ],
+      flaws: [['CVE-2021-23017', 1]],
+      rows: [[v, '2026-12-31', [443, 50050], ['nginx 1.18.0', bad], ['a.example'], ['cloud'], ['CVE-2021-23017']]],
+    },
+    page = '/fr/serveurs-de-commande/';
+  const { p, c, log } = await open('/fr/', { wait: 300 });
+  await p.route('**/v1/exposed.json*', (r) => r.fulfill({ json: E }));
+  await p.goto(new URL(page, p.url()).href);
+  const part = p.locator('main h2', { hasText: 'Ce que ces serveurs montrent' });
+  await part.waitFor({ timeout: 15000 });
+  const said = await p.locator('main').innerText();
+  assert.match(said, /40 des 505 adresses[^]*en connaît 2/);
+  assert.match(said, /jamais testées/);
+  assert.match(said, /Shodan InternetDB, © Shodan/);
+  assert.match(said, /Loué dans le cloud/);
+  // On the narrowest phone, no number of a flaw is cut.
+  await p.setViewportSize({ width: 360, height: 740 });
+  const cut = await p
+    .locator('main .bars .nm:has(a)')
+    .evaluateAll((l) => l.filter((e) => e.scrollWidth > e.clientWidth).length);
+  assert.equal(cut, 0);
+  await p.setViewportSize({ width: 1280, height: 800 });
+  assert.equal(await p.locator('main img').count(), 0);
+  await p
+    .locator('main table button.k', { hasText: v.split('.').at(-1) })
+    .first()
+    .click();
+  const sheet = p.locator('dialog[open]');
+  await sheet.locator('h3', { hasText: 'Failles possibles (1)' }).waitFor({ timeout: 15000 });
+  const text = await sheet.innerText();
+  assert.match(text, /443, 50050/);
+  assert.match(text, /a\[\.\]example/);
+  assert.match(text, /© Shodan/);
+  assert.doesNotMatch(text, /undefined|NaN|\{\w\}/);
+  assert.equal(await sheet.locator('img').count(), 0);
+  // No link of the sheet leads to the server itself.
+  const to = await sheet.locator('a[target]').evaluateAll((l) => l.map((a) => new URL(a.href).hostname));
+  assert.deepEqual([...new Set(to)].sort(), ['internetdb.shodan.io', 'nvd.nist.gov']);
+  assert.deepEqual(log, []);
+  await p.unroute('**/v1/exposed.json*');
+  await p.route('**/v1/exposed.json*', (r) => r.fulfill({ status: 404 }));
+  await p.goto(new URL('/fr/', p.url()).href);
+  await p.goto(new URL(page, p.url()).href);
+  await p.locator('main table button.k').first().waitFor({ timeout: 15000 });
+  await p.waitForTimeout(800);
+  assert.equal(await part.count(), 0);
   await c.close();
 });
 test('early look at the command servers: hosted there is not run from there, and those that left say so', async () => {

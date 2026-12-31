@@ -18,6 +18,7 @@ const JSONS: Row[] = [
     ['links.json', 'ap_f_links'],
     ['infra.json', 'ap_f_infra'],
     ['servers.json', 'ap_f_servers'],
+    ['exposed.json', 'ap_f_exposed'],
     ['evolution.json', 'ap_f_evolution'],
     ['leaks.json', 'ap_f_leaks'],
     ['breaches.json', 'ap_f_breaches'],

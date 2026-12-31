@@ -423,6 +423,28 @@ export interface Servers {
   nets: Record<string, string>;
   rows: Server[];
 }
+/** What the listed command servers show to the Internet, as Shodan saw it. */
+export type Shown = [
+  ip: string,
+  read: string,
+  ports: number[],
+  soft: string[],
+  names: string[],
+  tags: string[],
+  flaws: string[],
+];
+export interface Exposed {
+  at: string;
+  all: number;
+  asked: number;
+  known: number;
+  flawed: number;
+  ports: [number, number][];
+  soft: [string, number][];
+  tags: [string, number][];
+  flaws: [string, number][];
+  rows: Shown[];
+}
 /** Malware with time: ties proved by a sentence, and the life of each gang. */
 export type Rel = 'after' | 'from' | 'variant' | 'alike';
 export type Kin = [child: string, parent: string, rel: Rel, said: string, unsure: 0 | 1, att: string | 0];

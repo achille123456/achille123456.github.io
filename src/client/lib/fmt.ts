@@ -101,6 +101,7 @@ export const SOURCE: Record<string, string> = {
   misp: 'MISP Galaxy',
   radar: 'Cloudflare Radar',
   hibp: 'Have I Been Pwned',
+  shodan: 'Shodan InternetDB',
   threatfox: 'ThreatFox',
   urlhaus: 'URLhaus',
   bazaar: 'MalwareBazaar',

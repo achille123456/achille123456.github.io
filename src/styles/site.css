@@ -785,6 +785,14 @@ svg {
 .bars .nm a {
   color: var(--ink);
 }
+.wraps .bars .nm {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+/* The number of a flaw is never cut: half a number is another flaw. */
+.bars li:has(> .nm > .out) {
+  grid-template-columns: minmax(150px, 34%) 1fr auto;
+}
 .bars .tr {
   height: 14px;
 }
