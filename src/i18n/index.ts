@@ -5,13 +5,14 @@ export const NAMES: Record<Lang, string> = { en: 'English', fr: 'Français' };
 type P = readonly [en: string, fr: string];
 
 export const MODULES = [
-  'map', 'warning', 'region', 'algeria', 'incidents', 'ot', 'supply', 'ransomware', 'leaks', 'vulns', 'ioc', 'ips', 'actors', 'campaigns', 'graph', 'matrix', 'malware',
+  'map', 'warning', 'sectors', 'region', 'algeria', 'incidents', 'ot', 'supply', 'ransomware', 'leaks', 'vulns', 'ioc', 'ips', 'actors', 'campaigns', 'graph', 'matrix', 'malware',
   'analytics', 'reports', 'news', 'legal',
 ] as const;
 export type Module = (typeof MODULES)[number];
 const SLUG: Record<Module, P> = {
   map: ['', ''],
   warning: ['early-warning', 'alerte-precoce'],
+  sectors: ['sectors', 'secteurs'],
   region: ['africa-maghreb', 'afrique-maghreb'],
   ot: ['industrial-ot-ics', 'industrie-ot-ics'],
   supply: ['supply-chain', 'chaine-approvisionnement'],
@@ -36,7 +37,7 @@ const SLUG: Record<Module, P> = {
 export type Spot = Module | 'world';
 export const GROUPS: [
   id:
-    | 'home' | 'warning' | 'attacks' | 'ransomware' | 'leaks' | 'vulns' | 'indicators' | 'groups' | 'graph' | 'malware' | 'attck' | 'ot' | 'supply' | 'africa' | 'world' | 'studies',
+    | 'home' | 'warning' | 'attacks' | 'ransomware' | 'leaks' | 'vulns' | 'indicators' | 'groups' | 'graph' | 'malware' | 'attck' | 'ot' | 'supply' | 'sectors' | 'africa' | 'world' | 'studies',
   pages: Spot[],
 ][] = [
   ['home', ['map']],
@@ -52,6 +53,7 @@ export const GROUPS: [
   ['attck', ['matrix']],
   ['ot', ['ot']],
   ['supply', ['supply']],
+  ['sectors', ['sectors']],
   ['africa', ['region', 'algeria']],
   ['world', ['world']],
   ['studies', ['analytics', 'reports', 'news']],
@@ -1124,6 +1126,43 @@ const T = {
   unv: ['Claims, unverified', 'Revendications, non vérifiées'],
   seen_ref: ['Reference', 'Référence'],
   // ── dark web leak monitor
+  // ── sectors
+  sectors: ['Sectors', 'Secteurs'],
+  m_sectors: ['Sectors', 'Secteurs'],
+  t_sectors: ['Threats by sector: health, energy, finance, government', 'Menaces par secteur : santé, énergie, finance, État'],
+  d_sectors: ['Ransomware claims, documented incidents, groups, campaigns and flaws for eight sectors, in the world, Africa, the Maghreb and Algeria.', 'Revendications de rançongiciels, incidents documentés, groupes, campagnes et failles pour huit secteurs, dans le monde, en Afrique, au Maghreb et en Algérie.'],
+  se_lead: ['Who is hit, by whom and through which flaws, sector by sector. Choose a sector, then the world, Africa, the Maghreb or Algeria.', 'Qui est touché, par qui et par quelles failles, secteur par secteur. Choisissez un secteur, puis le monde, l’Afrique, le Maghreb ou l’Algérie.'],
+  se_pick: ['Choose a sector', 'Choisir un secteur'],
+  se_health: ['Health and pharma', 'Santé et pharmacie'],
+  se_energy: ['Energy and water', 'Énergie et eau'],
+  se_finance: ['Finance', 'Finance'],
+  se_telecom: ['Telecommunications', 'Télécommunications'],
+  se_industry: ['Industry', 'Industrie'],
+  se_government: ['Government', 'Gouvernement'],
+  se_transport: ['Transport', 'Transport'],
+  se_critical: ['Critical infrastructure', 'Infrastructures critiques'],
+  se_n_telecom: ['Lists of claims have no “telecoms” sector. Operators are recognised by their name here, so the real figure is higher.', 'Les listes de revendications n’ont pas de secteur « télécoms ». Les opérateurs sont reconnus ici à leur nom : le vrai chiffre est donc plus élevé.'],
+  se_n_critical: ['Health, energy and water, finance, telecoms, government and transport together. An organisation is counted once.', 'Santé, énergie et eau, finance, télécoms, gouvernement et transport réunis. Une organisation n’est comptée qu’une fois.'],
+  se_africa: ['Africa', 'Afrique'],
+  se_press_s: ['Incidents told by a newspaper or by the organisation itself. The headline is that of the publisher.', 'Incidents racontés par un journal ou par l’organisation elle-même. Le titre est celui de l’éditeur.'],
+  se_go: ['See the same, sector by sector', 'Voir la même chose, secteur par secteur'],
+  se_12: ['claims in 12 months', 'revendications en 12 mois'],
+  se_adv: ['Equipment advisories', 'Avis sur les équipements'],
+  se_groups: ['Groups that target it', 'Groupes qui le visent'],
+  se_groups_s: ['Groups whose public study names this sector among their targets, anywhere in the world.', 'Groupes dont l’étude publique cite ce secteur parmi leurs cibles, partout dans le monde.'],
+  se_camps: ['Campaigns of these groups', 'Campagnes de ces groupes'],
+  se_camps_s: ['A campaign may also have hit other sectors.', 'Une campagne peut aussi avoir touché d’autres secteurs.'],
+  se_trend: ['Month by month', 'Mois par mois'],
+  se_flaws: ['Exploited flaws to fix first', 'Failles exploitées à corriger d’abord'],
+  se_flaws_s: ['Listed only when something ties them to the sector, and that tie is written on each line. Valid everywhere, whatever the country chosen.', 'Affichées seulement si un élément les relie au secteur, et ce lien est écrit sur chaque ligne. Valables partout, quel que soit le pays choisi.'],
+  se_v_eq: ['equipment of the sector ({x})', 'équipement du secteur ({x})'],
+  se_v_act: ['used by {x}, which targets the sector', 'utilisée par {x}, qui vise le secteur'],
+  se_v_news: ['named in “{x}”', 'citée dans « {x} »'],
+  se_news: ['In the news', 'Dans l’actualité'],
+  se_claims: ['Claims', 'Revendications'],
+  se_last: ['The latest ones, plus all those in Africa.', 'Les dernières, plus toutes celles d’Afrique.'],
+  se_none: ['Nothing recorded here.', 'Rien d’enregistré ici.'],
+  se_quiet: ['No claim recorded in twelve months. That does not mean there was no attack: many are never made public.', 'Aucune revendication enregistrée en douze mois. Cela ne veut pas dire qu’il n’y a eu aucune attaque : beaucoup ne sont jamais rendues publiques.'],
   // ── early warning
   m_warning: ['Early warning', 'Alerte précoce'],
   warning: ['Early warning', 'Alerte précoce'],

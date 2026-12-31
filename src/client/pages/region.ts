@@ -143,6 +143,7 @@ export default async function (app: HTMLElement) {
     h('h2', { class: 'sec' }, t('af_maghreb')),
     h('p', { class: 'note' }, t('dk_home_s')),
     h('ul', { class: 'cards lead' }, maghreb.map(card)),
+    h('p', { class: 'go' }, h('a', { href: `${path(lang, 'sectors')}?zone=maghreb` }, t('se_go'))),
     h(
       'div',
       { class: 'grid2 sec' },

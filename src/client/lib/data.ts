@@ -273,6 +273,35 @@ export interface Alert {
   act?: [string, string][];
   to: [string, string] | null;
 }
+export interface Sector {
+  n30: number;
+  p30: number;
+  n365: number;
+  inc: number;
+  by: number[];
+  cc: [CC, number][];
+  g: [string, number][];
+  claims: Claim[];
+  press: [at: string, title: string, url: string, cc: CC | null, who: string | null][];
+  actors: [id: string, name: string, said: string[]][];
+  camps: [id: string, name: string, from: string | null, to: string | null][];
+  adv: number;
+  vulns: [
+    cve: string,
+    product: string,
+    at: string | null,
+    cvss: number | null,
+    why: ['eq' | 'act' | 'news', string][],
+  ][];
+  news: [at: string, title: string, url: string, cc: CC | null, src: string][];
+  alerts: string[];
+}
+export interface Sectors {
+  at: string;
+  months: string[];
+  zones: Record<string, CC[]>;
+  fields: Record<string, Sector>;
+}
 export interface Alerts {
   at: string;
   rows: Alert[];

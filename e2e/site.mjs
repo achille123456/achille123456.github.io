@@ -127,6 +127,7 @@ test('hostile text from a source stays text', () =>
       '/reports/?p=7&a=all',
       '/dark-web-leaks/',
       '/early-warning/',
+      '/sectors/',
       '/correlation/',
     ],
     async (path) => {
@@ -189,6 +190,7 @@ test('no data: the page says so and offers to try again', () =>
       '/ransomware/',
       '/dark-web-leaks/',
       '/early-warning/',
+      '/sectors/',
       '/correlation/',
       '/analytics/',
       '/campaigns/',
@@ -335,6 +337,23 @@ test('early warning: every alert says how serious, how sure, when, who and why',
     await cards.first().locator('button').click();
     assert.match(await p.locator('dialog').innerText(), /Affirmé par des criminels, non vérifié/);
   }
+  assert.deepEqual(log, []);
+  await c.close();
+});
+test('early look at a sector: claims and incidents apart, every flaw says why it is there', async () => {
+  const { p, c, log } = await open('/fr/secteurs/?zone=dz#telecom', { wait: 1500 }),
+    D = JSON.parse(readFileSync(new URL('../dist/v1/sectors.json', import.meta.url)));
+  assert.equal(await p.locator('.fields button').count(), 8);
+  assert.match(await p.locator('.dossier h2').first().innerText(), /Télécommunications · Algérie/);
+  const dz = D.fields.telecom.cc.find(([x]) => x === 'DZ')?.[1] ?? 0;
+  if (!dz) assert.match(await p.locator('.dossier .empty').first().innerText(), /ne veut pas dire/);
+  for (const k of Object.keys(D.fields)) {
+    await p.locator('.fields button').nth(Object.keys(D.fields).indexOf(k)).click();
+    for (const x of await p.locator('.flaws li').all()) assert.ok((await x.locator('small').innerText()).length > 8);
+    assert.doesNotMatch(await p.locator('.dossier').innerText(), /undefined|NaN|\{x\}/);
+  }
+  await p.locator('.seg button').first().click();
+  assert.match(await p.locator('.dossier').innerText(), /Revendiqué par les attaquants, non vérifié/);
   assert.deepEqual(log, []);
   await c.close();
 });

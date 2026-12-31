@@ -3,6 +3,7 @@ import { t } from '../lib/fmt';
 const app = $('#app')!;
 const pages = {
   incidents: () => import('./incidents'),
+  sectors: () => import('./sectors'),
   warning: () => import('./warning'),
   ransomware: () => import('./ransomware'),
   leaks: () => import('./leaks'),

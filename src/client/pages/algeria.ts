@@ -64,6 +64,7 @@ export default async function (app: HTMLElement) {
         ),
       ),
     ),
+    h('p', { class: 'go' }, h('a', { href: `${path(lang, 'sectors')}?zone=dz` }, t('se_go'))),
     h(
       'div',
       { class: 'grid2' },

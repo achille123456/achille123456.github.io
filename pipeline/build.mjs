@@ -14,8 +14,21 @@ import { front, spoken } from './connectors/crime.mjs';
 import { CONNECTORS } from './connectors/index.mjs';
 import { ALWAYS, harmless } from './connectors/threat.mjs';
 import { PRESS, subjects } from './connectors/press.mjs';
-import { africa, campaigns, finder, industrial, malware, matrix, places, PLAIN, supply, trends } from './modules.mjs';
+import {
+  AFRICA,
+  africa,
+  campaigns,
+  finder,
+  industrial,
+  malware,
+  matrix,
+  places,
+  PLAIN,
+  supply,
+  trends,
+} from './modules.mjs';
 import { eventPriority, priority } from './priority.mjs';
+import { fields } from './fields.mjs';
 import { ESSENTIAL, guess, INDUSTRY } from './sectors.mjs';
 
 /** Mistakes found in a source and checked against the organisation's own website: each one is dated and explained. */
@@ -964,6 +977,23 @@ export function build(state, { now, bin, net, days = {}, counts = {}, book = {},
     S = supply({ packs, vulns, actors, att, news: threats, now }),
     P = places({ claims, actors, news: threats, press, vulns, now }),
     W = warnings({ now, events, claims, groups, vulns, news: threats, supply: S, labs: LABS });
+  const F = {
+    months: O.months,
+    zones: AFRICA,
+    fields: fields({
+      now,
+      claims,
+      press,
+      actors,
+      camps: C.camps,
+      adv: O.adv,
+      vulns,
+      news: threats,
+      alerts: W,
+      months: O.months,
+      sectorOf,
+    }),
+  };
   for (const [c, p] of Object.entries(P)) if (p.vx) add(c, 'vx', p.vx.length);
   // Thirty days in one line per figure, and the same figure over the period before: the cards of the home page.
   counts = Object.fromEntries(
@@ -1081,6 +1111,7 @@ export function build(state, { now, bin, net, days = {}, counts = {}, book = {},
       'leaks.atom': feed('leaks.atom', 'Tellurion: claimed data leaks', () => true),
       'leaks-maghreb.atom': feed('leaks-maghreb.atom', 'Tellurion: claimed data leaks, Maghreb and Egypt', nile),
       'leaks-vital.atom': feed('leaks-vital.atom', 'Tellurion: claimed data leaks, essential services', vital),
+      'sectors.json': { at: summary.at, ...F },
       'warning.json': { at: summary.at, rows: W },
       'warning.feed.json': jsonFeed(W, site),
       'warning.atom': atomFeed(W, site, now),
