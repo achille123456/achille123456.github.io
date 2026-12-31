@@ -114,7 +114,7 @@ Relevés du 31 décembre 2026 (version 3.0.0), sur les serveurs de GitHub (ongle
 | Semgrep | 0 alerte bloquante. En local, avec toutes les règles d'avertissement : 14 signalements examinés un par un, tous sans effet (entrées bornées et testées, gabarits d'outils internes) |
 | Gitleaks | 0 secret du projet dans l'historique ni dans le site construit. Deux fichiers de la branche de données citent des adresses d'attaquants contenant des jetons (rapports publics de Talos et d'Unit 42) : exclus de l'analyse, eux seuls |
 | npm audit | 0 vulnérabilité connue ; signatures des paquets vérifiées |
-| OWASP ZAP (exploration passive de la copie locale, 918 adresses) | 0 échec. Trois notes : `frame-ancestors` absent (§ 6.2), et deux textes de CVE qui citent une adresse privée ou un message d'erreur |
+| OWASP ZAP (exploration passive de la copie locale, 918 adresses) | 0 échec, 61 contrôles passés. Une note : une directive de la CSP sans repli, `frame-ancestors`, que cet hébergeur ne permet pas (§ 6.2). Six contrôles sont écartés d'avance, avec leur raison dans la configuration |
 
 Performances, mesurées sur la copie locale : contenu principal affiché en 0,3 à 1,4 s sur ordinateur, 0,9 à 2 s sur téléphone simulé (processeur ralenti 4 fois, réseau à 1,6 Mbit/s). Décalage de mise en page inférieur à 0,02. Ce sont des mesures de laboratoire, pas des relevés de visiteurs.
 
