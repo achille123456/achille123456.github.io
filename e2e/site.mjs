@@ -1272,7 +1272,8 @@ test('early look at what the command servers expose: figures, sheet, credit, hos
       rows: [[v, '2026-12-31', [443, 50050], ['nginx 1.18.0', bad], ['a.example'], ['cloud'], ['CVE-2021-23017']]],
     },
     page = '/fr/serveurs-de-commande/';
-  const { p, c, log } = await open('/fr/', { wait: 300 });
+  // Not from the map: leaving it while its pictures load is an error for Safari.
+  const { p, c, log } = await open('/fr/api/', { wait: 1500 });
   await p.route('**/v1/exposed.json*', (r) => r.fulfill({ json: E }));
   await p.goto(new URL(page, p.url()).href);
   const part = p.locator('main h2', { hasText: 'Ce que ces serveurs montrent' });
@@ -1308,7 +1309,8 @@ test('early look at what the command servers expose: figures, sheet, credit, hos
   assert.deepEqual(log, []);
   await p.unroute('**/v1/exposed.json*');
   await p.route('**/v1/exposed.json*', (r) => r.fulfill({ status: 404 }));
-  await p.goto(new URL('/fr/', p.url()).href);
+  await p.goto(new URL('/fr/api/', p.url()).href);
+  await p.waitForTimeout(1000);
   await p.goto(new URL(page, p.url()).href);
   await p.locator('main table button.k').first().waitFor({ timeout: 15000 });
   await p.waitForTimeout(800);
