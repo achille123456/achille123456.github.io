@@ -48,6 +48,9 @@ Ce qui n'existe pas ne peut pas être attaqué : ni compte, ni mot de passe, ni 
 | Faible | Rubrique Monde : la copie locale des événements était affichée sans vérifier sa forme | Forme, bornes et liens vérifiés | « world pages with poisoned feeds » |
 | Moyenne | Une donnée gardée sous une ancienne forme arrêtait toute la collecte | Source relue dès que la forme change | « a source is read again at once… » |
 | Moyenne | Des adresses inoffensives (`8.8.8.8`) signalées parce que citées dans un rapport | Listes d'alerte de MISP appliquées | tests de corrélation |
+| Moyenne | Des services partagés (`render.com`, `nodejs.org`), des noms de fichiers (`cmd.exe`) et des lignes de code cités dans des rapports sortaient comme indicateurs dans les fichiers STIX, MISP et SIEM : les bloquer aurait coupé des services légitimes | Écartés à la source ; une page piégée hébergée chez eux reste un indicateur | « a shared service, a file or a line of code… » |
+| Faible | Le compteur de visites, s'il est activé, aurait pu recevoir l'adresse d'une page interne avec sa recherche | Seule l'origine d'un site extérieur est transmise | relecture ; le compteur est éteint sur le site publié |
+| Faible | « Tout effacer » laissait des réglages et les dernières questions dans le navigateur | Tout est effacé | « erase everything leaves nothing in the browser » |
 | Faible | Le filtre des liens dangereux remplaçait le fichier exporté par la page elle-même | Liens `blob:` créés par le site acceptés pour les seuls exports | « every download holds the data it announces » |
 | Faible | Un texte de source pouvait devenir une formule à l'ouverture du CSV dans un tableur | Cellules désamorcées | même test |
 | Accessibilité | Contrastes, ordre des titres, cibles trop petites, liens reconnaissables à la seule couleur | Corrigés | axe, sur chaque page, bureau et téléphone |
