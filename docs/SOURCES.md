@@ -83,7 +83,6 @@ Rien n'est lu et rien n'est affiché comme connecté tant que la clé n'existe p
 | [VirusTotal](https://www.virustotal.com/) | nécessite une clé ; la clé gratuite interdit la republication et l’usage dans un service public |
 | [Kaspersky Cyberthreat Map](https://cybermap.kaspersky.com/) | flux interne : le reprendre serait un détournement |
 | [OpenPhish](https://openphish.com/) | ses conditions interdisent la reprise des données |
-| [TSA Algérie](https://www.tsa-algerie.com/) | ses mentions légales interdisent toute reproduction sans autorisation, titres compris |
 | [GDELT](https://www.gdeltproject.org/) | essayé : trop de résultats hors sujet pour servir d’alerte, et un service souvent injoignable |
 | [IODA](https://ioda.inetintel.cc.gatech.edu/) | tous droits réservés, aucune licence publiée : un accord écrit est nécessaire |
 | [C2-Tracker](https://github.com/montysecurity/C2-Tracker) | projet arrêté : plus aucune donnée publiée |

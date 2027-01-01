@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from '../pipeline/build.mjs';
 import ip4 from '../src/data/ip4.mjs';
+import { refused } from '../pipeline/connectors/ready.mjs';
+import { BRANDS } from '../pipeline/lures.mjs';
 import { hush, mute, settle, told } from '../pipeline/quiet.mjs';
 
 const NOW = Date.parse('2026-10-10T12:00:00Z'),
@@ -118,4 +120,11 @@ test('a site of this country found in a list of traps is not named', () => {
   });
   assert.equal(s.phishdom.data.list, 'a.com\nx.dz.evil.net');
   assert.deepEqual(s.phishdom.data.added, { 'a.com': 2 });
+});
+test('no operator, no brand and no address of a company of this country is written in the tables of the site', () => {
+  for (const [name, , , own] of BRANDS) {
+    assert.doesNotMatch(name, /alg[eé]ri|djezzy|mobilis/i);
+    assert.ok(!own.some((d) => d.endsWith('.dz')), name);
+  }
+  assert.ok(!refused.some((x) => /\.dz|alg[eé]ri/i.test(`${x.name} ${x.home}`)));
 });

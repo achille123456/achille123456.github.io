@@ -25,11 +25,10 @@ export default async function (app: HTMLElement) {
         'tr',
         null,
         h('td', null, h('a', { class: 'k mono', href: `${path(lang, 'ioc')}#${r[0]}` }, defang(r[0]))),
-        h('td', { class: 'cut' }, r[8] ?? '–', r[7] ? h('div', { class: 'note' }, `AS${r[7]}`) : null),
         h('td', { class: 'cut' }, r[3].replaceAll(',', ', ') || (r[4] ? t('x_lists', { n: r[4] }) : '–')),
         h('td', { class: 'r' }, meter(r[6])),
       ),
-    table([['IP'], [t('x_op')], [t('x_what')], [t('f_conf'), 'r']]),
+    table([['IP'], [t('x_what')], [t('f_conf'), 'r']]),
     12,
   );
   ips.show(D.ips);

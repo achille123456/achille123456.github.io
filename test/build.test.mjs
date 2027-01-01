@@ -206,7 +206,8 @@ test('an address is placed in its country of registration', () => {
   assert.equal(w('41.96.0.1'), 'DZ');
   assert.equal(w('2001:4860:4860::8888'), 'US');
   assert.equal(who('8.8.8.8')[0], 15169);
-  assert.equal(who('41.96.0.1')[0], 36947);
+  // An operator of a quiet country is not named, by its name or by its number.
+  assert.equal(who('41.96.0.1'), null);
   assert.equal(who('2606:4700::1')[0], 13335);
   assert.equal(who('192.0.2.1'), null);
   assert.ok(codes.length > 200);

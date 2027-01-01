@@ -333,7 +333,7 @@ export default async function (app: HTMLElement) {
           .filter(Boolean),
       ),
     ];
-  a.placeholder = '41.96.0.0/24\nAS36947\nexemple.dz';
+  a.placeholder = '203.0.113.0/24\nAS64500\nexemple.com';
   b.placeholder = 'Cisco ASA 9.16.2\nPaperCut NG';
   const form = h(
     'form',

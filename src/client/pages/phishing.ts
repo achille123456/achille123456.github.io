@@ -90,7 +90,7 @@ const w = words({
   host: ['Free hosting used', 'Hébergements gratuits utilisés'],
   bait: ['Words used as bait', 'Mots servant d’appât'],
   doms: ['Domains', 'Domaines'],
-  add: ['New each hour', 'Nouveaux par heure'],
+  add: ['New at each reading', 'Nouveaux à chaque lecture'],
   wait: ['Fetching the list…', 'Téléchargement de la liste…'],
   fail: [
     'The list could not be read. Try again in a moment.',
@@ -117,7 +117,8 @@ interface Lures {
   read: string;
   since: string;
   total: number;
-  added: [string, number][];
+  /** Each new domain, and the reading that brought it. */
+  added: [string, string][];
   brands: [string, string, number, string[]][];
   tld: [string, number][];
   host: [string, number][];
@@ -158,7 +159,7 @@ export default async function (app: HTMLElement) {
   ]);
   $('#stamp')!.textContent = t('updated', { t: ago(L.read) });
   const brands = L.brands.filter((b) => b[2] > 0),
-    added = L.added.reduce((n, [, x]) => n + x, 0),
+    added = L.added.length,
     ask = (o: {
       label: string;
       go: string;
@@ -298,11 +299,13 @@ export default async function (app: HTMLElement) {
       ),
     by = [...sectors].map(([s, n]) => [sectorName(s), n] as [string, number]).sort((a, b) => b[1] - a[1]),
     news = N.items.filter((n) => !n.off && n.cat.includes('phishing')).slice(0, 12),
-    hours = L.added.slice(-72);
+    hours = [...L.added.reduce((m, [, at]) => m.set(at, (m.get(at) ?? 0) + 1), new Map<string, number>())]
+      .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+      .slice(-72);
   app.replaceChildren(
     hero(
       ['phish', num(L.total), w('k1'), w('k1s', { t: ago(L.read) })],
-      ['phish', L.added.length ? num(added) : '–', w('k2', { d: day(L.since) }), L.added.length ? null : w('soon')],
+      ['phish', added ? num(added) : '–', w('k2', { d: day(L.since) }), added ? null : w('soon')],
       ['apt', num(brands.length), w('k3', { n: num(BRANDS.length) })],
       ['kev', num(L.host.reduce((n, [, x]) => n + x, 0)), w('k4'), w('k4s')],
     ),

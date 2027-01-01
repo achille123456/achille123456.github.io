@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { id, ip4, ip6, sha } from './clean.mjs';
 import { hush, landOf, told as toldAt } from './quiet.mjs';
 import { networks } from './networks.mjs';
+import { BRANDS } from './lures.mjs';
 import { reports as periods } from './reports.mjs';
 import { graph, papers } from './graph.mjs';
 import { atomFeed, jsonFeed, warnings } from './warning.mjs';
@@ -1258,6 +1259,8 @@ export function build(
                 .sort((a, b) => b[1] - a[1])
                 .map(([d, t]) => [d, iso(t)]),
               ...baits.stats,
+              // Counted before a brand left the table, until the list is read again.
+              brands: (baits.stats?.brands ?? []).filter((b) => BRANDS.some((x) => x[0] === b[0])),
             },
           }
         : {}),

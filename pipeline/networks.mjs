@@ -2,6 +2,7 @@
 import { gunzipSync } from 'node:zlib';
 import codes from '../src/data/ip-codes.mjs';
 import { ISO } from './countries.mjs';
+import { QUIET } from './quiet-list.mjs';
 import { v6 } from './indicator.mjs';
 
 /** Index of the last start that is not after q. */
@@ -20,7 +21,9 @@ export function networks(bin4, net) {
     n = v.getUint32(0, true),
     start = Uint32Array.from({ length: n }, (_, i) => v.getUint32(4 + i * 4, true)),
     land = (i) => (ISO.has(codes[i]) ? codes[i] : null);
-  let T = null;
+  const where4 = (q) => land(v.getUint8(4 + n * 4 + find(start, q)));
+  let T = null,
+    hidden = null;
   if (net) {
     const b = new Uint8Array(gunzipSync(net)).buffer,
       [x, y, z] = new Uint32Array(b, 0, 3);
@@ -39,19 +42,29 @@ export function networks(bin4, net) {
       a4 = sum(take(Uint32Array, z), 0);
     T = { a6, c6, a4, i4: take(Uint32Array, z), i6: take(Uint32Array, x), k6: take(Uint32Array, y) };
     T.names = JSON.parse(new TextDecoder().decode(new Uint8Array(b, o)));
+    // An operator most of whose ranges are in a quiet country is a company of this country: it is not named anywhere.
+    const here = new Map(),
+      all = new Map();
+    for (let k = 0; k < T.a4.length; k++) {
+      const x = T.i4[k];
+      all.set(x, (all.get(x) ?? 0) + 1);
+      if (QUIET.includes(where4(T.a4[k]))) here.set(x, (here.get(x) ?? 0) + 1);
+    }
+    hidden = new Set([...here].filter(([x, k]) => k * 2 > all.get(x)).map(([x]) => x));
   }
   const number = (ip) => ip.split('.').reduce((a, x) => a * 256 + Number(x), 0);
+  /** Country code, or null. */
+  const where = (ip) => {
+    if (!ip.includes(':')) return where4(number(ip));
+    return T ? land(T.k6[find(T.c6, v6(ip) >> 64n)]) : null;
+  };
   return {
-    /** Country code, or null. */
-    where(ip) {
-      if (!ip.includes(':')) return land(v.getUint8(4 + n * 4 + find(start, number(ip))));
-      return T ? land(T.k6[find(T.c6, v6(ip) >> 64n)]) : null;
-    },
-    /** [number, name], or null when nobody announces the address. */
+    where,
+    /** [number, name], or null when nobody announces the address or when the operator is not named here. */
     who(ip) {
       if (!T) return null;
       const i = ip.includes(':') ? T.i6[find(T.a6, v6(ip) >> 64n)] : T.i4[find(T.a4, number(ip))];
-      return i ? T.names[i] : null;
+      return i && !hidden.has(i) && !QUIET.includes(where(ip)) ? T.names[i] : null;
     },
   };
 }

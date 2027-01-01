@@ -339,9 +339,15 @@ test('early look at the poster: the picture first, then the scene, the flag move
   }
 });
 test('early look at phishing: an address is checked here, never opened nor sent, and a brand finds its imitations', async () => {
-  const { p, c, log } = await open('/fr/phishing-marques/', { wait: 1500 }),
+  // Four new names over three readings: the curve counts them, reading by reading.
+  const added = [1, 1, 2, 3].map((d, i) => [`new-${i}.com`, `2026-12-0${d}T09:00:00.000Z`]);
+  const { p, c, log } = await open('/fr/phishing-marques/', {
+      wait: 1500,
+      data: { 'lures.json': (j) => ({ ...j, since: '2026-11-30T09:00:00.000Z', added }) },
+    }),
     asked = [];
   p.on('request', (r) => asked.push(r.url() + (r.postData() ?? '')));
+  assert.match(await p.locator('main').innerText(), /Ajoutés depuis le 30 nov\. 2026\s+4\b/);
   const reported = readFileSync('dist/v1/phish.json', 'utf8').match(/\\n([a-z\d-]*paypal[a-z\d.-]*)\\n/)[1],
     form = p.locator('.ask');
   const ask = async (n, q) => {
