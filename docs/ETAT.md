@@ -46,7 +46,7 @@ Rien n'est en mode DÉMO, sauf l'exemple de la page SBOM, présenté comme tel.
 
 - Douze derniers mois : relus toutes les 10 minutes. Depuis 2013 : fichiers annuels du même projet ouvert, relus chaque mois, pour qu'un nom retiré là-bas le soit aussi ici.
 - Au premier passage, le 31 décembre 2026 : 35 092 revendications, dont 11 453 sur douze mois.
-- Les années passées ne sont jamais ajoutées aux chiffres de l'année. Les organisations d'Algérie citées par des criminels ou par la presse ne sont ni publiées, ni comptées, ni gardées (`pipeline/quiet.mjs`) ; la page légale le dit, et aucun « 0 » ne laisse croire qu'il ne s'est rien passé.
+- Les années passées ne sont jamais ajoutées aux chiffres de l'année. Les organisations d'Algérie citées par des criminels ou par la presse ne sont ni publiées, ni comptées, ni gardées (`pipeline/quiet.mjs`), même quand la liste et le nom de domaine se contredisent sur le pays ; les descriptions de groupes qui en nomment une et les sites en `.dz` des listes de phishing sont retirés aussi ; la page légale le dit, et aucun « 0 » ne laisse croire qu'il ne s'est rien passé.
 - Pays : le domaine national d'abord, puis la liste, puis une phrase qui dit sans ambiguïté où est le siège. `pipeline/corrections.json` garde les erreurs corrigées, avec leur preuve.
 - SOCRadar n'est pas recopié : ses conditions interdisent la collecte automatique et la redistribution. Comparaison faite à la main le 31 décembre 2026 : sur ses 100 dernières revendications, 7 manquaient ici, dont une postérieure à notre relevé. Sur les 5 victimes qu'il range en Algérie, une est au Pakistan et une au Chili.
 

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { build } from '../pipeline/build.mjs';
 import ip4 from '../src/data/ip4.mjs';
-import { hush, told } from '../pipeline/quiet.mjs';
+import { hush, mute, settle, told } from '../pipeline/quiet.mjs';
 
 const NOW = Date.parse('2026-10-10T12:00:00Z'),
   c = (i, o) => ({
@@ -77,4 +77,45 @@ test('no public file names them, and no figure counts them', () => {
   assert.match(all, /Dupont Industrie/);
   assert.equal(files['summary.json'].countries.DZ?.rw365, undefined);
   assert.equal(files['dz.json'].claims.length + files['dz.json'].past.length, 0);
+});
+test('when the list and the domain disagree about the country, the line stays quiet unless it was checked', () => {
+  assert.equal(settle('DZ', 'example.cl'), 'DZ');
+  assert.equal(settle('DZ', 'dgcement.com'), 'PK');
+  assert.equal(settle('US', 'example.fr'), 'FR');
+  assert.equal(settle('US', null), 'US');
+  const s = hush({
+    rlive: { at: NOW, data: { months: { '2026-10': [c(1, { v: 'Gizmo', cc: 'DZ', d: 'gizmo.cl' })] } } },
+  });
+  assert.deepEqual(s.rlive.data.months['2026-10'], []);
+});
+test('a text that names one of them goes, a text about a group of this country stays', () => {
+  assert.equal(mute('X claimed a data leak from Algeria’s ministry of things.'), '');
+  assert.equal(mute('X broke into an Algerian private bank.'), '');
+  for (const t of ['X is an Algerian hacker group.', 'X targets Egypt, Libya, Algeria and Morocco.', '', undefined])
+    assert.equal(mute(t), t);
+});
+test('the list of groups keeps its shape', () => {
+  const s = hush({
+    misp: {
+      at: NOW,
+      data: [
+        { name: 'A', what: 'X robbed Algeria’s bank.', refs: ['https://a.com/algerias-bank', 'https://b.com/x'] },
+        { name: 'B', what: 'Y.' },
+      ],
+    },
+  });
+  assert.deepEqual(s.misp.data, [
+    { name: 'A', what: '', refs: ['https://b.com/x'] },
+    { name: 'B', what: 'Y.' },
+  ]);
+});
+test('a site of this country found in a list of traps is not named', () => {
+  const s = hush({
+    phishdom: {
+      at: NOW,
+      data: { list: 'a.com\nmail.shop.dz\nshop.dz\nx.dz.evil.net', added: { 'shop.dz': 1, 'a.com': 2 } },
+    },
+  });
+  assert.equal(s.phishdom.data.list, 'a.com\nx.dz.evil.net');
+  assert.deepEqual(s.phishdom.data.added, { 'a.com': 2 });
 });

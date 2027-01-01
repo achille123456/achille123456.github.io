@@ -28,7 +28,9 @@ test('a line of the yearly files becomes a claim, without the address of the cri
   assert.ok(!JSON.stringify(c).includes('onion'));
   assert.equal(atob(c.url.split('/id/')[1]), 'Exemple Foods@akira');
   // The national domain wins, and a name that is a website gives it.
-  assert.equal(filed(line({ post_title: 'INAPI', website: 'www.inapi.cl/en/about' }), NOW).cc, 'CL');
+  // The list says one country, the domain another: the domain wins, except for the countries kept quiet.
+  assert.equal(filed(line({ post_title: 'Gizmo', website: 'www.gizmo.cl/en/about', country: 'PT' }), NOW).cc, 'CL');
+  assert.equal(filed(line({ post_title: 'Gizmo', website: 'www.gizmo.cl/en/about', country: 'DZ' }), NOW).cc, 'DZ');
   assert.equal(filed(line({ post_title: 'depot.exemple.dz sell', website: '', country: '' }), NOW).cc, 'DZ');
 });
 test('a name that is held back takes its page with it', () => {

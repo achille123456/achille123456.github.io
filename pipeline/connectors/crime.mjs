@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { country, date, id, link, list, sha, text } from '../clean.mjs';
 import { named, ofDomain, seat } from '../countries.mjs';
 import { nature, volume } from '../leaks.mjs';
+import { settle } from '../quiet.mjs';
 import { guess } from '../sectors.mjs';
 
 const API = 'https://api.ransomware.live/v2',
@@ -67,7 +68,7 @@ export function claim(v, now) {
     at: at && Date.parse(at) <= Date.parse(pub) + 864e5 ? at : pub,
     // The national domain of the victim is firmer than the country typed in the list.
     // When the list gives none, a sentence that says where the head office is settles it.
-    cc: ofDomain(d) ?? country(v.country) ?? seat(v.description),
+    cc: settle(country(v.country), d) ?? seat(v.description),
     sector: sector(v.activity),
     // The address of the page holds the name: it goes when the name goes.
     url: who ? link(v.url) : null,
@@ -215,9 +216,7 @@ export const archive = {
 /** This list uses home-made country codes (PO for Poland, PR for Portugal…): the victim's national domain is checked first. */
 const ODD = { PO: 'PL', KO: 'KR', SW: 'SE', KA: 'KZ' };
 export function place(cc, domain) {
-  const d = ofDomain(domain);
-  if (d) return d;
-  return country(ODD[cc] ?? (cc === 'PR' ? null : cc));
+  return settle(country(ODD[cc] ?? (cc === 'PR' ? null : cc)), domain);
 }
 /** Registers where organisations file their own breach notices, under legal duty. */
 const FILED =
